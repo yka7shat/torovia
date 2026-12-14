@@ -23,16 +23,17 @@ import type { OfficeLayout, SpriteData } from '../office/types.js';
 import type { Vec3 } from './cameraFit.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
+import { tintOutdoors } from './liveLight.js';
 import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
 import { RoomLights } from './RoomLights.js';
 import { Rugs } from './Rugs.js';
 import { spriteTexture } from './spriteTexture.js';
 import {
-  brickTexture,
   fabricTexture,
   grassTexture,
   interiorWallTexture,
   plankTexture,
+  sidingTexture,
   tileTexture,
 } from './voxelTextures.js';
 import { buildWallGeometry } from './wallGeometry.js';
@@ -41,7 +42,7 @@ import { buildWallGeometry } from './wallGeometry.js';
  * Torovia: the office's floors and walls as voxel blocks, built from the same
  * layout the 2D office draws, in a Minecraft-style look: floors wear crisp
  * 16-pixel block textures (planks, carpet, big tiles) tinted by the floor's 2D
- * colour; walls are brick outside and plaster over a dark wainscot inside, cut
+ * colour; walls are cedar siding outside and cedar slats inside, cut
  * low on the camera side so you can see in, with windows in the side walls for
  * the low sun. The building stands on a lawn.
  *
@@ -50,10 +51,16 @@ import { buildWallGeometry } from './wallGeometry.js';
  */
 export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunDirection: Vec3 }) {
   const room = useMemo(() => buildRoomBlocks(layout), [layout]);
-  const meshes = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
+  const { meshes, untint } = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
 
   // Textures, materials and geometry are made by hand here, so free them by hand.
-  useEffect(() => () => disposeMeshes(meshes), [meshes]);
+  useEffect(
+    () => () => {
+      for (const undo of untint) undo();
+      disposeMeshes(meshes);
+    },
+    [meshes, untint],
+  );
 
   return (
     <>
@@ -76,8 +83,15 @@ function floorLook(pattern: number): 'planks' | 'fabric' | 'checker' | 'sprite' 
   return 'sprite';
 }
 
-function buildMeshes(room: RoomBlocks, tiles: readonly number[]): Mesh[] {
+/** Undo functions for materials that follow the outdoor tint (run on dispose). */
+type Untint = Array<() => void>;
+
+function buildMeshes(
+  room: RoomBlocks,
+  tiles: readonly number[],
+): { meshes: Mesh[]; untint: Untint } {
   const meshes: Mesh[] = [];
+  const untint: Untint = [];
   const placer = new Object3D();
   const textures = { planks: plankTexture(), fabric: fabricTexture(), tile: tileTexture() };
 
@@ -128,9 +142,13 @@ function buildMeshes(room: RoomBlocks, tiles: readonly number[]): Mesh[] {
     meshes.push(mesh);
   }
 
-  // Walls: brick outside, plaster and wainscot inside, trim on sills and low walls.
+  // Walls: cedar siding outside, cedar slats inside, trim on sills and low walls.
+  // The outside (and the lawn) take the sky's tint, so they darken at night
+  // while the lamp-lit inside stays warm.
+  const outside = new MeshStandardMaterial({ map: sidingTexture(), roughness: 0.9 });
+  untint.push(tintOutdoors(outside));
   const walls = new Mesh(buildWallGeometry(room, tiles), [
-    new MeshStandardMaterial({ map: brickTexture(), roughness: 0.95 }),
+    outside,
     new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.9 }),
     new MeshStandardMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.8 }),
   ]);
@@ -143,15 +161,14 @@ function buildMeshes(room: RoomBlocks, tiles: readonly number[]): Mesh[] {
   const lawnDepth = room.rows + VOXEL_GRASS_MARGIN * 2;
   const grass = grassTexture();
   grass.repeat.set(lawnWidth, lawnDepth);
-  const lawn = new Mesh(
-    new PlaneGeometry(lawnWidth, lawnDepth),
-    new MeshStandardMaterial({ map: grass, roughness: 1 }),
-  );
+  const lawnMaterial = new MeshStandardMaterial({ map: grass, roughness: 1 });
+  untint.push(tintOutdoors(lawnMaterial));
+  const lawn = new Mesh(new PlaneGeometry(lawnWidth, lawnDepth), lawnMaterial);
   lawn.rotation.x = -Math.PI / 2;
   lawn.position.y = -0.02;
   lawn.receiveShadow = true;
   meshes.push(lawn);
-  return meshes;
+  return { meshes, untint };
 }
 
 /** The lighter and darker halves of a tile's pixel colours (for checkerboards). */

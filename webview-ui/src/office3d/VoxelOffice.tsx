@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
-import { useRef } from 'react';
+import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postprocessing';
+import { useCallback, useRef, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import {
@@ -10,20 +10,10 @@ import {
   VOXEL_BLOOM_STRENGTH,
   VOXEL_BLOOM_THRESHOLD,
   VOXEL_CAMERA_FOV,
-  VOXEL_FILL_INTENSITY,
-  VOXEL_GROUND_COLOR,
   VOXEL_MAX_PIXEL_RATIO,
   VOXEL_ROOF_THICKNESS,
-  VOXEL_SHADOW_BIAS,
-  VOXEL_SHADOW_MAP_SIZE,
-  VOXEL_SHADOW_MARGIN,
-  VOXEL_SHADOW_NORMAL_BIAS,
-  VOXEL_SKY_COLOR,
   VOXEL_SSAO_INTENSITY,
   VOXEL_SSAO_RADIUS,
-  VOXEL_SUN_COLOR,
-  VOXEL_SUN_INTENSITY,
-  VOXEL_SUN_OFFSET,
   VOXEL_VIGNETTE_DARKNESS,
   VOXEL_WALL_HEIGHT,
 } from '../constants.js';
@@ -32,17 +22,13 @@ import type { OfficeLayout, ToolActivity } from '../office/types.js';
 import { AgentCharacters } from './AgentCharacters.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
+import { skyAt } from './dayNight.js';
 import { roomBounds } from './roomBlocks.js';
+import { Sky } from './Sky.js';
+import { TimePanel } from './TimePanel.js';
+import { currentHour } from './timeSetting.js';
 import { VoxelRoom } from './VoxelRoom.js';
 import { setVoxelCameraMode, useVoxelCameraMode } from './voxelViewSetting.js';
-
-/** Direction toward the sun (the same for any room size). */
-const SUN_LENGTH = Math.hypot(...VOXEL_SUN_OFFSET);
-const SUN_DIRECTION: Vec3 = [
-  VOXEL_SUN_OFFSET[0] / SUN_LENGTH,
-  VOXEL_SUN_OFFSET[1] / SUN_LENGTH,
-  VOXEL_SUN_OFFSET[2] / SUN_LENGTH,
-];
 
 interface VoxelOfficeProps {
   layout: OfficeLayout;
@@ -57,9 +43,10 @@ interface VoxelOfficeProps {
 /**
  * Torovia: the 3D voxel office (beta). Builds the room's floors and walls from
  * the same layout as the 2D office. Two cameras: the overhead "dollhouse" and a
- * Terraria-style side view, switched with the button top-right. Light: a low
- * sun from the left shining in through the side windows, a soft sky fill, and
- * shader post-processing for a Minecraft-with-shaders look.
+ * Terraria-style side view, switched with the button top-right. Light: the sun
+ * and sky for the time of day (live, or a chosen hour; see Sky and TimePanel),
+ * shining in through the side windows, and shader post-processing for a
+ * Minecraft-with-shaders look.
  */
 export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOfficeProps) {
   const mode = useVoxelCameraMode();
@@ -70,12 +57,11 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
   // the camera and sun are placed around that centre.
   const bounds = roomBounds(layout);
   const size = Math.max(bounds.width, bounds.depth, 1);
-  const sunPosition: [number, number, number] = [
-    VOXEL_SUN_OFFSET[0] * size,
-    VOXEL_SUN_OFFSET[1] * size,
-    VOXEL_SUN_OFFSET[2] * size,
-  ];
-  const shadowReach = size / 2 + VOXEL_SHADOW_MARGIN;
+  const bloom = useRef<BloomEffect>(null);
+  const vignette = useRef<VignetteEffect>(null);
+  // Where the sunbeams through the windows point; the sky moves it now and then.
+  const [beamSun, setBeamSun] = useState(() => skyAt(currentHour()).lightDirection);
+  const onSunMoved = useCallback((direction: Vec3) => setBeamSun(direction), []);
 
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
@@ -88,21 +74,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           zoom={zoom}
           baseZoom={baseZoom}
         />
-        <hemisphereLight args={[VOXEL_SKY_COLOR, VOXEL_GROUND_COLOR, VOXEL_FILL_INTENSITY]} />
-        <directionalLight
-          castShadow
-          color={VOXEL_SUN_COLOR}
-          intensity={VOXEL_SUN_INTENSITY}
-          position={sunPosition}
-          shadow-mapSize={[VOXEL_SHADOW_MAP_SIZE, VOXEL_SHADOW_MAP_SIZE]}
-          shadow-camera-left={-shadowReach}
-          shadow-camera-right={shadowReach}
-          shadow-camera-top={shadowReach}
-          shadow-camera-bottom={-shadowReach}
-          shadow-camera-far={size * 4}
-          shadow-bias={VOXEL_SHADOW_BIAS}
-          shadow-normalBias={VOXEL_SHADOW_NORMAL_BIAS}
-        />
+        <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
         {/* Invisible roof: never drawn (so the dollhouse stays open to the
             camera) but it still blocks the sun, so light only gets in through
             the windows. */}
@@ -111,7 +83,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           <meshBasicMaterial colorWrite={false} depthWrite={false} />
         </mesh>
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
-          <VoxelRoom layout={layout} sunDirection={SUN_DIRECTION} />
+          <VoxelRoom layout={layout} sunDirection={beamSun} />
           <AgentCharacters officeState={officeState} agentTools={agentTools} />
         </group>
         {/* The "shaders": soft contact shadows in every corner (ambient
@@ -125,6 +97,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
             distanceFalloff={0.5}
           />
           <Bloom
+            ref={bloom}
             mipmapBlur
             luminanceThreshold={VOXEL_BLOOM_THRESHOLD}
             luminanceSmoothing={0.1}
@@ -132,9 +105,10 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
             radius={VOXEL_BLOOM_RADIUS}
           />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          <Vignette offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
+          <Vignette ref={vignette} offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
         </EffectComposer>
       </Canvas>
+      <TimePanel />
       <div className="absolute top-8 right-8 flex items-center gap-8">
         <Button
           variant="accent"

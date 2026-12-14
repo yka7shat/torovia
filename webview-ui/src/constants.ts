@@ -948,14 +948,13 @@ export const VOXEL_FLOOR_FALLBACK_COLOR = '#8a6a4a';
 
 // ── Torovia 3D: Minecraft-style look ──────────────────────────
 /** Outer walls: brick outside and on top; inside, plaster over a dark wainscot band. */
-export const VOXEL_BRICK_COLOR = '#9a4a2c';
-export const VOXEL_BRICK_MORTAR_COLOR = '#3a2418';
-export const VOXEL_PLASTER_COLOR = '#d9d2c4';
-export const VOXEL_WAINSCOT_COLOR = '#2c3650';
-/** Wainscot band height (blocks) on the inside of walls. */
-export const VOXEL_WAINSCOT_HEIGHT = 0.5;
-/** Window sill and partition-wall tops. */
-export const VOXEL_TRIM_COLOR = '#5b4636';
+export const VOXEL_SIDING_COLOR = '#6e4630';
+/** Cedar slats on the inside of the walls, and the dark skirting board at their foot. */
+export const VOXEL_CEDAR_COLOR = '#b4703f';
+export const VOXEL_SKIRTING_COLOR = '#4a3022';
+/** Skirting board height, in blocks. */
+export const VOXEL_SKIRTING_HEIGHT = 0.16;
+export const VOXEL_TRIM_COLOR = '#6a4a32';
 /** The lawn the office stands on, and how far it reaches past the walls (blocks). */
 export const VOXEL_GRASS_COLOR = '#6fae3c';
 export const VOXEL_GRASS_MARGIN = 30;
@@ -1098,3 +1097,134 @@ export const VOXEL_TYPE_SPEED = 11;
 export const VOXEL_TURN_SPEED = 12;
 /** Sub-agents are drawn a little smaller than their lead. */
 export const VOXEL_SUBAGENT_SCALE = 0.8;
+
+// ── Torovia 3D: time of day ──────────────────────────────────────
+/** Remembers the chosen time of day ('live' or an hour). */
+export const VOXEL_TIME_KEY = 'torovia.voxelTime';
+/** Sunrise and sunset hours (local time), and how high the sun climbs at noon. */
+export const VOXEL_SUNRISE_HOUR = 6.25;
+export const VOXEL_SUNSET_HOUR = 18.75;
+export const VOXEL_SUN_NOON_ELEVATION_DEG = 60;
+/** How far below the horizon the sun sinks per hour after sunset, in degrees. */
+export const VOXEL_SUN_SINK_PER_HOUR = 13;
+/** How much the sun sits toward the back of the office (so shadows fall toward the camera). */
+export const VOXEL_SUN_BACK_LEAN = 0.38;
+/** The moon: a cool, dim light from high up behind, so the night still has shadows. */
+export const VOXEL_MOON_DIRECTION: readonly [number, number, number] = [0.42, 0.86, -0.3];
+export const VOXEL_MOON_COLOR = '#8ea6ff';
+export const VOXEL_MOON_INTENSITY = 0.55;
+/**
+ * The sky at each sun height (degrees above the horizon; below 0 is twilight
+ * and night). Between rows the colours blend. sunI: sunlight strength; fill:
+ * the soft light from everywhere (warm at night, as if the office lamps are on);
+ * bg: the sky; tint: what outdoor things (lawn, siding, trees) are multiplied
+ * by; night: how strongly lamps and screens glow (0-1); shafts: sunbeam strength.
+ */
+export const VOXEL_SKY_KEYS: ReadonlyArray<{
+  elevation: number;
+  sun: string;
+  sunI: number;
+  fill: string;
+  fillI: number;
+  ground: string;
+  bg: string;
+  tint: string;
+  night: number;
+  shafts: number;
+}> = [
+  {
+    elevation: -20,
+    sun: '#ff7040',
+    sunI: 0,
+    fill: '#ffbe84',
+    fillI: 0.9,
+    ground: '#24160f',
+    bg: '#0b1024',
+    tint: '#2a3462',
+    night: 1,
+    shafts: 0,
+  },
+  {
+    elevation: -7,
+    sun: '#ff7040',
+    sunI: 0,
+    fill: '#e6b0b4',
+    fillI: 0.95,
+    ground: '#342434',
+    bg: '#2a2a58',
+    tint: '#59588e',
+    night: 0.9,
+    shafts: 0,
+  },
+  {
+    elevation: -1,
+    sun: '#ff6038',
+    sunI: 0,
+    fill: '#ffae94',
+    fillI: 0.95,
+    ground: '#4a3028',
+    bg: '#d77d6e',
+    tint: '#b8848c',
+    night: 0.55,
+    shafts: 0,
+  },
+  {
+    elevation: 4,
+    sun: '#ff8a48',
+    sunI: 3.6,
+    fill: '#ffc6a0',
+    fillI: 1.1,
+    ground: '#5e3e2c',
+    bg: '#efa57a',
+    tint: '#ffcaa8',
+    night: 0.2,
+    shafts: 1,
+  },
+  {
+    elevation: 12,
+    sun: '#ffb56e',
+    sunI: 5.4,
+    fill: '#fad6b4',
+    fillI: 1.32,
+    ground: '#6c4c34',
+    bg: '#c9c4c8',
+    tint: '#ffe8d4',
+    night: 0.04,
+    shafts: 0.9,
+  },
+  {
+    elevation: 30,
+    sun: '#ffdcb0',
+    sunI: 6.4,
+    fill: '#f2e6d6',
+    fillI: 1.5,
+    ground: '#7a5a3a',
+    bg: '#9cbfdc',
+    tint: '#ffffff',
+    night: 0,
+    shafts: 0.65,
+  },
+  {
+    elevation: 60,
+    sun: '#fff0dc',
+    sunI: 6.8,
+    fill: '#eeeee8',
+    fillI: 1.55,
+    ground: '#7a5e40',
+    bg: '#8cb6e0',
+    tint: '#ffffff',
+    night: 0,
+    shafts: 0.5,
+  },
+];
+/** Bloom and vignette by day and at night (the glow of lamps carries further in the dark). */
+export const VOXEL_BLOOM_NIGHT_STRENGTH = 1.35;
+/** How brightly lamp and screen light pools show by day, and the extra at night. */
+export const VOXEL_POOL_DAY = 0.45;
+export const VOXEL_POOL_NIGHT_BOOST = 1.25;
+/** Warm light from inside falling on the lawn below each window at night. */
+export const VOXEL_WINDOW_SPILL_COLOR = '#ffb866';
+export const VOXEL_WINDOW_SPILL_RADIUS = 1.6;
+export const VOXEL_WINDOW_SPILL_STRENGTH = 0.5;
+/** Window glass glows warm at night, lit from inside. */
+export const VOXEL_GLASS_NIGHT_COLOR = '#ffc27a';

@@ -1,8 +1,8 @@
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import {
   AdditiveBlending,
   BoxGeometry,
-  CanvasTexture,
   Color,
   DoubleSide,
   InstancedMesh,
@@ -13,20 +13,36 @@ import {
   PlaneGeometry,
 } from 'three';
 
-import { VOXEL_GLOW_BOOST, VOXEL_RUG_HEIGHT } from '../constants.js';
+import {
+  VOXEL_GLOW_BOOST,
+  VOXEL_POOL_DAY,
+  VOXEL_POOL_NIGHT_BOOST,
+  VOXEL_RUG_HEIGHT,
+} from '../constants.js';
 import type { OfficeLayout } from '../office/types.js';
 import type { ModelBox } from './furnitureModels.js';
 import { buildFurnitureScene, type LightPool } from './furniturePlacement.js';
+import { liveLight } from './liveLight.js';
 import { spriteTexture } from './spriteTexture.js';
+import { glowTexture } from './voxelTextures.js';
 
 /**
  * Torovia: the office furniture as voxel models. All blocks share one mesh
  * (one draw for the whole room), glowing parts like screens share another,
- * and wall pictures are flat crisp images of their sprites.
+ * and wall pictures are flat crisp images of their sprites. Lamp and screen
+ * light pools are faint by day and glow warmly at night.
  */
 export function FurnitureVoxels({ layout }: { layout: OfficeLayout }) {
   const objects = useMemo(() => buildObjects(layout), [layout]);
   useEffect(() => () => disposeObjects(objects), [objects]);
+  const pools = useMemo(
+    () =>
+      objects.find((object) => object.name === POOLS)?.material as MeshBasicMaterial | undefined,
+    [objects],
+  );
+  useFrame(() => {
+    pools?.color.setScalar(VOXEL_POOL_DAY + VOXEL_POOL_NIGHT_BOOST * liveLight.night);
+  });
   return (
     <>
       {objects.map((object) => (
@@ -35,6 +51,9 @@ export function FurnitureVoxels({ layout }: { layout: OfficeLayout }) {
     </>
   );
 }
+
+/** The name of the light-pool mesh, so the frame step can find it. */
+const POOLS = 'light-pools';
 
 function buildObjects(layout: OfficeLayout): Array<InstancedMesh | Mesh> {
   const scene = buildFurnitureScene(layout);
@@ -114,24 +133,8 @@ function poolMesh(pools: LightPool[]): InstancedMesh {
     mesh.setColorAt(i, color.set(pool.color).multiplyScalar(pool.strength));
   });
   mesh.renderOrder = 1;
+  mesh.name = POOLS;
   return mesh;
-}
-
-/** A soft round glow, white in the middle and fading out, for the light pools. */
-function glowTexture(): CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    glow.addColorStop(0, 'white');
-    glow.addColorStop(1, 'transparent');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, size, size);
-  }
-  return new CanvasTexture(canvas);
 }
 
 function disposeObjects(objects: Array<InstancedMesh | Mesh>): void {
