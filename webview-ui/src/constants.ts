@@ -1001,7 +1001,7 @@ export const VOXEL_MONITOR_COLOR = '#1b1c22';
 export const VOXEL_LED_COLORS: readonly string[] = ['#5fe07a', '#5fb8ff', '#6ff0e0'];
 export const VOXEL_RACK_TRIM_COLOR = '#5c606a';
 /** TV: frame, and the sunset-over-a-city picture on it (top band first). */
-export const VOXEL_TV_FRAME_COLOR = '#17171c';
+export const VOXEL_TV_FRAME_COLOR = '#0d0d10';
 export const VOXEL_TV_SKY_COLORS: readonly string[] = [
   '#f6a15a',
   '#f2865c',
@@ -1140,7 +1140,7 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
     fillI: 0.9,
     ground: '#24160f',
     bg: '#0b1024',
-    tint: '#2a3462',
+    tint: '#4a5894',
     night: 1,
     shafts: 0,
   },
@@ -1230,9 +1230,9 @@ export const VOXEL_WINDOW_SPILL_STRENGTH = 0.5;
 export const VOXEL_GLASS_NIGHT_COLOR = '#ffc27a';
 
 // ── Torovia 3D: room furniture (gym, studio, theater, game lab, nap room) ──
-export const VOXEL_SCREEN_PANEL_COLOR = '#11151f';
+export const VOXEL_SCREEN_PANEL_COLOR = '#060608';
 export const VOXEL_CHART_COLOR = '#58e08a';
-export const VOXEL_CHART_FILL_COLOR = '#1f5a3a';
+export const VOXEL_CHART_FILL_COLOR = '#143826';
 export const VOXEL_CHART_TEXT_COLOR = '#f4f6ff';
 export const VOXEL_CINEMA_SKY_COLORS: readonly string[] = [
   '#3b2f6c',
@@ -1268,7 +1268,7 @@ export const VOXEL_BRASS_COLOR = '#d4a040';
 // ── Torovia 3D: the grounds around the building ─────────────────
 export const VOXEL_PATH_COLORS: readonly string[] = ['#8d8a84', '#9a968e', '#7f7c76', '#a5a199'];
 export const VOXEL_SIDEWALK_COLOR = '#b3ada2';
-export const VOXEL_ROAD_COLOR = '#3a3b40';
+export const VOXEL_ROAD_COLOR = '#2c2d31';
 export const VOXEL_ROAD_LINE_COLOR = '#e8d27a';
 export const VOXEL_KERB_COLOR = '#d0cabe';
 export const VOXEL_TRUNK_COLOR = '#5e4330';
@@ -1325,3 +1325,25 @@ export const VOXEL_STATUS_HALO_STRENGTH = 0.55;
 /** Tags grow when the camera is far, so they stay readable: from this distance on, up to this much. */
 export const VOXEL_LABEL_GROW_FROM = 26;
 export const VOXEL_LABEL_GROW_MAX = 2.4;
+
+// ── Torovia 3D: files, foosball, reception, logo wall ─────────────
+export const VOXEL_CABINET_COLOR = '#5a5f66';
+export const VOXEL_CABINET_LABEL_COLOR = '#ece4d2';
+export const VOXEL_FOOSBALL_RED = '#c8503c';
+export const VOXEL_FOOSBALL_BLUE = '#3c64c8';
+export const VOXEL_STONE_TOP_COLOR = '#e6dfd2';
+export const VOXEL_LOGO_SLAB_COLOR = '#3a2418';
+export const VOXEL_LOGO_POOL_RADIUS = 2.4;
+
+// ── Torovia 3D: traffic ───────────────────────────────────────────
+export const VOXEL_WHEEL_RIM_COLOR = '#c9ccd2';
+export const VOXEL_CAR_TRIM_COLOR = '#2a2c31';
+export const VOXEL_ROAD_EDGE_COLOR = '#e8e4da';
+export const VOXEL_ROAD_CENTER_COLOR = '#e8c15a';
+export const VOXEL_ROAD_PATCH_COLOR = '#3a3b40';
+export const VOXEL_MANHOLE_COLOR = '#2a2b2f';
+/** Cars driving along the street: how many each way, and their speed in blocks a second. */
+export const VOXEL_TRAFFIC_PER_LANE = 4;
+export const VOXEL_TRAFFIC_SPEED_MIN = 3.2;
+export const VOXEL_TRAFFIC_SPEED_MAX = 5.4;
+export const VOXEL_HEADLIGHT_POOL_RADIUS = 2.6;

@@ -4,32 +4,34 @@ import { type InstancedMesh, type Material, MeshBasicMaterial, MeshStandardMater
 
 import {
   VOXEL_CAR_COLORS,
-  VOXEL_CAR_GLASS_COLOR,
+  VOXEL_CAR_TRIM_COLOR,
   VOXEL_FLOWER_COLORS,
-  VOXEL_HEADLIGHT_COLOR,
   VOXEL_HEDGE_COLOR,
   VOXEL_KERB_COLOR,
   VOXEL_LEAF_COLORS,
+  VOXEL_MANHOLE_COLOR,
   VOXEL_PATH_COLORS,
+  VOXEL_ROAD_CENTER_COLOR,
   VOXEL_ROAD_COLOR,
-  VOXEL_ROAD_LINE_COLOR,
+  VOXEL_ROAD_EDGE_COLOR,
+  VOXEL_ROAD_PATCH_COLOR,
   VOXEL_SIDEWALK_COLOR,
   VOXEL_STREET_LAMP_COLOR,
   VOXEL_STREET_LIGHT_COLOR,
   VOXEL_STREET_POOL_RADIUS,
-  VOXEL_TAILLIGHT_COLOR,
   VOXEL_TREE_COUNT,
   VOXEL_TREE_SPACING,
   VOXEL_TRUNK_COLOR,
-  VOXEL_TYRE_COLOR,
   VOXEL_WOOD_DARK_COLOR,
 } from '../constants.js';
 import type { OfficeLayout } from '../office/types.js';
 import { TileType } from '../office/types.js';
+import { carParts, placeCar } from './cars.js';
 import type { ModelBox } from './furnitureModels.js';
 import type { LightPool } from './furniturePlacement.js';
 import { liveLight, tintOutdoors } from './liveLight.js';
 import { blockPosition } from './roomBlocks.js';
+import { type Street, Traffic } from './Traffic.js';
 import { boxMesh, poolMesh } from './voxelMeshes.js';
 
 /** Widths (in blocks) of the bands in front of the building, from its wall outward. */
@@ -42,6 +44,8 @@ interface GroundsScene {
   solid: ModelBox[];
   glow: ModelBox[];
   pools: LightPool[];
+  /** Where cars drive: the street's ends and its two lanes (null: no building yet). */
+  street: Street | null;
 }
 
 /**
@@ -55,7 +59,8 @@ interface GroundsScene {
  * plain boxes in two instanced meshes, so it costs almost nothing to draw.
  */
 export function Grounds({ layout }: { layout: OfficeLayout }) {
-  const objects = useMemo(() => buildObjects(buildGrounds(layout)), [layout]);
+  const grounds = useMemo(() => buildGrounds(layout), [layout]);
+  const objects = useMemo(() => buildObjects(grounds), [grounds]);
   useEffect(
     () => () => {
       for (const undo of objects.untint) undo();
@@ -85,6 +90,7 @@ export function Grounds({ layout }: { layout: OfficeLayout }) {
       {objects.meshes.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
+      <Traffic street={grounds.street} />
     </>
   );
 }
@@ -147,7 +153,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
       maxRow = Math.max(maxRow, row);
     }
   }
-  if (maxCol < 0) return { solid, glow, pools };
+  if (maxCol < 0) return { solid, glow, pools, street: null };
   const doorCols: number[] = [];
   for (let col = minCol; col <= maxCol; col++) {
     const tile = tiles[maxRow * cols + col];
@@ -195,7 +201,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
   const streetW = streetX1 - streetX0;
   const streetMid = (streetX0 + streetX1) / 2;
   slab(streetMid, sidewalkZ + SIDEWALK / 2, streetW, SIDEWALK, VOXEL_SIDEWALK_COLOR);
-  slab(streetMid, roadZ + ROAD / 2, streetW, ROAD, VOXEL_ROAD_COLOR, -0.03);
+  slab(streetMid, roadZ + ROAD / 2, streetW, ROAD, VOXEL_ROAD_COLOR, -0.014);
   slab(streetMid, farZ + SIDEWALK / 2, streetW, SIDEWALK, VOXEL_SIDEWALK_COLOR);
   for (const z of [roadZ, farZ]) {
     solid.push({
@@ -208,9 +214,44 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
       color: VOXEL_KERB_COLOR,
     });
   }
-  for (let x = streetX0 + 1; x < streetX1; x += 3) {
-    slab(x, roadZ + ROAD / 2, 1.4, 0.14, VOXEL_ROAD_LINE_COLOR, -0.026);
+  // Lanes: a parking strip by the near kerb, then one lane each way.
+  const parkZ = roadZ + 1.3;
+  const eastZ = roadZ + 3.6;
+  const westZ = roadZ + 5.85;
+  const centerZ = roadZ + 4.75;
+  // Asphalt repairs and manholes, so the road isn't one flat colour.
+  for (let i = 0; i < 26; i++) {
+    const x = streetX0 + rand() * streetW;
+    slab(
+      x,
+      roadZ + 0.6 + rand() * (ROAD - 1.2),
+      0.8 + rand() * 2.4,
+      0.5 + rand() * 1.2,
+      VOXEL_ROAD_PATCH_COLOR,
+      -0.012,
+    );
   }
+  for (let x = streetX0 + 7; x < streetX1; x += 17) {
+    slab(x, eastZ + 0.4, 0.62, 0.62, VOXEL_MANHOLE_COLOR, -0.0115);
+  }
+  // Dashed yellow centre line, solid white edge line by the parking strip.
+  for (let x = streetX0 + 1; x < streetX1; x += 3) {
+    slab(x, centerZ, 1.5, 0.12, VOXEL_ROAD_CENTER_COLOR, -0.01);
+  }
+  slab(streetMid, roadZ + 2.55, streetW, 0.08, VOXEL_ROAD_EDGE_COLOR, -0.01);
+  slab(streetMid, farZ - 0.3, streetW, 0.08, VOXEL_ROAD_EDGE_COLOR, -0.01);
+  // Parking bays.
+  for (let x = Math.ceil(streetX0); x < streetX1; x += 5) {
+    slab(x, roadZ + 1.3, 0.08, 2.4, VOXEL_ROAD_EDGE_COLOR, -0.01);
+  }
+  const street: Street = {
+    x0: streetX0,
+    x1: streetX1,
+    lanes: [
+      { z: eastZ, turned: false },
+      { z: westZ, turned: true },
+    ],
+  };
   // Sidewalk paving lines.
   for (let x = Math.ceil(streetX0); x < streetX1; x += 2) {
     slab(x, sidewalkZ + SIDEWALK / 2, 0.05, SIDEWALK, VOXEL_KERB_COLOR, -0.005);
@@ -218,6 +259,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
   }
 
   // Front walk from the door to the sidewalk, flanked by flower beds and benches.
+  let crossingX = Number.NaN;
   if (doorCols.length > 0) {
     const left = blockPosition(Math.min(...doorCols), maxRow, cols, rows).x - 0.5;
     const right = blockPosition(Math.max(...doorCols), maxRow, cols, rows).x + 0.5;
@@ -249,6 +291,11 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
         });
       }
       bench(solid, walkX + side * (width / 2 + 3.6), sidewalkZ - 0.7);
+    }
+    // A zebra crossing from the front walk over the road.
+    crossingX = walkX;
+    for (let z = roadZ + 0.45; z < farZ - 0.3; z += 0.9) {
+      slab(walkX, z, 3.2, 0.45, VOXEL_ROAD_EDGE_COLOR, -0.009);
     }
   }
 
@@ -304,12 +351,21 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
   }
 
   // Parked cars along the near kerb.
-  const parked = [streetX0 + 22, mid(x0, x1) - 12, mid(x0, x1) + 8, x1 + 14, streetX0 + 8];
-  parked.forEach((x, i) =>
-    car(solid, glow, x, roadZ + 1.3, VOXEL_CAR_COLORS[i % VOXEL_CAR_COLORS.length]),
-  );
-  // One driving the other way, further along.
-  car(solid, glow, mid(x0, x1) - 2, farZ - 1.6, VOXEL_CAR_COLORS[3]);
+  // Parked cars in the bays along the near kerb (never on the crossing).
+  const parked = [
+    streetX0 + 7.5,
+    streetX0 + 22.5,
+    mid(x0, x1) - 12.5,
+    mid(x0, x1) + 2.5,
+    x1 + 12.5,
+  ];
+  parked
+    .filter((x) => !(Math.abs(x - crossingX) < 4))
+    .forEach((x, i) => {
+      const parts = carParts(VOXEL_CAR_COLORS[i % VOXEL_CAR_COLORS.length], VOXEL_CAR_TRIM_COLOR);
+      solid.push(...placeCar(parts.solid, x, parkZ, i % 2 === 1));
+      glow.push(...placeCar(parts.glow, x, parkZ, i % 2 === 1));
+    });
 
   // Trees: scattered over the lawn, never on the path, the street or each other.
   const trees: Array<[number, number]> = [];
@@ -329,7 +385,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
   }
   for (const [x, z] of trees) tree(solid, x, z, rand, pick);
 
-  return { solid, glow, pools };
+  return { solid, glow, pools, street };
 }
 
 const mid = (a: number, b: number): number => (a + b) / 2;
@@ -375,39 +431,6 @@ function bench(solid: ModelBox[], x: number, z: number): void {
   solid.push({ x, z: z - 0.24, y: 0.4, w: 1.6, h: 0.4, d: 0.06, color: VOXEL_WOOD_DARK_COLOR });
   for (const dx of [-0.65, 0.65]) {
     solid.push({ x: x + dx, z, y: 0, w: 0.08, h: 0.32, d: 0.45, color: VOXEL_STREET_LAMP_COLOR });
-  }
-}
-
-/** A parked voxel car facing +x: body, cabin and windows, wheels, lights. */
-function car(solid: ModelBox[], glow: ModelBox[], x: number, z: number, paint: string): void {
-  solid.push({ x, z, y: 0.22, w: 3.8, h: 0.6, d: 1.7, color: paint });
-  solid.push({ x: x - 0.25, z, y: 0.82, w: 2.1, h: 0.55, d: 1.5, color: paint });
-  solid.push({ x: x - 0.25, z, y: 0.86, w: 2.14, h: 0.42, d: 1.36, color: VOXEL_CAR_GLASS_COLOR });
-  solid.push({ x: x - 0.25, z, y: 0.86, w: 1.86, h: 0.42, d: 1.54, color: VOXEL_CAR_GLASS_COLOR });
-  for (const wx of [-1.2, 1.2]) {
-    for (const wz of [-0.8, 0.8]) {
-      solid.push({ x: x + wx, z: z + wz, y: 0, w: 0.7, h: 0.6, d: 0.24, color: VOXEL_TYRE_COLOR });
-    }
-  }
-  for (const lz of [-0.6, 0.6]) {
-    glow.push({
-      x: x + 1.91,
-      z: z + lz,
-      y: 0.55,
-      w: 0.04,
-      h: 0.14,
-      d: 0.3,
-      color: VOXEL_HEADLIGHT_COLOR,
-    });
-    glow.push({
-      x: x - 1.91,
-      z: z + lz,
-      y: 0.6,
-      w: 0.04,
-      h: 0.12,
-      d: 0.28,
-      color: VOXEL_TAILLIGHT_COLOR,
-    });
   }
 }
 

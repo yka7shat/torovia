@@ -60,6 +60,8 @@ const COLORS = {
   q: '#8a5a1e', // brass, dark
   I: '#6a5a8a', // acoustic foam
   i: '#4e4268', // acoustic foam, dark
+  J: '#0b0b0d', // black screen
+  j: '#1c1c20', // black screen, edge
 };
 
 function canvas(width, height) {
@@ -399,7 +401,7 @@ function single(id, name, category, c, footprintW, footprintH, flags) {
 // ── Revenue wall: a big screen on a stand, a green line chart going up ─
 {
   const c = canvas(64, 32);
-  c.box(1, 1, 62, 22, 'D', 'O');
+  c.box(1, 1, 62, 22, 'J', 'j');
   c.rect(3, 3, 14, 2, 'W'); // "$" figure
   c.rect(3, 6, 8, 1, 'g');
   for (let i = 0; i < 6; i++) c.rect(44 + i * 3, 18 - i * 2, 2, 3 + i * 2, i % 2 ? 'v' : 'V'); // bars
@@ -696,4 +698,62 @@ function single(id, name, category, c, footprintW, footprintH, flags) {
   single('GONG', 'Launch Gong', 'decor', c, 1, 2, { backgroundTiles: 1 });
 }
 
-console.log('Wrote 24 furniture items to', OUT);
+// ── Filing cabinet: four drawers with handles and label slots ──────────
+{
+  const c = canvas(16, 32);
+  c.box(1, 4, 14, 27, 'G', 'O');
+  for (let i = 0; i < 4; i++) {
+    const y = 6 + i * 6;
+    c.rect(2, y + 4, 12, 1, 'K');
+    c.rect(6, y + 1, 4, 1, 'g'); // handle
+    c.rect(5, y - 1, 6, 1, 'W'); // label
+  }
+  c.rect(2, 5, 12, 1, 'g');
+  single('FILING_CABINET', 'Filing Cabinet', 'storage', c, 1, 2, { backgroundTiles: 1 });
+}
+
+// ── Foosball table: green pitch, rods and little players ───────────────
+{
+  const c = canvas(32, 32);
+  c.box(1, 6, 30, 20, 't', 'O');
+  c.rect(3, 8, 26, 16, 'Z');
+  c.rect(15, 8, 1, 16, 'W');
+  c.rect(3, 14, 1, 4, 'W');
+  c.rect(28, 14, 1, 4, 'W');
+  for (const [x, color] of [
+    [7, 'R'],
+    [12, 'X'],
+    [19, 'R'],
+    [24, 'X'],
+  ]) {
+    c.rect(x, 4, 1, 24, 'M'); // rod
+    for (const y of [11, 15, 19]) c.rect(x - 1, y, 3, 2, color);
+  }
+  for (const x of [3, 27]) c.rect(x, 26, 2, 5, 'K');
+  single('FOOSBALL_TABLE', 'Foosball Table', 'misc', c, 2, 2, { backgroundTiles: 0 });
+}
+
+// ── Reception desk: a long oak counter with a lighter top ─────────────
+{
+  const c = canvas(64, 32);
+  c.box(1, 6, 62, 24, 'T', 'O');
+  c.rect(2, 7, 60, 4, 'w'); // stone top
+  for (let x = 4; x < 60; x += 4) c.rect(x, 13, 1, 15, 't'); // slats
+  c.rect(1, 29, 62, 2, 'k');
+  single('RECEPTION_DESK', 'Reception Desk', 'desks', c, 4, 2, { backgroundTiles: 0 });
+}
+
+// ── Logo wall: a dark oak slab with the brass Torovia mark ─────────────
+{
+  const c = canvas(96, 32);
+  c.box(0, 0, 96, 30, 't', 'O');
+  c.rect(2, 2, 92, 26, 'k');
+  // A simple "T" mark and a line of brass letters.
+  c.rect(14, 8, 12, 3, 'Q');
+  c.rect(18, 11, 4, 12, 'Q');
+  for (let i = 0; i < 7; i++) c.rect(34 + i * 7, 13, 5, 6, i % 2 ? 'q' : 'Q');
+  c.rect(0, 30, 96, 2, 'O');
+  single('LOGO_WALL', 'Logo Wall', 'decor', c, 6, 1, { backgroundTiles: 0 });
+}
+
+console.log('Wrote 28 furniture items to', OUT);

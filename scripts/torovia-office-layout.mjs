@@ -10,15 +10,16 @@
  * that still use an older default office switch to this one.
  *
  * The campus (62 x 52 squares; outer walls on rows 2 and 51, columns 0 and 61):
- * a big open office hall in the middle, with twelve rooms around it, each with
- * its own job and its own door onto the hall.
+ * a big open office hall in the middle with rooms around it, each with its own
+ * job and its own door onto the hall. One oak floor and cedar walls throughout.
  *
- *            cols 1-14       16-30        32-45        47-60
- *   rows 3-12  Content Studio | Theater    | War Room   | Café
- *   rows 14-25 Podcast  |                                | Ops
+ *            cols 1-14       16-45                     47-60
+ *   rows 3-12  Content Studio |  Hall: the revenue wall | Ops & Files (files)
+ *   rows 14-25 Podcast  |                                | Ops & Files (ops)
  *              (1-11)   |        Open office hall        | (50-60)
- *   rows 27-39 Meeting  |        (cols 13-48)            | Nap Room
- *   rows 41-50 Gym          | Game Lab   | Lounge     | Lobby (front door)
+ *   rows 27-39 Meeting  |        (cols 13-48)            | Meeting
+ *              West     |                                | East
+ *   rows 41-50 Lobby (1-30, front door)  | Lounge (32-60)
  *
  * Each room is a named Area, so agents fill the hall's desks first, and a
  * project can later be given a room of its own. Only furniture that exists in
@@ -35,17 +36,8 @@ const WALL = 0;
 const VOID = 255;
 
 // Floor patterns (tile values) and their colour settings.
-const OAK = { tile: 7, color: { h: 33, s: 40, b: 4, c: -22 } }; // light oak planks
-const CEDAR = { tile: 7, color: { h: 18, s: 50, b: -10, c: -20 } }; // red cedar planks
-const WALNUT = { tile: 7, color: { h: 24, s: 40, b: -26, c: -20 } }; // dark walnut planks
-const CHECKER = { tile: 9, color: { h: 355, s: 16, b: 38, c: -62 } }; // pink and cream tiles
+const OAK = { tile: 7, color: { h: 24, s: 34, b: -46, c: -16 } }; // dark cedar planks, like the walls
 const carpet = (h, s, b) => ({ tile: 1, color: { h, s, b, c: 0, colorize: true } });
-const THEATER_CARPET = carpet(228, 32, -52); // dark blue, so the red seats stand out
-const STUDIO_CARPET = carpet(220, 30, -45);
-const GYM_RUBBER = carpet(220, 8, -55);
-const GAME_CARPET = carpet(262, 35, -40);
-const NAP_CARPET = carpet(150, 18, -22);
-const OPS_CARPET = carpet(205, 22, -48);
 const WALL_COLOR = { h: 214, s: 30, b: -100, c: -55 };
 
 // Rug colours (carpets): main colour, and the border and fleck colour.
@@ -53,8 +45,6 @@ const flat = (h, s, b) => ({ h, s, b, c: 0, colorize: true });
 const rugOf = (main, accent) => ({ variant: 0, color: main, accentColor: accent });
 const NAVY_RUG = rugOf(flat(226, 48, -42), flat(205, 55, 18));
 const RED_RUG = rugOf(flat(355, 58, -24), flat(30, 45, 30));
-const PURPLE_RUG = rugOf(flat(268, 40, -38), flat(275, 45, 4));
-const GREEN_RUG = rugOf(flat(140, 30, -40), flat(90, 45, 10));
 const RUST_RUG = rugOf(flat(18, 55, -20), flat(40, 50, 25));
 const CREAM_RUG = rugOf(flat(38, 30, 10), flat(25, 45, -20));
 const SAGE_RUG = rugOf(flat(110, 20, -15), flat(60, 30, 20));
@@ -71,9 +61,14 @@ const CHAIR = {
   blue: adjust(-50, 0, 0),
   tan: adjust(150, -45, 8),
   olive: adjust(-170, -35, -6),
+  charcoal: adjust(0, -90, -30),
+  sage: adjust(-146, -45, 0),
+  navy: adjust(-50, -30, -20),
 };
 // Desks in a light, natural oak.
 const OAK_DESK = adjust(4, -12, 14);
+// Sofas in a warm tan leather (the sofa sprite is red).
+const LEATHER = adjust(26, -8, 6);
 // Arcade cabinets, beds and bean bags in a few colours (hue shifts of their blue).
 const HUE = (h) => adjust(h, 0, 0);
 
@@ -145,108 +140,78 @@ const meetingTable = (col, row, pieces, colors) => {
   }
 };
 
+/**
+ * A desk pod: two rows of oak desks back to back, `pieces` desks long, with a
+ * seat and monitor on both sides of each desk (2 x pieces seats). The top row
+ * faces down, the bottom row faces up. Takes rows row-1 to row+4.
+ */
+const pod = (col, row, pieces, colors) => {
+  let n = 0;
+  const next = () => CHAIR[colors[n++ % colors.length]];
+  for (let i = 0; i < pieces; i++) {
+    const left = col + i * 3;
+    const seat = left + 1;
+    put('DESK_FRONT', left, row, OAK_DESK);
+    put('DESK_FRONT', left, row + 2, OAK_DESK);
+    put('PC_BACK', seat, row);
+    put('OFFICE_CHAIR_FRONT', seat, row - 1, next());
+    put('PC_FRONT_OFF', seat, row + 2);
+    put('OFFICE_CHAIR_BACK', seat, row + 4, next());
+    put(i % 2 ? 'COFFEE' : 'DESK_LAMP', left, row);
+    put(i % 2 ? 'DESK_LAMP' : 'COFFEE', left + 2, row + 3);
+  }
+};
+
+/** Sofas round a low table on a rug: a cozy corner (cols c..c+7, rows r..r+5). */
+const sofaCorner = (c, r, rugKind) => {
+  rug(c, r, c + 7, r + 5, rugKind);
+  put('SOFA_FRONT', c + 2, r + 1, LEATHER);
+  put('SOFA_FRONT', c + 4, r + 1, LEATHER);
+  put('SOFA_SIDE', c + 1, r + 2, LEATHER);
+  put('SOFA_SIDE:left', c + 6, r + 2, LEATHER);
+  put('COFFEE_TABLE', c + 3, r + 2);
+  put('COFFEE', c + 3, r + 2);
+  put('SOFA_BACK', c + 2, r + 4, LEATHER);
+  put('SOFA_BACK', c + 4, r + 4, LEATHER);
+};
+
 // ── Shell: outer walls, the hall, the rooms, the walls between ─────────
 wallRect(0, 2, COLS - 1, ROWS - 1);
 floor(13, 14, 48, 39, OAK); // the open office hall (no Area: agents sit here first)
 
 // Top row of rooms.
-room('Content Studio', '#c0705a', 1, 3, 14, 12, WALNUT);
-room('Theater', '#a04060', 16, 3, 30, 12, THEATER_CARPET);
-room('War Room', '#c08a3a', 32, 3, 45, 12, CEDAR);
-room('Café', '#d0a080', 47, 3, 60, 12, CHECKER);
+room('Content Studio', '#c0705a', 1, 3, 14, 12, OAK);
 // Left and right wings.
-room('Podcast', '#6070b0', 1, 14, 11, 25, STUDIO_CARPET);
-room('Meeting Room', '#7a9a6a', 1, 27, 11, 39, OAK);
-room('Ops', '#4a7a9a', 50, 14, 60, 25, OPS_CARPET);
-room('Nap Room', '#8aa08a', 50, 27, 60, 39, NAP_CARPET);
-// Bottom row of rooms.
-room('Gym', '#707a8a', 1, 41, 14, 50, GYM_RUBBER);
-room('Game Lab', '#8060b0', 16, 41, 30, 50, GAME_CARPET);
-room('Lounge', '#b07a50', 32, 41, 45, 50, WALNUT);
-room('Lobby', '#c0a070', 47, 41, 60, 50, CEDAR);
+room('Podcast', '#6070b0', 1, 14, 11, 25, OAK);
+room('Meeting West', '#7a9a6a', 1, 27, 11, 39, OAK);
+room('Meeting East', '#8aa08a', 50, 27, 60, 39, OAK);
+// Ops & Files: the old café space (files) and the ops room below it, joined.
+room('Ops & Files', '#4a7a9a', 47, 3, 60, 12, OAK);
+floor(50, 14, 60, 25, OAK);
+for (let r = 13; r <= 25; r++)
+  for (let c = 47; c <= 60; c++)
+    if (r > 13 || (c >= 55 && c <= 56)) {
+      if (c >= 50 || r === 13) areaTiles[r * COLS + c] = 'Ops & Files';
+    }
+floor(55, 13, 56, 13, OAK); // inside door between files and ops
+// Bottom row: the lobby (where the gym and game lab were) and a long lounge.
+room('Lobby', '#c0a070', 1, 41, 30, 50, OAK);
+room('Lounge', '#b07a50', 32, 41, 60, 50, OAK);
+// The hall reaches up where the theater and war room were.
+floor(16, 3, 45, 13, OAK);
 
 // Doors: every room opens onto the hall; the lobby also has the front door.
 const door = (c0, r0, c1, r1) => floor(c0, r0, c1, r1, OAK);
 door(13, 13, 14, 13); // Content Studio
-door(22, 13, 23, 13); // Theater
-door(38, 13, 39, 13); // War Room
-door(47, 13, 48, 13); // Café
+door(15, 8, 15, 9); // Content Studio, into the top of the hall
 door(12, 19, 12, 20); // Podcast
-door(12, 32, 12, 33); // Meeting Room
-door(49, 19, 49, 20); // Ops
-door(49, 32, 49, 33); // Nap Room
-door(13, 40, 14, 40); // Gym
-door(22, 40, 23, 40); // Game Lab
+door(12, 32, 12, 33); // Meeting West
+door(46, 8, 46, 9); // Ops & Files (files side)
+door(49, 19, 49, 20); // Ops & Files (ops side)
+door(49, 32, 49, 33); // Meeting East
+door(20, 40, 25, 40); // Lobby: a wide opening into the hall
 door(38, 40, 39, 40); // Lounge
-door(47, 40, 48, 40); // Lobby
-floor(53, 51, 54, 51, CEDAR); // front door, out to the street
-
-// ── The hall: desks for the team, the live revenue screen, a garden ────
-// Revenue screen against the hall's back wall, where the whole team can see it.
-put('REVENUE_SCREEN', 29, 14);
-put('GONG', 34, 14);
-put('LARGE_PLANT', 26, 14);
-// Four rows of desks on each side, three seats per row (24 seats).
-const rowColors = [
-  ['purple', 'green', 'orange'],
-  ['red', 'teal', 'tan'],
-  ['blue', 'pink', 'olive'],
-  ['orange', 'purple', 'teal'],
-];
-const extrasFor = (i) =>
-  [
-    [
-      ['DESK_LAMP', 0],
-      ['PC_FRONT_OFF', 2],
-      ['COFFEE', 6],
-      ['DESK_LAMP', 8],
-    ],
-    [
-      ['COFFEE', 0],
-      ['DESK_LAMP', 3],
-      ['PC_FRONT_OFF', 5],
-      ['DESK_LAMP', 8],
-    ],
-  ][i % 2];
-[16, 21, 28, 33].forEach((row, i) => {
-  deskRow(15, row, 3, rowColors[i], extrasFor(i));
-  deskRow(38, row, 3, rowColors[(i + 2) % 4], extrasFor(i + 1));
-});
-// Floor lamps and plants between the desk rows (they glow at night).
-for (const row of [19, 31]) {
-  put('FLOOR_LAMP', 14, row);
-  put('FLOOR_LAMP', 47, row);
-}
-put('PLANT', 13, 26);
-put('PLANT_2', 48, 26);
-put('BIN', 24, 19);
-put('BIN', 37, 31);
-// The big table in the middle, for standups and lunch.
-meetingTable(28, 18, 2, ['tan', 'olive', 'orange', 'teal', 'red', 'blue', 'pink', 'green']);
-put('COFFEE', 29, 19);
-put('COFFEE', 32, 20);
-put('DESK_LAMP', 30, 20);
-// A small garden in the very middle, under the skylight.
-rug(26, 25, 35, 30, GREEN_RUG);
-put('LARGE_PLANT', 27, 25);
-put('LARGE_PLANT', 33, 25);
-put('PLANT', 30, 26);
-put('PLANT_2', 31, 26);
-put('WOODEN_BENCH', 29, 28);
-put('WOODEN_BENCH', 32, 28);
-put('WOODEN_BENCH', 27, 29);
-put('WOODEN_BENCH', 34, 29);
-put('CACTUS', 30, 29);
-// Table tennis and bean bags in the south of the hall.
-put('PING_PONG_TABLE', 29, 33);
-put('BEAN_BAG', 27, 36, HUE(0));
-put('BEAN_BAG', 28, 37, HUE(140));
-put('BEAN_BAG', 33, 36, HUE(-120));
-put('BEAN_BAG', 34, 37, HUE(60));
-put('FLOOR_LAMP', 26, 36);
-put('FLOOR_LAMP', 35, 36);
-put('LARGE_PLANT', 13, 36);
-put('LARGE_PLANT', 47, 36);
+floor(15, 51, 16, 51, OAK); // front door, out to the street
 
 // ── Content Studio: a filming set, cameras and an edit desk ───────────
 put('NEON_SIGN', 4, 2);
@@ -254,8 +219,8 @@ put('ACOUSTIC_PANEL', 1, 1);
 put('ACOUSTIC_PANEL', 7, 1);
 put('SMALL_PAINTING', 10, 1);
 rug(2, 3, 8, 6, RED_RUG);
-put('SOFA_FRONT', 3, 4);
-put('SOFA_FRONT', 5, 4);
+put('SOFA_FRONT', 3, 4, LEATHER);
+put('SOFA_FRONT', 5, 4, LEATHER);
 put('PLANT', 2, 3);
 put('FLOOR_LAMP', 8, 2);
 put('CAMERA_RIG', 4, 8);
@@ -269,206 +234,180 @@ put('OFFICE_CHAIR_BACK', 10, 11, CHAIR.red);
 put('DOUBLE_BOOKSHELF', 11, 1);
 put('LARGE_PLANT', 1, 10);
 
-// ── Theater: a cinema screen and three rows of sofas ──────────────────
-put('CINEMA_SCREEN', 20, 2);
-put('NEON_SIGN', 16, 2);
-put('NEON_SIGN', 28, 2);
-for (const [row, cols] of [
-  [6, [18, 20, 24, 26]],
-  [8, [18, 20, 24, 26]],
-  [10, [19, 25]],
+// ── The hall, top: the black revenue wall and the all-hands table ─────
+put('REVENUE_SCREEN', 29, 2);
+put('GONG', 35, 2);
+put('KANBAN_BOARD', 20, 1);
+put('WHITEBOARD', 24, 1);
+put('CLOCK', 34, 1);
+put('LARGE_PAINTING', 38, 1);
+put('SMALL_PAINTING', 42, 1);
+meetingTable(26, 6, 3, [
+  'charcoal',
+  'tan',
+  'olive',
+  'teal',
+  'sage',
+  'navy',
+  'orange',
+  'tan',
+  'charcoal',
+  'olive',
+]);
+put('DESK_LAMP', 27, 7);
+put('COFFEE', 30, 8);
+put('COFFEE', 33, 7);
+put('LARGE_PLANT', 16, 3);
+put('LARGE_PLANT', 44, 3);
+for (const [c, r] of [
+  [19, 6],
+  [42, 6],
+  [19, 11],
+  [42, 11],
 ]) {
-  for (const col of cols) put('SOFA_BACK', col, row);
+  put('FLOOR_LAMP', c, r);
 }
-put('FLOOR_LAMP', 16, 10);
-put('FLOOR_LAMP', 30, 10);
-put('PLANT', 16, 4);
-put('PLANT', 30, 4);
-put('COFFEE_TABLE', 22, 6);
-put('COFFEE', 22, 6);
 
-// ── War Room: live revenue, the sticky-note board, the big table ──────
-put('REVENUE_SCREEN', 32, 2);
-put('KANBAN_BOARD', 37, 1);
-put('WHITEBOARD', 41, 1);
-put('CLOCK', 44, 1);
-meetingTable(36, 6, 2, ['purple', 'orange', 'teal', 'red', 'green', 'pink', 'blue', 'tan']);
-put('DESK_LAMP', 37, 8);
-put('COFFEE', 40, 7);
-put('PODCAST_MIC', 38, 9);
-put('GONG', 44, 3);
-put('LARGE_PLANT', 32, 10);
-put('FLOOR_LAMP', 45, 8);
-
-// ── Café: counters and fridges, a coffee bar, small tables ───────────
-put('KITCHEN_COUNTER', 49, 2);
-put('KITCHEN_COUNTER', 51, 2);
-put('KITCHEN_COUNTER', 53, 2);
-put('FRIDGE', 55, 2);
-put('FRIDGE', 56, 2);
-put('CLOCK', 58, 1);
-put('PLANT_2', 60, 2);
-put('PLANT', 47, 3);
-// Coffee bar with stools.
-put('DESK_FRONT', 49, 6, OAK_DESK);
-put('DESK_FRONT', 52, 6, OAK_DESK);
-for (const col of [49, 50, 51, 52, 53, 54]) put('CUSHIONED_BENCH', col, 8);
-put('COFFEE', 50, 6);
-put('COFFEE', 53, 7);
-// Small tables.
-for (const [col, row] of [
-  [56, 6],
-  [56, 10],
-  [50, 10],
+// ── The hall, main floor: six desk pods, games in the middle, a soft corner
+const podColors = ['charcoal', 'tan', 'olive', 'navy', 'sage', 'teal'];
+for (const row of [17, 25, 33]) {
+  pod(15, row, 3, podColors);
+  pod(38, row, 3, [...podColors].reverse());
+}
+meetingTable(28, 17, 2, ['tan', 'charcoal', 'sage', 'olive', 'navy', 'teal', 'tan', 'olive']);
+put('DESK_LAMP', 29, 18);
+put('PING_PONG_TABLE', 26, 26);
+put('FOOSBALL_TABLE', 33, 26);
+sofaCorner(27, 32, CREAM_RUG);
+for (const [c, r] of [
+  [24, 22],
+  [37, 22],
+  [24, 30],
+  [37, 30],
 ]) {
-  put('SMALL_TABLE_FRONT', col, row, OAK_DESK);
-  put('WOODEN_CHAIR_SIDE', col - 1, row);
-  put('WOODEN_CHAIR_SIDE:left', col + 2, row);
-  put('COFFEE', col, row + 1);
+  put('FLOOR_LAMP', c, r);
 }
-put('BIN', 60, 12);
+put('PLANT', 13, 15);
+put('PLANT_2', 48, 15);
+put('PLANT', 13, 37);
+put('PLANT_2', 48, 37);
+put('BIN', 14, 38);
+put('BIN', 47, 38);
 
-// ── Podcast: a round table of mics, a camera, soft light ──────────────
+// ── Podcast: two chairs face to face across a small table, mics, soft light
 put('BOOKSHELF', 2, 13);
 put('BOOKSHELF', 8, 13);
-rug(2, 16, 9, 23, NAVY_RUG);
-put('TABLE_FRONT', 4, 17, OAK_DESK);
-put('PODCAST_MIC', 4, 18);
-put('PODCAST_MIC', 6, 18);
-put('PODCAST_MIC', 4, 20);
-put('PODCAST_MIC', 6, 20);
-put('OFFICE_CHAIR_SIDE', 3, 18, CHAIR.tan);
-put('OFFICE_CHAIR_SIDE', 3, 20, CHAIR.olive);
-put('OFFICE_CHAIR_SIDE:left', 7, 18, CHAIR.orange);
-put('OFFICE_CHAIR_SIDE:left', 7, 20, CHAIR.teal);
-put('CAMERA_RIG', 5, 23);
-put('RING_LIGHT', 9, 15);
+rug(3, 16, 9, 22, NAVY_RUG);
+put('SMALL_TABLE_FRONT', 5, 18, OAK_DESK);
+put('PODCAST_MIC', 5, 18);
+put('PODCAST_MIC', 6, 19);
+put('CUSHIONED_CHAIR_SIDE', 4, 18);
+put('CUSHIONED_CHAIR_SIDE:left', 7, 18);
+put('CAMERA_RIG', 5, 22);
+put('RING_LIGHT', 3, 21);
+put('RING_LIGHT', 8, 21);
 put('FLOOR_LAMP', 1, 14);
-put('LARGE_PLANT', 9, 22);
+put('FLOOR_LAMP', 10, 14);
+put('LARGE_PLANT', 9, 23);
 put('PLANT', 1, 24);
 
-// ── Meeting Room: a TV and a long table ───────────────────────────────
-put('TV_CONSOLE', 4, 26);
-rug(2, 29, 9, 36, CREAM_RUG);
-meetingTable(3, 31, 2, ['blue', 'tan', 'olive', 'pink', 'teal', 'orange', 'red', 'green']);
-put('COFFEE', 4, 32);
-put('DESK_LAMP', 6, 33);
-put('PLANT', 1, 27);
-put('LARGE_PLANT', 9, 37);
-put('FLOOR_LAMP', 1, 37);
+// ── Meeting rooms, west and east: a screen, a table for eight, a sofa ─
+for (const [c0, tv, tableCol] of [
+  [1, 4, 3],
+  [50, 53, 52],
+]) {
+  put('TV_CONSOLE', tv, 26);
+  meetingTable(tableCol, 30, 2, [
+    'charcoal',
+    'tan',
+    'olive',
+    'sage',
+    'navy',
+    'teal',
+    'tan',
+    'olive',
+  ]);
+  put('COFFEE', tableCol + 1, 31);
+  put('DESK_LAMP', tableCol + 3, 32);
+  put('COFFEE_TABLE', c0 + 4, 36);
+  put('SOFA_BACK', c0 + 3, 38, LEATHER);
+  put('SOFA_BACK', c0 + 5, 38, LEATHER);
+  put('LARGE_PLANT', c0 + 8, 37);
+  put('FLOOR_LAMP', c0, 36);
+  put('PLANT', c0 === 1 ? 1 : 60, 27);
+}
 
-// ── Ops: rows of server racks and the on-call desk ────────────────────
-for (let col = 51; col <= 58; col++) put('SERVER_RACK', col, 13);
+// ── Ops & Files: cabinets and a reading table up top, servers and on-call below
+for (let col = 48; col <= 54; col++) put('FILING_CABINET', col, 2);
+put('DOUBLE_BOOKSHELF', 56, 1);
+put('BOOKSHELF', 58, 2);
+for (let col = 49; col <= 54; col++) {
+  put('FILING_CABINET', col, 6);
+  put('FILING_CABINET', col, 9);
+}
+put('SMALL_TABLE_FRONT', 57, 7, OAK_DESK);
+put('WOODEN_CHAIR_SIDE', 56, 7);
+put('DESK_LAMP', 57, 7);
+put('LARGE_PLANT', 47, 10);
+put('PLANT', 60, 11);
+for (const col of [50, 51, 52, 53, 58, 59, 60]) put('SERVER_RACK', col, 13);
 for (let col = 52; col <= 57; col++) put('SERVER_RACK', col, 17);
-deskRow(
-  52,
-  21,
-  2,
-  ['teal', 'blue'],
-  [
-    ['PC_FRONT_OFF', 0],
-    ['PC_FRONT_OFF', 3],
-    ['DESK_LAMP', 5],
-  ],
-);
+put('DESK_FRONT', 52, 21, OAK_DESK);
+put('DESK_FRONT', 55, 21, OAK_DESK);
+put('PC_FRONT_OFF', 53, 21);
+put('PC_FRONT_OFF', 56, 21);
+put('DESK_LAMP', 52, 21);
+put('OFFICE_CHAIR_BACK', 53, 23, CHAIR.navy);
+put('OFFICE_CHAIR_BACK', 56, 23, CHAIR.charcoal);
 put('PLANT', 60, 24);
 put('BIN', 50, 24);
 
-// ── Nap Room: beds, bean bags, soft lamps (the team lives here) ───────
-for (const col of [51, 53, 55, 57, 59]) put('BED', col, 27, HUE(col * 23));
-rug(51, 31, 59, 36, SAGE_RUG);
-put('BEAN_BAG', 52, 33, HUE(30));
-put('BEAN_BAG', 54, 34, HUE(-60));
-put('BEAN_BAG', 57, 33, HUE(160));
-put('COFFEE_TABLE', 55, 32);
-put('FLOOR_LAMP', 50, 35);
-put('FLOOR_LAMP', 60, 30);
-put('LARGE_PLANT', 59, 37);
-put('PLANT_2', 50, 38);
-
-// ── Gym: treadmills, weights, a bag to hit ────────────────────────────
-for (const col of [2, 4, 6]) put('TREADMILL', col, 41);
-put('DUMBBELL_RACK', 9, 41);
-put('DUMBBELL_RACK', 11, 41);
-put('WEIGHT_BENCH', 3, 45);
-put('WEIGHT_BENCH', 6, 45);
-put('PUNCHING_BAG', 11, 45);
-put('PLANT', 1, 49);
-put('LARGE_PLANT', 13, 47);
-put('FLOOR_LAMP', 8, 48);
-
-// ── Game Lab: arcade cabinets, a couch in front of the TV, playtest desks ─
-for (const [col, hue] of [
-  [16, 0],
-  [17, 150],
-  [18, -80],
-  [19, 60],
-]) {
-  put('ARCADE_CABINET', col, 40, HUE(hue));
-}
+// ── Lobby: logo wall, reception, two waiting areas, plants by the door ─
+put('LOGO_WALL', 13, 42);
+put('RECEPTION_DESK', 14, 45);
+put('OFFICE_CHAIR_FRONT', 15, 44, CHAIR.tan);
+put('PC_BACK', 16, 45);
+put('DESK_LAMP', 14, 45);
+put('TV_CONSOLE', 5, 40);
 put('TV_CONSOLE', 26, 40);
-rug(24, 43, 30, 47, PURPLE_RUG);
-put('BEAN_BAG', 25, 44, HUE(0));
-put('BEAN_BAG', 27, 44, HUE(100));
-put('BEAN_BAG', 29, 44, HUE(-100));
-put('SOFA_BACK', 25, 46);
-put('SOFA_BACK', 27, 46);
-deskRow(
-  16,
-  46,
-  2,
-  ['pink', 'blue'],
-  [
-    ['DESK_LAMP', 0],
-    ['PC_FRONT_OFF', 2],
-    ['COFFEE', 5],
-  ],
-);
-put('FLOOR_LAMP', 30, 49);
-put('PLANT', 21, 41);
+sofaCorner(2, 43, CREAM_RUG);
+sofaCorner(21, 43, CREAM_RUG);
+for (const [c, r] of [
+  [1, 41],
+  [11, 48],
+  [19, 48],
+  [29, 41],
+  [29, 48],
+]) {
+  put('LARGE_PLANT', c, r);
+}
+put('FLOOR_LAMP', 11, 43);
+put('FLOOR_LAMP', 19, 43);
+put('FLOOR_LAMP', 1, 49);
+put('PLANT', 10, 41);
+put('PLANT_2', 19, 41);
 
-// ── Lounge: books, sofas round a low table, warm lamps ────────────────
-put('BOOKSHELF', 32, 40);
-put('BOOKSHELF', 34, 40);
-put('BOOKSHELF', 41, 40);
-put('BOOKSHELF', 43, 40);
-rug(34, 43, 42, 49, RUST_RUG);
-put('SOFA_FRONT', 36, 43);
-put('SOFA_FRONT', 38, 43);
-put('COFFEE_TABLE', 37, 45);
-put('COFFEE', 37, 45);
-put('DESK_LAMP', 38, 46);
-put('SOFA_BACK', 36, 48);
-put('SOFA_BACK', 38, 48);
-put('SOFA_SIDE', 35, 45);
-put('SOFA_SIDE:left', 40, 45);
-put('FLOOR_LAMP', 33, 42);
-put('FLOOR_LAMP', 44, 47);
+// ── Lounge: books, two sofa corners, a couple of arcade cabinets ──────
+for (const col of [33, 35, 41, 43]) put('BOOKSHELF', col, 40);
+put('ARCADE_CABINET', 50, 40, HUE(0));
+put('ARCADE_CABINET', 51, 40, HUE(150));
+sofaCorner(34, 43, RUST_RUG);
+sofaCorner(48, 43, SAGE_RUG);
+put('BEAN_BAG', 57, 44, HUE(20));
+put('BEAN_BAG', 58, 46, HUE(-120));
+put('FLOOR_LAMP', 32, 42);
+put('FLOOR_LAMP', 46, 49);
+put('FLOOR_LAMP', 60, 42);
 put('LARGE_PLANT', 32, 48);
-put('PLANT', 45, 42);
+put('LARGE_PLANT', 58, 48);
 put('CUSHIONED_BENCH', 43, 49);
-
-// ── Lobby: the front desk, somewhere to wait, the way out ─────────────
-rug(49, 44, 58, 49, CREAM_RUG);
-put('DESK_FRONT', 52, 45, OAK_DESK);
-put('PC_BACK', 53, 45);
-put('DESK_LAMP', 54, 46);
-put('OFFICE_CHAIR_FRONT', 53, 44, CHAIR.tan);
-put('SOFA_SIDE', 49, 46);
-put('SOFA_SIDE:left', 58, 46);
-put('COFFEE_TABLE', 50, 48);
-put('LARGE_PLANT', 47, 47);
-put('LARGE_PLANT', 59, 47);
-put('PLANT', 51, 41);
-put('PLANT_2', 58, 41);
-put('FLOOR_LAMP', 55, 42);
-put('BIN', 60, 41);
+put('CUSHIONED_BENCH', 44, 49);
 
 const layout = {
   version: 1,
   cols: COLS,
   rows: ROWS,
-  layoutRevision: 4,
+  layoutRevision: 5,
   tiles,
   tileColors,
   furniture,
