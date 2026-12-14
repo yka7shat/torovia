@@ -881,18 +881,19 @@ export const VERSION_NOTICE_ABOVE_PX = 34;
 // ── Torovia: 3D voxel office (beta) ──────────────────────────
 /** localStorage key: whether this browser shows the 3D voxel office instead of the 2D one. */
 export const VOXEL_VIEW_KEY = 'torovia.voxelView';
-/** Scene background: a deep plum, so the warm room glows against it. */
-export const VOXEL_BG_COLOR = '#2b2238';
-/** Warm "afternoon sun" key light. */
-export const VOXEL_SUN_COLOR = '#ffd9a0';
-export const VOXEL_SUN_INTENSITY = 3;
-/** Sun position as fractions of the room's size: a little right, fairly low, and
- *  BEHIND the back wall, so it shines in through the windows toward the camera. */
-export const VOXEL_SUN_OFFSET: readonly [number, number, number] = [0.3, 0.6, -1];
-/** Fill light from above (warm sky) and below (cool bounce), so shade looks cozy, not black. */
-export const VOXEL_SKY_COLOR = '#ffe2c0';
-export const VOXEL_GROUND_COLOR = '#4a3a5a';
-export const VOXEL_FILL_INTENSITY = 1.6;
+/** Sky behind the office (seen above the lawn in the side view): soft late-afternoon blue. */
+export const VOXEL_BG_COLOR = '#9cbfdc';
+/** Warm late-afternoon sun key light. */
+export const VOXEL_SUN_COLOR = '#ffd6a0';
+export const VOXEL_SUN_INTENSITY = 6.5;
+/** Sun position as fractions of the room's size: low on the LEFT, a little behind,
+ *  so it shines in through the left-wall windows and lays long patches across the floor. */
+export const VOXEL_SUN_OFFSET: readonly [number, number, number] = [-1, 0.62, -0.32];
+/** Fill light from above (cool sky) and below (warm bounce off the wood floors). Kept low,
+ *  so the inside reads as a dim room with bright sun patches, like real interiors. */
+export const VOXEL_SKY_COLOR = '#f2e6d6';
+export const VOXEL_GROUND_COLOR = '#7a5a3a';
+export const VOXEL_FILL_INTENSITY = 1.55;
 /** Shadow fine-tuning: stops stripy "shadow acne" on lit surfaces. */
 export const VOXEL_SHADOW_BIAS = -0.0005;
 export const VOXEL_SHADOW_NORMAL_BIAS = 0.03;
@@ -903,9 +904,9 @@ export const VOXEL_SHADOW_MARGIN = 2;
 /** localStorage key: which 3D camera this browser last used ('dollhouse' | 'side'). */
 export const VOXEL_CAMERA_MODE_KEY = 'torovia.voxelCamera';
 /** "Dollhouse" camera: looking down at this angle (degrees above the floor)... */
-export const VOXEL_DOLLHOUSE_ELEVATION_DEG = 52;
-/** ...from slightly to the right of straight-on (degrees). */
-export const VOXEL_DOLLHOUSE_AZIMUTH_DEG = 20;
+export const VOXEL_DOLLHOUSE_ELEVATION_DEG = 64;
+/** ...from straight-on (degrees), so the room reads as a clean, square plan. */
+export const VOXEL_DOLLHOUSE_AZIMUTH_DEG = 0;
 /** "Side view" camera (Terraria-style): low and straight at the cut-away front. */
 export const VOXEL_SIDE_ELEVATION_DEG = 12;
 export const VOXEL_SIDE_AZIMUTH_DEG = 0;
@@ -917,7 +918,7 @@ export const VOXEL_CAMERA_GLIDE_SPEED = 4;
 export const VOXEL_ZOOM_MIN_FACTOR = 0.5;
 export const VOXEL_ZOOM_MAX_FACTOR = 4;
 /** Extra space around the room in the camera's view (1 = edge to edge). */
-export const VOXEL_CAMERA_FRAME_MARGIN = 1.15;
+export const VOXEL_CAMERA_FRAME_MARGIN = 1.08;
 export const VOXEL_CAMERA_FOV = 35;
 /** Floor block thickness, in blocks. */
 export const VOXEL_FLOOR_THICKNESS = 0.25;
@@ -927,37 +928,50 @@ export const VOXEL_WALL_HEIGHT = 2.5;
 export const VOXEL_FRONT_WALL_HEIGHT = 0.35;
 /** Floor block sides are the tile's average colour, darkened by this factor. */
 export const VOXEL_FLOOR_SIDE_SHADE = 0.65;
-/** A window every this many back-wall columns (lanterns go halfway between). */
-export const VOXEL_WINDOW_SPACING = 4;
+/** A window every this many squares along the left and right outer walls. */
+export const VOXEL_WINDOW_SPACING = 3;
 /** Window opening: from this height... */
-export const VOXEL_WINDOW_SILL = 0.7;
+export const VOXEL_WINDOW_SILL = 0.55;
 /** ...up to this height (blocks). */
-export const VOXEL_WINDOW_TOP = 2;
-/** Sunbeams: a soft warm shaft from each window to the floor. */
+export const VOXEL_WINDOW_TOP = 2.05;
+/** Sunbeams: a faint warm shaft of light in dusty air from each sunlit window. */
 export const VOXEL_BEAM_COLOR = '#ffd59a';
-export const VOXEL_BEAM_OPACITY = 0.3;
+export const VOXEL_BEAM_OPACITY = 0.12;
 /** The invisible roof that keeps the sun out except through the windows (blocks thick). */
 export const VOXEL_ROOF_THICKNESS = 0.2;
-/** Lanterns on the back wall: height, size, how far they stick out of the wall. */
-export const VOXEL_LANTERN_HEIGHT = 1.55;
-export const VOXEL_LANTERN_SIZE = 0.22;
-export const VOXEL_LANTERN_OFFSET = 0.18;
-export const VOXEL_LANTERN_COLOR = '#ffb347';
-/** Lantern light, baked (not real-time): strength (0-1) and radius (blocks) of its warm pool on the floor. */
-export const VOXEL_LANTERN_INTENSITY = 0.3;
-export const VOXEL_LANTERN_RANGE = 2.6;
-/** Warm glow painted on the wall around each lantern (blocks wide) and its strength. */
-export const VOXEL_WALL_GLOW_SIZE = 2.8;
-export const VOXEL_WALL_GLOW_OPACITY = 0.35;
-/** Soft halo drawn around each lantern (blocks wide). */
-export const VOXEL_HALO_SIZE = 1.4;
-export const VOXEL_HALO_OPACITY = 0.55;
-/** Walls are the layout's wall colour, blended this far toward warm plaster
- *  (0 = layout colour, 1 = plaster) so dark 2D wall colours don't read as black. */
-export const VOXEL_WALL_LIGHTEN = 0.5;
-export const VOXEL_WALL_PLASTER_COLOR = '#e6d3b3';
+/** Window glass, and the thickness of the window's wooden cross frame (blocks). */
+export const VOXEL_GLASS_COLOR = '#bcd8ec';
+export const VOXEL_GLASS_OPACITY = 0.18;
+export const VOXEL_WINDOW_BAR = 0.06;
 /** A floor tile pixel with no colour (transparent) is drawn as this. */
 export const VOXEL_FLOOR_FALLBACK_COLOR = '#8a6a4a';
+
+// ── Torovia 3D: Minecraft-style look ──────────────────────────
+/** Outer walls: brick outside and on top; inside, plaster over a dark wainscot band. */
+export const VOXEL_BRICK_COLOR = '#9a4a2c';
+export const VOXEL_BRICK_MORTAR_COLOR = '#3a2418';
+export const VOXEL_PLASTER_COLOR = '#d9d2c4';
+export const VOXEL_WAINSCOT_COLOR = '#2c3650';
+/** Wainscot band height (blocks) on the inside of walls. */
+export const VOXEL_WAINSCOT_HEIGHT = 0.5;
+/** Window sill and partition-wall tops. */
+export const VOXEL_TRIM_COLOR = '#5b4636';
+/** The lawn the office stands on, and how far it reaches past the walls (blocks). */
+export const VOXEL_GRASS_COLOR = '#6fae3c';
+export const VOXEL_GRASS_MARGIN = 30;
+/** Textured floors are tinted by the floor's 2D colour, brightened by this factor
+ *  (the textures are light grey, so this keeps the 2D colour's brightness). */
+export const VOXEL_FLOOR_TINT_BOOST = 1.12;
+/** Shader post-processing: ambient occlusion radius (blocks) and strength,
+ *  bloom on glowing things only, and a soft dark vignette at the edges. */
+export const VOXEL_SSAO_RADIUS = 0.6;
+export const VOXEL_SSAO_INTENSITY = 2.2;
+export const VOXEL_BLOOM_THRESHOLD = 0.92;
+export const VOXEL_BLOOM_STRENGTH = 0.85;
+export const VOXEL_BLOOM_RADIUS = 0.55;
+export const VOXEL_VIGNETTE_DARKNESS = 0.55;
+/** Glowing things (screens, lamps, LEDs) are drawn this much brighter than white, so only they bloom. */
+export const VOXEL_GLOW_BOOST = 2.4;
 
 // ── Torovia 3D furniture ─────────────────────────────────────
 /** Height of desk and table tops (blocks); things on a desk sit at this height. */
@@ -966,15 +980,69 @@ export const VOXEL_DESK_HEIGHT = 0.75;
 export const VOXEL_LOW_TABLE_HEIGHT = 0.4;
 /** Height of chair and sofa seats. */
 export const VOXEL_SEAT_HEIGHT = 0.45;
-/** Glow of a computer screen that is switched on, and the dark of one that is off. */
-export const VOXEL_SCREEN_ON_COLOR = '#7fd4ff';
-export const VOXEL_SCREEN_OFF_COLOR = '#1c2230';
 /** Used when a furniture sprite has no usable colours. */
 export const VOXEL_FURNITURE_FALLBACK_COLOR = '#9a7a5a';
 /** Wall pictures (paintings, clocks): gap between their top and the top of the wall. */
 export const VOXEL_WALL_ART_TOP_GAP = 0.3;
 /** How far wall pictures stand off the wall, so they don't flicker into it. */
 export const VOXEL_WALL_ART_OFFSET = 0.03;
+
+// ── Torovia 3D: realistic furniture details ──────────────────
+/** Monitor screens: a switched-on screen (bright, with app UI) and an idle one (dim glow). */
+export const VOXEL_SCREEN_UI_BG = '#3f7fd6';
+export const VOXEL_SCREEN_UI_COLORS: readonly string[] = [
+  '#eef4ff',
+  '#f2d45c',
+  '#8fd16a',
+  '#f29ac0',
+];
+export const VOXEL_SCREEN_IDLE_COLOR = '#1d3a5e';
+export const VOXEL_MONITOR_COLOR = '#1b1c22';
+/** Server rack lights and trim. */
+export const VOXEL_LED_COLORS: readonly string[] = ['#5fe07a', '#5fb8ff', '#6ff0e0'];
+export const VOXEL_RACK_TRIM_COLOR = '#5c606a';
+/** TV: frame, and the sunset-over-a-city picture on it (top band first). */
+export const VOXEL_TV_FRAME_COLOR = '#17171c';
+export const VOXEL_TV_SKY_COLORS: readonly string[] = [
+  '#f6a15a',
+  '#f2865c',
+  '#d96f8c',
+  '#9a5aa8',
+  '#4b3a78',
+];
+export const VOXEL_TV_CITY_COLOR = '#1c1630';
+export const VOXEL_TV_WINDOW_COLOR = '#ffd77a';
+/** Wood, metal and white-appliance colours for kitchen and media furniture. */
+export const VOXEL_WOOD_COLOR = '#c79a62';
+export const VOXEL_WOOD_DARK_COLOR = '#8a5e40';
+export const VOXEL_METAL_COLOR = '#8d939c';
+export const VOXEL_APPLIANCE_COLOR = '#e9edf0';
+export const VOXEL_APPLIANCE_SHADE_COLOR = '#c3c9cf';
+export const VOXEL_WORKTOP_COLOR = '#9a9ea6';
+export const VOXEL_SINK_COLOR = '#4a4f58';
+export const VOXEL_SPLASHBACK_COLOR = '#e4e6ea';
+export const VOXEL_BURNER_COLOR = '#24252c';
+export const VOXEL_STATUS_LED_COLOR = '#5fe07a';
+/** Office chair frame and wheels. */
+export const VOXEL_CHAIR_FRAME_COLOR = '#2a2b31';
+/** Desk lamp: body, warm bulb, and the baked pool of light it throws on the desk. */
+export const VOXEL_LAMP_COLOR = '#2f3038';
+export const VOXEL_LAMP_BULB_COLOR = '#ffd27a';
+export const VOXEL_LAMP_POOL_RADIUS = 0.95;
+export const VOXEL_LAMP_POOL_STRENGTH = 0.6;
+/** Monitors throw a faint cool glow on the desk in front of them. */
+export const VOXEL_SCREEN_POOL_RADIUS = 0.55;
+export const VOXEL_SCREEN_POOL_STRENGTH = 0.28;
+/** Desk clutter: paper, sticky notes, pens. */
+export const VOXEL_PAPER_COLOR = '#f4f1e8';
+export const VOXEL_NOTE_COLORS: readonly string[] = ['#f2d45c', '#f29ac0', '#8fd16a', '#f0a050'];
+export const VOXEL_PEN_COLOR = '#2b2430';
+
+/** Rugs (the layout's carpets in 3D): thickness, border width (blocks), and a
+ *  sample pixel used to read a carpet colour setting as one flat colour. */
+export const VOXEL_RUG_HEIGHT = 0.03;
+export const VOXEL_RUG_BORDER = 0.14;
+export const VOXEL_RUG_SAMPLE_PIXEL = '#000000';
 
 // ── Torovia 3D: bigger offices ───────────────────────────────
 /** Walls inside the office (floor on both sides) are cut down to this height, like a dollhouse, so back rooms stay visible. */
@@ -983,7 +1051,7 @@ export const VOXEL_INTERIOR_WALL_HEIGHT = 0.9;
  *  every pixel every frame). One roughly every this many squares; strength 0-1; radius in blocks. */
 export const VOXEL_CEILING_LIGHT_SPACING = 6;
 export const VOXEL_CEILING_LIGHT_COLOR = '#ffcf94';
-export const VOXEL_CEILING_LIGHT_INTENSITY = 0.22;
+export const VOXEL_CEILING_LIGHT_INTENSITY = 0;
 export const VOXEL_CEILING_LIGHT_RANGE = 3.5;
 /** Caps the 3D view's sharpness on high-density screens, to keep it smooth. */
 export const VOXEL_MAX_PIXEL_RATIO = 1.5;
@@ -995,23 +1063,23 @@ export const VOXEL_AO_STRENGTH = 0.55;
 export const VOXEL_AO_COLOR = '#000000';
 
 // ── Torovia 3D: agent characters ─────────────────────────────
-/** Six fantasy looks, one per character palette (0-5). `hat` picks the headgear. */
+/** Six looks, one per character palette (0-5): shirt, trousers, hair, skin, and hair style. */
 export const VOXEL_OUTFITS: ReadonlyArray<{
-  robe: string;
-  accent: string;
+  shirt: string;
+  pants: string;
   hair: string;
   skin: string;
-  hat: 'wizard' | 'hood' | 'elf' | 'crown' | 'cat' | 'horns';
+  style: 'short' | 'long' | 'cap' | 'bun' | 'curly' | 'buzz';
 }> = [
-  { robe: '#5b3f8c', accent: '#e8c35a', hair: '#3a2a1e', skin: '#f2c9a0', hat: 'wizard' },
-  { robe: '#3f6b3a', accent: '#a8743a', hair: '#7a4a24', skin: '#e0ac7e', hat: 'hood' },
-  { robe: '#2f6f8f', accent: '#d9e6ef', hair: '#efe2b0', skin: '#f6d8bc', hat: 'elf' },
-  { robe: '#a8323a', accent: '#f0c040', hair: '#2a1a14', skin: '#c98b5f', hat: 'crown' },
-  { robe: '#e0e0ea', accent: '#7aa0d8', hair: '#e88a4a', skin: '#f5d0b0', hat: 'cat' },
-  { robe: '#3a3550', accent: '#c05a8a', hair: '#141018', skin: '#9c6a4a', hat: 'horns' },
+  { shirt: '#4f8fd6', pants: '#2c3a5a', hair: '#3a2a1e', skin: '#f2c9a0', style: 'short' },
+  { shirt: '#5aa05a', pants: '#4a3a2a', hair: '#e8c070', skin: '#f6d8bc', style: 'long' },
+  { shirt: '#e07a3a', pants: '#2a2a30', hair: '#2a1a14', skin: '#c98b5f', style: 'cap' },
+  { shirt: '#c05a8a', pants: '#3a4a6a', hair: '#8a3a24', skin: '#f5d0b0', style: 'bun' },
+  { shirt: '#e8e2d4', pants: '#5a4a3a', hair: '#141018', skin: '#9c6a4a', style: 'curly' },
+  { shirt: '#8a6ac8', pants: '#33303a', hair: '#6a5a4a', skin: '#e0ac7e', style: 'buzz' },
 ];
 export const VOXEL_EYE_COLOR = '#1a1420';
-export const VOXEL_BLUSH_COLOR = '#f08a8a';
+export const VOXEL_MOUTH_COLOR = '#8a4a3a';
 export const VOXEL_SHOE_COLOR = '#3a2a22';
 /** Floating status label above each agent. */
 export const VOXEL_LABEL_BG = '#1e1830';
@@ -1019,13 +1087,13 @@ export const VOXEL_LABEL_TEXT = '#fff4dc';
 export const VOXEL_LABEL_ALERT = '#ffb347';
 export const VOXEL_LABEL_FONT = "28px 'FS Pixel Sans', monospace";
 /** Label height above the floor (blocks) and its size. */
-export const VOXEL_LABEL_HEIGHT = 1.45;
-export const VOXEL_LABEL_SCALE = 0.009;
+export const VOXEL_LABEL_HEIGHT = 1.75;
+export const VOXEL_LABEL_SCALE = 0.0072;
 /** Walk animation: leg swing speed and size. */
-export const VOXEL_WALK_SWING_SPEED = 12;
-export const VOXEL_WALK_SWING = 0.7;
+export const VOXEL_WALK_SWING_SPEED = 9;
+export const VOXEL_WALK_SWING = 0.45;
 /** Typing: how fast the arms tap. */
-export const VOXEL_TYPE_SPEED = 18;
+export const VOXEL_TYPE_SPEED = 11;
 /** How fast characters turn to face a new way. */
 export const VOXEL_TURN_SPEED = 12;
 /** Sub-agents are drawn a little smaller than their lead. */

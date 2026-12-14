@@ -1,19 +1,20 @@
 import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial } from 'three';
 
 import {
-  VOXEL_BLUSH_COLOR,
   VOXEL_EYE_COLOR,
+  VOXEL_MOUTH_COLOR,
   VOXEL_OUTFITS,
   VOXEL_SHOE_COLOR,
 } from '../constants.js';
 
 /**
- * Torovia: a chibi fantasy character built from blocks: big head, small body,
- * stubby arms and legs, and headgear that says who they are (wizard hat, ranger
- * hood, elf ears, crown, cat ears, horns). Faces +z.
+ * Torovia: an office worker built from blocks, with Minecraft-like proportions:
+ * a square head, a straight body, and long block arms and legs. Each of the six
+ * looks has its own shirt, trousers, skin and hair style. Faces +z.
  *
  * The limbs hang from pivot groups (hips, shoulders) so they can swing when
- * walking and tap when typing. Sizes are the model's shape, like sprite pixels.
+ * walking and reach the keyboard when typing. Sizes are the model's shape, like
+ * sprite pixels.
  */
 export interface ChibiRig {
   root: Group;
@@ -27,7 +28,7 @@ export interface ChibiRig {
 }
 
 /** Hip height when standing (legs below, body above). */
-export const CHIBI_HIP = 0.24;
+export const CHIBI_HIP = 0.42;
 
 const box = new BoxGeometry(1, 1, 1);
 const materials = new Map<string, MeshStandardMaterial>();
@@ -65,134 +66,109 @@ function shadeHex(hex: string, factor: number): string {
 /**
  * @param palette which of the six looks (0-5)
  * @param repeat  0 for the first character with this look; later copies get
- *                darker robes so two agents never look identical
+ *                darker shirts so two agents never look identical
  */
 export function buildChibi(palette: number, repeat: number): ChibiRig {
   const outfit =
     VOXEL_OUTFITS[((palette % VOXEL_OUTFITS.length) + VOXEL_OUTFITS.length) % VOXEL_OUTFITS.length];
-  const robe = repeat > 0 ? shadeHex(outfit.robe, Math.max(0.5, 1 - repeat * 0.2)) : outfit.robe;
-  const { accent, hair, skin } = outfit;
+  const shirt = repeat > 0 ? shadeHex(outfit.shirt, Math.max(0.5, 1 - repeat * 0.2)) : outfit.shirt;
+  const { pants, hair, skin } = outfit;
+  const hip = CHIBI_HIP;
 
   const root = new Group();
   const body = new Group();
   root.add(body);
 
-  // Legs (pivot at the hip) with shoes.
+  // Legs (pivot at the hip): trousers and shoes.
   const leg = (side: number): Group => {
     const pivot = new Group();
-    pivot.position.set(side * 0.07, CHIBI_HIP, 0);
-    block(pivot, shadeHex(robe, 0.7), [0.11, 0.2, 0.12], [0, -0.1, 0]);
-    block(pivot, VOXEL_SHOE_COLOR, [0.12, 0.06, 0.16], [0, -0.21, 0.02]);
+    pivot.position.set(side * 0.08, hip, 0);
+    block(pivot, pants, [0.16, 0.36, 0.17], [0, -0.18, 0]);
+    block(pivot, VOXEL_SHOE_COLOR, [0.165, 0.06, 0.19], [0, -0.39, 0.01]);
     body.add(pivot);
     return pivot;
   };
   const leftLeg = leg(-1);
   const rightLeg = leg(1);
 
-  // Torso: robe, belt, and a collar in the accent colour.
-  block(body, robe, [0.3, 0.3, 0.21], [0, CHIBI_HIP + 0.15, 0]);
-  block(body, accent, [0.31, 0.04, 0.22], [0, CHIBI_HIP + 0.06, 0]);
-  block(body, accent, [0.16, 0.05, 0.05], [0, CHIBI_HIP + 0.28, 0.1]);
+  // Body: shirt, with a slightly darker hem.
+  block(body, shirt, [0.33, 0.44, 0.18], [0, hip + 0.22, 0]);
+  block(body, shadeHex(shirt, 0.82), [0.335, 0.05, 0.185], [0, hip + 0.02, 0]);
 
-  // Arms (pivot at the shoulder) with hands.
+  // Arms (pivot at the shoulder): sleeve, then bare forearm and hand.
   const arm = (side: number): Group => {
     const pivot = new Group();
-    pivot.position.set(side * 0.2, CHIBI_HIP + 0.27, 0);
-    block(pivot, robe, [0.09, 0.22, 0.1], [0, -0.1, 0]);
-    block(pivot, skin, [0.08, 0.06, 0.08], [0, -0.23, 0]);
+    pivot.position.set(side * 0.245, hip + 0.4, 0);
+    block(pivot, shirt, [0.15, 0.2, 0.16], [0, -0.08, 0]);
+    block(pivot, skin, [0.14, 0.22, 0.15], [0, -0.28, 0]);
     body.add(pivot);
     return pivot;
   };
   const leftArm = arm(-1);
   const rightArm = arm(1);
 
-  // Head: big and square, with hair, eyes and blush.
+  // Head: a cube with eyes and a mouth; hair on top.
   const head = new Group();
-  head.position.set(0, CHIBI_HIP + 0.3, 0);
+  head.position.set(0, hip + 0.44, 0);
   body.add(head);
-  block(head, skin, [0.42, 0.38, 0.38], [0, 0.19, 0]);
-  block(head, hair, [0.44, 0.1, 0.4], [0, 0.39, -0.005]);
-  block(head, hair, [0.44, 0.28, 0.06], [0, 0.24, -0.2]);
-  block(head, hair, [0.06, 0.2, 0.3], [-0.21, 0.28, -0.04]);
-  block(head, hair, [0.06, 0.2, 0.3], [0.21, 0.28, -0.04]);
-  block(head, hair, [0.3, 0.06, 0.04], [-0.05, 0.33, 0.19]); // fringe
-  block(head, VOXEL_EYE_COLOR, [0.06, 0.09, 0.02], [-0.09, 0.18, 0.19]);
-  block(head, VOXEL_EYE_COLOR, [0.06, 0.09, 0.02], [0.09, 0.18, 0.19]);
-  block(head, VOXEL_BLUSH_COLOR, [0.06, 0.03, 0.02], [-0.15, 0.11, 0.19]);
-  block(head, VOXEL_BLUSH_COLOR, [0.06, 0.03, 0.02], [0.15, 0.11, 0.19]);
-  addHeadgear(head, outfit.hat, robe, accent, hair, skin);
+  const size = 0.34;
+  block(head, skin, [size, size, size], [0, size / 2, 0]);
+  const face = size / 2 + 0.005;
+  block(head, VOXEL_EYE_COLOR, [0.05, 0.05, 0.01], [-0.075, 0.17, face]);
+  block(head, VOXEL_EYE_COLOR, [0.05, 0.05, 0.01], [0.075, 0.17, face]);
+  block(head, VOXEL_MOUTH_COLOR, [0.1, 0.025, 0.01], [0, 0.08, face]);
+  addHair(head, outfit.style, hair, shirt, size);
 
   return { root, body, leftLeg, rightLeg, leftArm, rightArm, head };
 }
 
-function addHeadgear(
+function addHair(
   head: Group,
-  hat: (typeof VOXEL_OUTFITS)[number]['hat'],
-  robe: string,
-  accent: string,
+  style: (typeof VOXEL_OUTFITS)[number]['style'],
   hair: string,
-  skin: string,
+  shirt: string,
+  size: number,
 ): void {
-  switch (hat) {
-    case 'wizard': {
-      // Wide brim and a stepped cone that leans back.
-      block(head, robe, [0.56, 0.05, 0.54], [0, 0.44, 0]);
-      block(head, robe, [0.34, 0.14, 0.32], [0, 0.53, -0.01]);
-      block(head, accent, [0.35, 0.04, 0.33], [0, 0.48, -0.01]);
-      block(head, robe, [0.24, 0.14, 0.22], [0, 0.66, -0.04]);
-      block(head, robe, [0.14, 0.14, 0.13], [0, 0.78, -0.08]);
-      block(head, accent, [0.07, 0.07, 0.07], [0, 0.88, -0.12]);
-      break;
-    }
-    case 'hood': {
-      // Hood over the top, sides and back; the face stays open.
-      block(head, robe, [0.5, 0.1, 0.46], [0, 0.43, -0.02]);
-      block(head, robe, [0.05, 0.36, 0.44], [-0.235, 0.24, -0.02]);
-      block(head, robe, [0.05, 0.36, 0.44], [0.235, 0.24, -0.02]);
-      block(head, robe, [0.5, 0.42, 0.06], [0, 0.22, -0.23]);
-      block(head, shadeHex(robe, 0.8), [0.16, 0.16, 0.1], [0, 0.42, -0.27]); // hood tip
-      break;
-    }
-    case 'elf': {
-      // Long pointed ears and a circlet.
+  const top = size;
+  const half = size / 2;
+  // Every style has a cap of hair on top and down the back.
+  block(head, hair, [size + 0.02, 0.07, size + 0.02], [0, top + 0.02, 0]);
+  block(head, hair, [size + 0.02, size * 0.7, 0.05], [0, top - size * 0.33, -half - 0.01]);
+  switch (style) {
+    case 'short':
+      block(head, hair, [size + 0.02, 0.06, 0.05], [0, top - 0.04, half - 0.01]); // fringe
       for (const side of [-1, 1]) {
-        block(head, skin, [0.06, 0.1, 0.06], [side * 0.24, 0.2, -0.02]);
-        block(head, skin, [0.06, 0.08, 0.05], [side * 0.29, 0.27, -0.03]);
-        block(head, skin, [0.05, 0.06, 0.04], [side * 0.33, 0.33, -0.04]);
+        block(head, hair, [0.04, 0.12, size], [side * (half + 0.005), top - 0.06, 0]);
       }
-      block(head, accent, [0.45, 0.04, 0.41], [0, 0.35, 0]);
       break;
-    }
-    case 'crown': {
-      block(head, accent, [0.36, 0.08, 0.34], [0, 0.47, 0]);
-      for (const [x, z] of [
-        [-0.14, 0.13],
-        [0, 0.13],
-        [0.14, 0.13],
-        [-0.14, -0.13],
-        [0.14, -0.13],
-      ]) {
-        block(head, accent, [0.06, 0.08, 0.06], [x, 0.55, z]);
-      }
-      block(head, robe, [0.05, 0.05, 0.02], [0, 0.48, 0.18]); // gem
-      break;
-    }
-    case 'cat': {
+    case 'long':
+      block(head, hair, [size + 0.02, 0.08, 0.05], [0, top - 0.05, half - 0.01]);
       for (const side of [-1, 1]) {
-        block(head, hair, [0.12, 0.12, 0.08], [side * 0.13, 0.48, -0.03]);
-        block(head, accent, [0.06, 0.07, 0.02], [side * 0.13, 0.47, 0.01]);
-        block(head, hair, [0.06, 0.06, 0.06], [side * 0.13, 0.57, -0.03]);
+        block(
+          head,
+          hair,
+          [0.05, size + 0.06, size * 0.8],
+          [side * (half + 0.01), top - size / 2 - 0.02, -0.03],
+        );
       }
+      block(head, hair, [size + 0.02, 0.22, 0.06], [0, -0.04, -half - 0.02]);
       break;
-    }
-    case 'horns': {
+    case 'cap':
+      // A cap in the shirt colour, peak to the front.
+      block(head, shadeHex(shirt, 0.85), [size + 0.04, 0.1, size + 0.04], [0, top + 0.03, 0]);
+      block(head, shadeHex(shirt, 0.85), [size, 0.03, 0.14], [0, top - 0.01, half + 0.07]);
+      break;
+    case 'bun':
+      block(head, hair, [size + 0.02, 0.06, 0.05], [0, top - 0.04, half - 0.01]);
+      block(head, hair, [0.14, 0.12, 0.14], [0, top + 0.11, -0.06]);
+      break;
+    case 'curly':
+      block(head, hair, [size + 0.08, 0.14, size + 0.08], [0, top + 0.04, -0.01]);
       for (const side of [-1, 1]) {
-        block(head, accent, [0.07, 0.1, 0.07], [side * 0.15, 0.47, 0]);
-        block(head, accent, [0.06, 0.08, 0.06], [side * 0.19, 0.55, -0.02]);
-        block(head, shadeHex(accent, 1.2), [0.05, 0.06, 0.05], [side * 0.22, 0.61, -0.05]);
+        block(head, hair, [0.06, 0.16, size + 0.04], [side * (half + 0.02), top - 0.08, -0.01]);
       }
-      block(head, hair, [0.46, 0.04, 0.42], [0, 0.44, 0]);
       break;
-    }
+    case 'buzz':
+      break;
   }
 }

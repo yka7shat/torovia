@@ -1,5 +1,8 @@
 import {
   TILE_SIZE,
+  VOXEL_NOTE_COLORS,
+  VOXEL_PAPER_COLOR,
+  VOXEL_PEN_COLOR,
   VOXEL_WALL_ART_OFFSET,
   VOXEL_WALL_ART_TOP_GAP,
   VOXEL_WALL_HEIGHT,
@@ -40,9 +43,20 @@ export interface FurniturePicture {
   mirrored: boolean;
 }
 
+/** A soft pool of light baked onto a surface (a desk lamp's glow on the desk). */
+export interface LightPool {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  strength: number;
+  color: string;
+}
+
 export interface FurnitureScene {
   boxes: ModelBox[];
   pictures: FurniturePicture[];
+  pools: LightPool[];
 }
 
 /** Quarter turns (around the up axis) for each way an item can face. */
@@ -76,6 +90,13 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
 
   const boxes: ModelBox[] = [];
   const pictures: FurniturePicture[] = [];
+  const pools: LightPool[] = [];
+  // Desk squares that already hold something (a monitor, a lamp, a mug).
+  const taken = new Set<string>();
+  for (const item of items) {
+    if (!item.entry.canPlaceOnSurfaces) continue;
+    forEachTile(item.footprint, (c, r) => taken.add(`${c},${r}`));
+  }
   for (const item of items) {
     if (item.kind === 'wallPicture') {
       const picture = wallPicture(item, layout, tileAt);
@@ -125,10 +146,95 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
     });
     for (const box of model) {
       const turned = turn(box, turns);
-      boxes.push({ ...turned, x: turned.x + centerX, y: turned.y + baseY, z: turned.z + centerZ });
+      const placed = {
+        ...turned,
+        x: turned.x + centerX,
+        y: turned.y + baseY,
+        z: turned.z + centerZ,
+      };
+      boxes.push(placed);
+      if (box.pool) pools.push({ x: placed.x, y: baseY, z: placed.z, ...box.pool });
     }
+    if (item.kind === 'desk') addClutter(item, layout, taken, boxes);
   }
-  return { boxes, pictures };
+  return { boxes, pictures, pools };
+}
+
+/**
+ * The little things that make a desk look used: a stack of paper, a few sticky
+ * notes, a pen. Placed on free desk squares in a fixed pattern (the same every
+ * time for the same desk), so nothing jumps around when the office reloads.
+ */
+function addClutter(
+  item: Described,
+  layout: OfficeLayout,
+  taken: Set<string>,
+  boxes: ModelBox[],
+): void {
+  const top = surfaceHeight(item.kind) ?? 0;
+  let seed = 0;
+  for (const ch of item.uid) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const random = (): number => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  forEachTile(item.footprint, (col, row) => {
+    if (taken.has(`${col},${row}`)) return;
+    const roll = random();
+    if (roll < 0.35) return;
+    const { x, z } = blockPosition(col, row, layout.cols, layout.rows);
+    const dx = (random() - 0.5) * 0.4;
+    const dz = (random() - 0.5) * 0.3;
+    if (roll < 0.65) {
+      // A small stack of paper, slightly squint.
+      const sheets = 1 + Math.floor(random() * 3);
+      for (let i = 0; i < sheets; i++) {
+        boxes.push({
+          x: x + dx + (random() - 0.5) * 0.03,
+          z: z + dz + (random() - 0.5) * 0.03,
+          y: top + i * 0.008,
+          w: 0.22,
+          h: 0.008,
+          d: 0.3,
+          color: VOXEL_PAPER_COLOR,
+        });
+      }
+    } else if (roll < 0.85) {
+      // A few sticky notes.
+      const notes = 1 + Math.floor(random() * 3);
+      for (let i = 0; i < notes; i++) {
+        boxes.push({
+          x: x + dx + i * 0.1,
+          z: z + dz + (random() - 0.5) * 0.08,
+          y: top,
+          w: 0.08,
+          h: 0.006,
+          d: 0.08,
+          color: VOXEL_NOTE_COLORS[Math.floor(random() * VOXEL_NOTE_COLORS.length)],
+        });
+      }
+    } else {
+      // A notebook with a pen on it.
+      boxes.push({
+        x: x + dx,
+        z: z + dz,
+        y: top,
+        w: 0.2,
+        h: 0.02,
+        d: 0.26,
+        color: VOXEL_NOTE_COLORS[3],
+      });
+      boxes.push({
+        x: x + dx + 0.03,
+        z: z + dz,
+        y: top + 0.02,
+        w: 0.015,
+        h: 0.015,
+        d: 0.18,
+        color: VOXEL_PEN_COLOR,
+      });
+    }
+  });
 }
 
 interface Described {
@@ -174,7 +280,9 @@ function describe(
   let firstRow = item.row + background;
   let lastRow = item.row + entry.footprintH - 1;
   if (entry.canPlaceOnWalls) {
-    // Wall items are anchored on or above the wall; slide down to the room's floor.
+    // A wall item's bottom row is on the wall (it may rise above it); it stands
+    // on the floor just in front of that wall. Works for walls between rooms too.
+    firstRow = item.row + entry.footprintH - 1;
     while (firstRow < tileRows && !isFloorTile(tileAt(item.col, firstRow))) firstRow++;
     lastRow = Math.max(lastRow, firstRow);
   }
@@ -210,8 +318,8 @@ function wallPicture(
   layout: OfficeLayout,
   tileAt: (col: number, row: number) => number | undefined,
 ): FurniturePicture | null {
-  // Find the wall's face: the first floor square below the item, in its column.
-  let row = item.item.row;
+  // Find the wall's face: the first floor square below the item's wall row.
+  let row = item.item.row + item.entry.footprintH - 1;
   while (row < layout.rows && !isFloorTile(tileAt(item.item.col, row))) row++;
   if (row >= layout.rows) return null;
   const position = blockPosition(item.item.col, row, layout.cols, layout.rows);

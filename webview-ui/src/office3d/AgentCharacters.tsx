@@ -47,7 +47,7 @@ const FACING: Record<number, number> = {
 };
 
 /**
- * Torovia: the real agents, as voxel chibis. Reads the same live office state
+ * Torovia: the real agents, as blocky voxel office workers. Reads the same live office state
  * the 2D office draws (where each agent is, where it walks, whether it is
  * typing) and also keeps that state ticking, since the 2D game loop is off
  * while the 3D view is showing. Characters are managed directly (not through
@@ -150,7 +150,7 @@ function pose(
     const swing = Math.sin(time * VOXEL_WALK_SWING_SPEED + phase);
     legSwing = swing * VOXEL_WALK_SWING;
     armSwing = -swing * VOXEL_WALK_SWING * 0.6;
-    lift = Math.abs(swing) * 0.03;
+    lift = Math.abs(swing) * 0.012;
   }
 
   if (seated) {
@@ -164,17 +164,18 @@ function pose(
   }
 
   if (typing) {
-    // Arms reach forward to the keyboard and tap in turn; the head nods along.
-    const tap = Math.sin(time * VOXEL_TYPE_SPEED + phase) * 0.15;
-    rig.leftArm.rotation.x = -1.25 + tap;
-    rig.rightArm.rotation.x = -1.25 - tap;
-    rig.head.rotation.x = 0.08 + Math.abs(tap) * 0.2;
+    // Arms reach forward to the keyboard with small, calm taps; eyes on the screen.
+    const tap = Math.sin(time * VOXEL_TYPE_SPEED + phase) * 0.06;
+    rig.leftArm.rotation.x = -1.3 + tap;
+    rig.rightArm.rotation.x = -1.3 - tap;
+    rig.head.rotation.x = 0.12;
+    rig.head.rotation.y = 0;
   } else {
     rig.leftArm.rotation.x = armSwing;
     rig.rightArm.rotation.x = -armSwing;
     // Idle: a slow look around.
     rig.head.rotation.x = 0;
-    rig.head.rotation.y = walking ? 0 : Math.sin(time * 0.7 + phase) * 0.25;
+    rig.head.rotation.y = walking ? 0 : Math.sin(time * 0.35 + phase) * 0.12;
   }
 
   // Appear / disappear effect, and helpers drawn a bit smaller.

@@ -18,9 +18,6 @@ import {
   VOXEL_CEILING_LIGHT_COLOR,
   VOXEL_CEILING_LIGHT_INTENSITY,
   VOXEL_CEILING_LIGHT_RANGE,
-  VOXEL_LANTERN_COLOR,
-  VOXEL_LANTERN_INTENSITY,
-  VOXEL_LANTERN_RANGE,
 } from '../constants.js';
 import type { OfficeLayout } from '../office/types.js';
 import { TileType } from '../office/types.js';
@@ -37,7 +34,7 @@ const LIFT = 0.004;
  * cozy voxel scenes get their realistic look. Corners, the base of every wall and
  * the floor under furniture get a soft darkening, painted once into a texture
  * and laid over the floor. The warm pools of light under the ceiling lights and
- * lanterns are painted the same way, into a second layer that brightens. Nothing
+ * desk lamps are painted the same way, into a second layer that brightens. Nothing
  * is computed per frame: this is the "baked light" trick.
  */
 export function FloorOcclusion({ layout, room }: { layout: OfficeLayout; room: RoomBlocks }) {
@@ -61,7 +58,7 @@ export function FloorOcclusion({ layout, room }: { layout: OfficeLayout; room: R
   return <primitive object={group} />;
 }
 
-/** Warm light pools on the floor under each ceiling light and in front of each lantern. */
+/** Warm light pools on the floor under each ceiling light. */
 function buildLightPools(room: RoomBlocks): Mesh<PlaneGeometry, MeshBasicMaterial> {
   const { cols, rows } = room;
   const px = VOXEL_AO_PIXELS_PER_BLOCK;
@@ -82,23 +79,13 @@ function buildLightPools(room: RoomBlocks): Mesh<PlaneGeometry, MeshBasicMateria
       ctx.fillStyle = glow;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     };
-    for (const light of room.ceilingLights) {
+    for (const light of VOXEL_CEILING_LIGHT_INTENSITY > 0 ? room.ceilingLights : []) {
       pool(
         light.col,
         light.row,
         VOXEL_CEILING_LIGHT_RANGE,
         VOXEL_CEILING_LIGHT_COLOR,
         VOXEL_CEILING_LIGHT_INTENSITY,
-      );
-    }
-    for (const lantern of room.lanterns) {
-      // The lantern hangs on the wall; its pool lands on the floor just in front.
-      pool(
-        lantern.col,
-        lantern.row + 1.2,
-        VOXEL_LANTERN_RANGE,
-        VOXEL_LANTERN_COLOR,
-        VOXEL_LANTERN_INTENSITY,
       );
     }
   }
