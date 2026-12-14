@@ -1,14 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import {
   BoxGeometry,
-  CanvasTexture,
   Color,
   InstancedMesh,
   type Material,
   MeshStandardMaterial,
-  NearestFilter,
   Object3D,
-  SRGBColorSpace,
 } from 'three';
 
 import {
@@ -27,8 +24,10 @@ import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import type { OfficeLayout, SpriteData } from '../office/types.js';
 import { wallColorToHex } from '../office/wallTiles.js';
 import type { Vec3 } from './cameraFit.js';
+import { FurnitureVoxels } from './FurnitureVoxels.js';
 import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
 import { RoomLights } from './RoomLights.js';
+import { spriteTexture } from './spriteTexture.js';
 
 /**
  * Torovia: the office's floors and walls as voxel blocks, built from the same
@@ -53,6 +52,7 @@ export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunD
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
+      <FurnitureVoxels layout={layout} />
     </>
   );
 }
@@ -73,7 +73,9 @@ function buildMeshes(room: RoomBlocks): InstancedMesh[] {
   const floorGeometry = new BoxGeometry(1, VOXEL_FLOOR_THICKNESS, 1);
   for (const group of groups.values()) {
     const sprite = getColorizedFloorSprite(group[0].pattern, group[0].color);
-    const top = new MeshStandardMaterial({ map: spriteTexture(sprite) });
+    const top = new MeshStandardMaterial({
+      map: spriteTexture(sprite, VOXEL_FLOOR_FALLBACK_COLOR),
+    });
     const side = new MeshStandardMaterial({
       color: averageColor(sprite).multiplyScalar(VOXEL_FLOOR_SIDE_SHADE),
     });
@@ -133,29 +135,6 @@ function buildMeshes(room: RoomBlocks): InstancedMesh[] {
     meshes.push(mesh);
   }
   return meshes;
-}
-
-/** A floor tile's pixels as a crisp texture (no blurring between pixels). */
-function spriteTexture(sprite: SpriteData): CanvasTexture {
-  const height = sprite.length;
-  const width = height > 0 ? sprite[0].length : 0;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(width, 1);
-  canvas.height = Math.max(height, 1);
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        ctx.fillStyle = sprite[y][x] || VOXEL_FLOOR_FALLBACK_COLOR;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.magFilter = NearestFilter;
-  texture.minFilter = NearestFilter;
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
 }
 
 /** The average of a tile's pixel colours, for the block's sides. */

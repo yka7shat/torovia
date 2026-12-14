@@ -955,3 +955,20 @@ export const VOXEL_WALL_LIGHTEN = 0.5;
 export const VOXEL_WALL_PLASTER_COLOR = '#e6d3b3';
 /** A floor tile pixel with no colour (transparent) is drawn as this. */
 export const VOXEL_FLOOR_FALLBACK_COLOR = '#8a6a4a';
+
+// ── Torovia 3D furniture ─────────────────────────────────────
+/** Height of desk and table tops (blocks); things on a desk sit at this height. */
+export const VOXEL_DESK_HEIGHT = 0.75;
+/** Coffee tables are lower. */
+export const VOXEL_LOW_TABLE_HEIGHT = 0.4;
+/** Height of chair and sofa seats. */
+export const VOXEL_SEAT_HEIGHT = 0.45;
+/** Glow of a computer screen that is switched on, and the dark of one that is off. */
+export const VOXEL_SCREEN_ON_COLOR = '#7fd4ff';
+export const VOXEL_SCREEN_OFF_COLOR = '#1c2230';
+/** Used when a furniture sprite has no usable colours. */
+export const VOXEL_FURNITURE_FALLBACK_COLOR = '#9a7a5a';
+/** Wall pictures (paintings, clocks): gap between their top and the top of the wall. */
+export const VOXEL_WALL_ART_TOP_GAP = 0.3;
+/** How far wall pictures stand off the wall, so they don't flicker into it. */
+export const VOXEL_WALL_ART_OFFSET = 0.03;

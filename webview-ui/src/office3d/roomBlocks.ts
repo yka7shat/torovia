@@ -1,4 +1,5 @@
 import { VOXEL_WINDOW_SPACING } from '../constants.js';
+import { getCatalogEntry } from '../office/layout/furnitureCatalog.js';
 import type { ColorValue, OfficeLayout } from '../office/types.js';
 import { TileType } from '../office/types.js';
 
@@ -72,7 +73,14 @@ export function buildRoomBlocks(layout: OfficeLayout): RoomBlocks {
     }
   }
 
-  const { windows, lanterns, windowCells } = placeWallFixtures(cols, rows, at);
+  // Columns with something hung on the wall (paintings, shelves): no window there.
+  const busyColumns = new Set<number>();
+  for (const item of layout.furniture) {
+    const entry = getCatalogEntry(item.type);
+    if (!entry?.canPlaceOnWalls) continue;
+    for (let c = 0; c < entry.footprintW; c++) busyColumns.add(item.col + c);
+  }
+  const { windows, lanterns, windowCells } = placeWallFixtures(cols, rows, at, busyColumns);
 
   const floors: FloorBlock[] = [];
   const walls: WallBlock[] = [];
@@ -98,13 +106,15 @@ export function buildRoomBlocks(layout: OfficeLayout): RoomBlocks {
  * A column's "back wall" is the stack of wall squares straight above its
  * first floor square. Only columns whose neighbours have a back wall of the
  * same thickness qualify, which leaves out corners and the walls that divide
- * rooms. Along each run of qualifying columns, a window goes every
- * VOXEL_WINDOW_SPACING columns, with a lantern halfway between windows.
+ * rooms, and columns with something hung on the wall are skipped. Along each
+ * run of qualifying columns, windows go at least VOXEL_WINDOW_SPACING columns
+ * apart, with a lantern as near as possible to halfway between them.
  */
 function placeWallFixtures(
   cols: number,
   rows: number,
   at: (col: number, row: number) => number | undefined,
+  busyColumns: Set<number>,
 ): { windows: WallFixture[]; lanterns: WallFixture[]; windowCells: Set<number> } {
   const stacks: number[][] = [];
   for (let col = 0; col < cols; col++) {
@@ -123,10 +133,21 @@ function placeWallFixtures(
     return size > 0 && stacks[col - 1]?.length === size && stacks[col + 1]?.length === size;
   };
 
+  const free = (col: number): boolean => qualifies(col) && !busyColumns.has(col);
+
   const windows: WallFixture[] = [];
   const lanterns: WallFixture[] = [];
   const windowCells = new Set<number>();
   const half = Math.floor(VOXEL_WINDOW_SPACING / 2);
+  const addLantern = (from: number, to: number, aim: number): void => {
+    // The free column between from and to (exclusive) nearest to aim.
+    let best = -1;
+    for (let c = from + 1; c < to; c++) {
+      if (free(c) && (best < 0 || Math.abs(c - aim) < Math.abs(best - aim))) best = c;
+    }
+    if (best >= 0) lanterns.push({ col: best, row: stacks[best][0] });
+  };
+
   let col = 0;
   while (col < cols) {
     if (!qualifies(col)) {
@@ -136,12 +157,21 @@ function placeWallFixtures(
     const start = col;
     while (col < cols && qualifies(col)) col++;
     const end = col - 1;
-    for (let c = start; c <= end; c += VOXEL_WINDOW_SPACING) {
+    const placed: number[] = [];
+    for (let c = start; c <= end; c++) {
+      if (!free(c)) continue;
+      if (placed.length > 0 && c - placed[placed.length - 1] < VOXEL_WINDOW_SPACING) continue;
+      placed.push(c);
       windows.push({ col: c, row: stacks[c][0] });
       for (const row of stacks[c]) windowCells.add(row * cols + c);
-      if (c + half <= end) {
-        lanterns.push({ col: c + half, row: stacks[c + half][0] });
-      }
+    }
+    for (let i = 0; i < placed.length; i++) {
+      const next = i + 1 < placed.length ? placed[i + 1] : end + 1;
+      addLantern(
+        placed[i],
+        next,
+        Math.round((placed[i] + Math.min(next, placed[i] + half * 2)) / 2),
+      );
     }
   }
   return { windows, lanterns, windowCells };
