@@ -144,8 +144,9 @@ export function partOfDay(hour: number): string {
   if (elevation < -1) return morning ? 'Blue hour' : 'Twilight';
   if (elevation < 4) return morning ? 'Sunrise' : 'Sunset';
   if (elevation < 14) return morning ? 'Morning light' : 'Golden hour';
-  if (elevation < 40) return morning ? 'Morning' : 'Afternoon';
-  return 'Midday';
+  if (h < 11) return 'Morning';
+  if (h < 14) return 'Midday';
+  return 'Afternoon';
 }
 
 /** "18:42" for an hour of the day. */

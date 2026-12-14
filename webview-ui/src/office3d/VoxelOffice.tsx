@@ -11,11 +11,9 @@ import {
   VOXEL_BLOOM_THRESHOLD,
   VOXEL_CAMERA_FOV,
   VOXEL_MAX_PIXEL_RATIO,
-  VOXEL_ROOF_THICKNESS,
   VOXEL_SSAO_INTENSITY,
   VOXEL_SSAO_RADIUS,
   VOXEL_VIGNETTE_DARKNESS,
-  VOXEL_WALL_HEIGHT,
 } from '../constants.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout, ToolActivity } from '../office/types.js';
@@ -23,6 +21,7 @@ import { AgentCharacters } from './AgentCharacters.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
+import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
 import { Sky } from './Sky.js';
 import { TimePanel } from './TimePanel.js';
@@ -75,14 +74,8 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           baseZoom={baseZoom}
         />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
-        {/* Invisible roof: never drawn (so the dollhouse stays open to the
-            camera) but it still blocks the sun, so light only gets in through
-            the windows. */}
-        <mesh castShadow position={[0, VOXEL_WALL_HEIGHT + VOXEL_ROOF_THICKNESS / 2, 0]}>
-          <boxGeometry args={[bounds.width, VOXEL_ROOF_THICKNESS, bounds.depth]} />
-          <meshBasicMaterial colorWrite={false} depthWrite={false} />
-        </mesh>
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
+          <Roof layout={layout} />
           <VoxelRoom layout={layout} sunDirection={beamSun} />
           <AgentCharacters officeState={officeState} agentTools={agentTools} />
         </group>

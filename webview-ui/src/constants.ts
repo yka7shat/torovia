@@ -900,7 +900,7 @@ export const VOXEL_SHADOW_NORMAL_BIAS = 0.03;
 /** Shadow sharpness (texture size in pixels; higher = crisper, slower). */
 export const VOXEL_SHADOW_MAP_SIZE = 2048;
 /** Extra room (in blocks) around the office that the sun's shadows still cover. */
-export const VOXEL_SHADOW_MARGIN = 2;
+export const VOXEL_SHADOW_MARGIN = 9;
 /** localStorage key: which 3D camera this browser last used ('dollhouse' | 'side'). */
 export const VOXEL_CAMERA_MODE_KEY = 'torovia.voxelCamera';
 /** "Dollhouse" camera: looking down at this angle (degrees above the floor)... */
@@ -1228,3 +1228,82 @@ export const VOXEL_WINDOW_SPILL_RADIUS = 1.6;
 export const VOXEL_WINDOW_SPILL_STRENGTH = 0.5;
 /** Window glass glows warm at night, lit from inside. */
 export const VOXEL_GLASS_NIGHT_COLOR = '#ffc27a';
+
+// ── Torovia 3D: room furniture (gym, studio, theater, game lab, nap room) ──
+export const VOXEL_SCREEN_PANEL_COLOR = '#11151f';
+export const VOXEL_CHART_COLOR = '#58e08a';
+export const VOXEL_CHART_FILL_COLOR = '#1f5a3a';
+export const VOXEL_CHART_TEXT_COLOR = '#f4f6ff';
+export const VOXEL_CINEMA_SKY_COLORS: readonly string[] = [
+  '#3b2f6c',
+  '#8a4f9a',
+  '#e0708a',
+  '#f6a15a',
+  '#ffd27a',
+];
+export const VOXEL_CINEMA_HILL_COLOR = '#3c9a5a';
+export const VOXEL_CINEMA_HERO_COLOR = '#ff5a5a';
+export const VOXEL_RUBBER_COLOR = '#2b2d33';
+export const VOXEL_GYM_RED = '#d94a4a';
+export const VOXEL_DUMBBELL_COLORS: readonly string[] = [
+  '#d94a4a',
+  '#3a6ad6',
+  '#58b85a',
+  '#f2c94c',
+  '#2b2d33',
+];
+export const VOXEL_TABLE_TENNIS_COLOR = '#2e6b44';
+export const VOXEL_LINE_WHITE = '#f4f4f0';
+export const VOXEL_BALL_COLOR = '#ff9a3a';
+export const VOXEL_ARCADE_MARQUEE_COLOR = '#ff5a8a';
+export const VOXEL_ARCADE_SCREEN_COLOR = '#5ff0ff';
+export const VOXEL_RING_LIGHT_COLOR = '#fff6e8';
+export const VOXEL_FLOOR_LAMP_SHADE_COLOR = '#f6dca8';
+export const VOXEL_FLOOR_LAMP_POOL_RADIUS = 1.9;
+export const VOXEL_FLOOR_LAMP_POOL_STRENGTH = 0.5;
+export const VOXEL_NEON_COLORS: readonly string[] = ['#ff5a9a', '#7ff0ff'];
+export const VOXEL_BEDSHEET_COLOR = '#f2efe6';
+export const VOXEL_BRASS_COLOR = '#d4a040';
+
+// ── Torovia 3D: the grounds around the building ─────────────────
+export const VOXEL_PATH_COLORS: readonly string[] = ['#8d8a84', '#9a968e', '#7f7c76', '#a5a199'];
+export const VOXEL_SIDEWALK_COLOR = '#b3ada2';
+export const VOXEL_ROAD_COLOR = '#3a3b40';
+export const VOXEL_ROAD_LINE_COLOR = '#e8d27a';
+export const VOXEL_KERB_COLOR = '#d0cabe';
+export const VOXEL_TRUNK_COLOR = '#5e4330';
+export const VOXEL_LEAF_COLORS: readonly string[] = [
+  '#4f8f3a',
+  '#5c9c40',
+  '#3f7d34',
+  '#6aa848',
+  '#d9892e',
+  '#c45a32',
+];
+export const VOXEL_HEDGE_COLOR = '#467f34';
+export const VOXEL_FLOWER_COLORS: readonly string[] = [
+  '#f2d45c',
+  '#f29ac0',
+  '#e06a5a',
+  '#ffffff',
+  '#9a7ad8',
+];
+export const VOXEL_CAR_COLORS: readonly string[] = [
+  '#d8d8dc',
+  '#2b2d33',
+  '#b8382e',
+  '#3a6ad6',
+  '#e8b04a',
+];
+export const VOXEL_CAR_GLASS_COLOR = '#25324a';
+export const VOXEL_TYRE_COLOR = '#1b1b1f';
+export const VOXEL_HEADLIGHT_COLOR = '#fff2c8';
+export const VOXEL_TAILLIGHT_COLOR = '#ff3a2a';
+export const VOXEL_STREET_LAMP_COLOR = '#2f3038';
+export const VOXEL_STREET_LIGHT_COLOR = '#ffcf7a';
+export const VOXEL_STREET_POOL_RADIUS = 3.2;
+/** How many trees to scatter on the lawn, and the closest two may stand. */
+export const VOXEL_TREE_COUNT = 70;
+export const VOXEL_TREE_SPACING = 3.6;
+/** Lawn colour variation: how much lighter and darker the patches get. */
+export const VOXEL_LAWN_VARIATION = 0.16;
