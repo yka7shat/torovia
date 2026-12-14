@@ -3,21 +3,35 @@ import { useRef } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import {
-  VOXEL_AMBIENT_COLOR,
-  VOXEL_AMBIENT_INTENSITY,
   VOXEL_BG_COLOR,
   VOXEL_CAMERA_FOV,
+  VOXEL_FILL_INTENSITY,
+  VOXEL_GROUND_COLOR,
+  VOXEL_ROOF_THICKNESS,
+  VOXEL_SHADOW_BIAS,
   VOXEL_SHADOW_MAP_SIZE,
   VOXEL_SHADOW_MARGIN,
+  VOXEL_SHADOW_NORMAL_BIAS,
+  VOXEL_SKY_COLOR,
   VOXEL_SUN_COLOR,
   VOXEL_SUN_INTENSITY,
   VOXEL_SUN_OFFSET,
+  VOXEL_WALL_HEIGHT,
 } from '../constants.js';
 import type { OfficeLayout } from '../office/types.js';
+import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { roomBounds } from './roomBlocks.js';
 import { VoxelRoom } from './VoxelRoom.js';
 import { setVoxelCameraMode, useVoxelCameraMode } from './voxelViewSetting.js';
+
+/** Direction toward the sun (the same for any room size). */
+const SUN_LENGTH = Math.hypot(...VOXEL_SUN_OFFSET);
+const SUN_DIRECTION: Vec3 = [
+  VOXEL_SUN_OFFSET[0] / SUN_LENGTH,
+  VOXEL_SUN_OFFSET[1] / SUN_LENGTH,
+  VOXEL_SUN_OFFSET[2] / SUN_LENGTH,
+];
 
 interface VoxelOfficeProps {
   layout: OfficeLayout;
@@ -28,8 +42,9 @@ interface VoxelOfficeProps {
 /**
  * Torovia: the 3D voxel office (beta). Builds the room's floors and walls from
  * the same layout as the 2D office. Two cameras: the overhead "dollhouse" and a
- * Terraria-style side view, switched with the button top-right. Furniture and
- * characters come in later steps.
+ * Terraria-style side view, switched with the button top-right. Light: a low sun
+ * behind the room shining in through the back windows, warm sky fill, and
+ * lanterns. Furniture and characters come in later steps.
  */
 export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
   const mode = useVoxelCameraMode();
@@ -49,7 +64,7 @@ export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
 
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
-      <Canvas shadows camera={{ fov: VOXEL_CAMERA_FOV }}>
+      <Canvas shadows="soft" camera={{ fov: VOXEL_CAMERA_FOV }}>
         <color attach="background" args={[VOXEL_BG_COLOR]} />
         <CameraRig
           mode={mode}
@@ -58,7 +73,7 @@ export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
           zoom={zoom}
           baseZoom={baseZoom}
         />
-        <ambientLight color={VOXEL_AMBIENT_COLOR} intensity={VOXEL_AMBIENT_INTENSITY} />
+        <hemisphereLight args={[VOXEL_SKY_COLOR, VOXEL_GROUND_COLOR, VOXEL_FILL_INTENSITY]} />
         <directionalLight
           castShadow
           color={VOXEL_SUN_COLOR}
@@ -70,9 +85,18 @@ export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
           shadow-camera-top={shadowReach}
           shadow-camera-bottom={-shadowReach}
           shadow-camera-far={size * 4}
+          shadow-bias={VOXEL_SHADOW_BIAS}
+          shadow-normalBias={VOXEL_SHADOW_NORMAL_BIAS}
         />
+        {/* Invisible roof: never drawn (so the dollhouse stays open to the
+            camera) but it still blocks the sun, so light only gets in through
+            the windows. */}
+        <mesh castShadow position={[0, VOXEL_WALL_HEIGHT + VOXEL_ROOF_THICKNESS / 2, 0]}>
+          <boxGeometry args={[bounds.width, VOXEL_ROOF_THICKNESS, bounds.depth]} />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} />
+        </mesh>
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
-          <VoxelRoom layout={layout} />
+          <VoxelRoom layout={layout} sunDirection={SUN_DIRECTION} />
         </group>
       </Canvas>
       <div className="absolute top-8 right-8 flex items-center gap-8">

@@ -885,12 +885,17 @@ export const VOXEL_VIEW_KEY = 'torovia.voxelView';
 export const VOXEL_BG_COLOR = '#2b2238';
 /** Warm "afternoon sun" key light. */
 export const VOXEL_SUN_COLOR = '#ffd9a0';
-export const VOXEL_SUN_INTENSITY = 2.2;
-/** Sun position as fractions of the room's size: right of centre, high, toward the front. */
-export const VOXEL_SUN_OFFSET: readonly [number, number, number] = [0.45, 1.3, 0.35];
-/** Soft warm fill so shadows are never pure black. */
-export const VOXEL_AMBIENT_COLOR = '#ffe8cc';
-export const VOXEL_AMBIENT_INTENSITY = 0.55;
+export const VOXEL_SUN_INTENSITY = 3;
+/** Sun position as fractions of the room's size: a little right, fairly low, and
+ *  BEHIND the back wall, so it shines in through the windows toward the camera. */
+export const VOXEL_SUN_OFFSET: readonly [number, number, number] = [0.3, 0.6, -1];
+/** Fill light from above (warm sky) and below (cool bounce), so shade looks cozy, not black. */
+export const VOXEL_SKY_COLOR = '#ffe2c0';
+export const VOXEL_GROUND_COLOR = '#4a3a5a';
+export const VOXEL_FILL_INTENSITY = 1.6;
+/** Shadow fine-tuning: stops stripy "shadow acne" on lit surfaces. */
+export const VOXEL_SHADOW_BIAS = -0.0005;
+export const VOXEL_SHADOW_NORMAL_BIAS = 0.03;
 /** Shadow sharpness (texture size in pixels; higher = crisper, slower). */
 export const VOXEL_SHADOW_MAP_SIZE = 2048;
 /** Extra room (in blocks) around the office that the sun's shadows still cover. */
@@ -922,6 +927,28 @@ export const VOXEL_WALL_HEIGHT = 2.5;
 export const VOXEL_FRONT_WALL_HEIGHT = 0.35;
 /** Floor block sides are the tile's average colour, darkened by this factor. */
 export const VOXEL_FLOOR_SIDE_SHADE = 0.65;
+/** A window every this many back-wall columns (lanterns go halfway between). */
+export const VOXEL_WINDOW_SPACING = 4;
+/** Window opening: from this height... */
+export const VOXEL_WINDOW_SILL = 0.7;
+/** ...up to this height (blocks). */
+export const VOXEL_WINDOW_TOP = 2;
+/** Sunbeams: a soft warm shaft from each window to the floor. */
+export const VOXEL_BEAM_COLOR = '#ffd59a';
+export const VOXEL_BEAM_OPACITY = 0.3;
+/** The invisible roof that keeps the sun out except through the windows (blocks thick). */
+export const VOXEL_ROOF_THICKNESS = 0.2;
+/** Lanterns on the back wall: height, size, how far they stick out of the wall. */
+export const VOXEL_LANTERN_HEIGHT = 1.55;
+export const VOXEL_LANTERN_SIZE = 0.22;
+export const VOXEL_LANTERN_OFFSET = 0.18;
+export const VOXEL_LANTERN_COLOR = '#ffb347';
+/** Lantern light: brightness, and how far its warm pool reaches (blocks). */
+export const VOXEL_LANTERN_INTENSITY = 6;
+export const VOXEL_LANTERN_RANGE = 6;
+/** Soft halo drawn around each lantern (blocks wide). */
+export const VOXEL_HALO_SIZE = 1.4;
+export const VOXEL_HALO_OPACITY = 0.55;
 /** Walls are the layout's wall colour, blended this far toward warm plaster
  *  (0 = layout colour, 1 = plaster) so dark 2D wall colours don't read as black. */
 export const VOXEL_WALL_LIGHTEN = 0.5;

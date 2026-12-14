@@ -1,3 +1,4 @@
+import { VOXEL_WINDOW_SPACING } from '../constants.js';
 import type { ColorValue, OfficeLayout } from '../office/types.js';
 import { TileType } from '../office/types.js';
 
@@ -21,7 +22,16 @@ export interface WallBlock {
   row: number;
   /** True for walls on the camera side, which are cut low to see inside. */
   front: boolean;
+  /** True where a window is cut through this (back) wall block. */
+  window: boolean;
   color: ColorValue | null;
+}
+
+/** A spot on the back wall (a window or a lantern), on the room side of the wall. */
+export interface WallFixture {
+  col: number;
+  /** The back-wall row nearest the room; its room-side face is where the fixture sits. */
+  row: number;
 }
 
 export interface RoomBlocks {
@@ -29,6 +39,8 @@ export interface RoomBlocks {
   rows: number;
   floors: FloorBlock[];
   walls: WallBlock[];
+  windows: WallFixture[];
+  lanterns: WallFixture[];
 }
 
 /** The part of the grid the office actually uses (empty squares around it ignored). */
@@ -60,6 +72,8 @@ export function buildRoomBlocks(layout: OfficeLayout): RoomBlocks {
     }
   }
 
+  const { windows, lanterns, windowCells } = placeWallFixtures(cols, rows, at);
+
   const floors: FloorBlock[] = [];
   const walls: WallBlock[] = [];
   for (let row = 0; row < rows; row++) {
@@ -68,13 +82,69 @@ export function buildRoomBlocks(layout: OfficeLayout): RoomBlocks {
       const color = tileColors?.[row * cols + col] ?? null;
       if (tile === TileType.WALL) {
         const front = lastFloorRow[col] >= 0 && row > lastFloorRow[col];
-        walls.push({ col, row, front, color });
+        const window = windowCells.has(row * cols + col);
+        walls.push({ col, row, front, window, color });
       } else if (isFloor(tile)) {
         floors.push({ col, row, pattern: tile as number, color: color ?? NO_COLOR });
       }
     }
   }
-  return { cols, rows, floors, walls };
+  return { cols, rows, floors, walls, windows, lanterns };
+}
+
+/**
+ * Pick spots on the back walls for windows and lanterns.
+ *
+ * A column's "back wall" is the stack of wall squares straight above its
+ * first floor square. Only columns whose neighbours have a back wall of the
+ * same thickness qualify, which leaves out corners and the walls that divide
+ * rooms. Along each run of qualifying columns, a window goes every
+ * VOXEL_WINDOW_SPACING columns, with a lantern halfway between windows.
+ */
+function placeWallFixtures(
+  cols: number,
+  rows: number,
+  at: (col: number, row: number) => number | undefined,
+): { windows: WallFixture[]; lanterns: WallFixture[]; windowCells: Set<number> } {
+  const stacks: number[][] = [];
+  for (let col = 0; col < cols; col++) {
+    let firstFloor = -1;
+    for (let row = 0; row < rows && firstFloor < 0; row++) {
+      if (isFloor(at(col, row))) firstFloor = row;
+    }
+    const stack: number[] = [];
+    for (let row = firstFloor - 1; row >= 0 && at(col, row) === TileType.WALL; row--) {
+      stack.push(row);
+    }
+    stacks.push(firstFloor > 0 ? stack : []);
+  }
+  const qualifies = (col: number): boolean => {
+    const size = stacks[col]?.length ?? 0;
+    return size > 0 && stacks[col - 1]?.length === size && stacks[col + 1]?.length === size;
+  };
+
+  const windows: WallFixture[] = [];
+  const lanterns: WallFixture[] = [];
+  const windowCells = new Set<number>();
+  const half = Math.floor(VOXEL_WINDOW_SPACING / 2);
+  let col = 0;
+  while (col < cols) {
+    if (!qualifies(col)) {
+      col++;
+      continue;
+    }
+    const start = col;
+    while (col < cols && qualifies(col)) col++;
+    const end = col - 1;
+    for (let c = start; c <= end; c += VOXEL_WINDOW_SPACING) {
+      windows.push({ col: c, row: stacks[c][0] });
+      for (const row of stacks[c]) windowCells.add(row * cols + c);
+      if (c + half <= end) {
+        lanterns.push({ col: c + half, row: stacks[c + half][0] });
+      }
+    }
+  }
+  return { windows, lanterns, windowCells };
 }
 
 export function roomBounds(layout: OfficeLayout): RoomBounds {

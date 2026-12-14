@@ -19,24 +19,30 @@ import {
   VOXEL_WALL_HEIGHT,
   VOXEL_WALL_LIGHTEN,
   VOXEL_WALL_PLASTER_COLOR,
+  VOXEL_WINDOW_SILL,
+  VOXEL_WINDOW_TOP,
   WALL_COLOR,
 } from '../constants.js';
 import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import type { OfficeLayout, SpriteData } from '../office/types.js';
 import { wallColorToHex } from '../office/wallTiles.js';
-import { blockPosition, buildRoomBlocks, type FloorBlock } from './roomBlocks.js';
+import type { Vec3 } from './cameraFit.js';
+import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
+import { RoomLights } from './RoomLights.js';
 
 /**
  * Torovia: the office's floors and walls as voxel blocks, built from the same
  * layout the 2D office draws. Each floor block wears its square's real pixel
  * pattern on top (crisp, Minecraft-style); walls are stacked blocks in the
- * layout's wall colours, cut low on the camera side so you can see inside.
+ * layout's wall colours, cut low on the camera side so you can see inside,
+ * with windows cut through the back wall for the sun to shine in.
  *
  * Repeated blocks are drawn as one InstancedMesh per look (one per floor
  * pattern + colour, one for all walls), so a big office stays smooth.
  */
-export function VoxelRoom({ layout }: { layout: OfficeLayout }) {
-  const meshes = useMemo(() => buildMeshes(layout), [layout]);
+export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunDirection: Vec3 }) {
+  const room = useMemo(() => buildRoomBlocks(layout), [layout]);
+  const meshes = useMemo(() => buildMeshes(room), [room]);
 
   // Textures, materials and geometry are made by hand here, so free them by hand.
   useEffect(() => () => disposeMeshes(meshes), [meshes]);
@@ -46,12 +52,12 @@ export function VoxelRoom({ layout }: { layout: OfficeLayout }) {
       {meshes.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
+      <RoomLights room={room} sunDirection={sunDirection} />
     </>
   );
 }
 
-function buildMeshes(layout: OfficeLayout): InstancedMesh[] {
-  const room = buildRoomBlocks(layout);
+function buildMeshes(room: RoomBlocks): InstancedMesh[] {
   const meshes: InstancedMesh[] = [];
   const placer = new Object3D();
 
@@ -88,22 +94,38 @@ function buildMeshes(layout: OfficeLayout): InstancedMesh[] {
   }
 
   // Walls: one mesh, each block coloured on its own. They start at the floor
-  // blocks' underside so there's no gap where wall meets floor.
-  if (room.walls.length > 0) {
-    const wallGeometry = new BoxGeometry(1, 1, 1);
-    const mesh = new InstancedMesh(wallGeometry, new MeshStandardMaterial(), room.walls.length);
-    const tint = new Color();
-    const plaster = new Color(VOXEL_WALL_PLASTER_COLOR);
-    room.walls.forEach((wall, i) => {
-      const { x, z } = blockPosition(wall.col, wall.row, room.cols, room.rows);
-      const height =
-        (wall.front ? VOXEL_FRONT_WALL_HEIGHT : VOXEL_WALL_HEIGHT) + VOXEL_FLOOR_THICKNESS;
-      placer.position.set(x, height / 2 - VOXEL_FLOOR_THICKNESS, z);
+  // blocks' underside so there's no gap where wall meets floor. A window wall
+  // is two pieces, below the sill and above the window, with the gap between.
+  const pieces: Array<{ x: number; z: number; bottom: number; top: number; color: Color }> = [];
+  const plaster = new Color(VOXEL_WALL_PLASTER_COLOR);
+  for (const wall of room.walls) {
+    const { x, z } = blockPosition(wall.col, wall.row, room.cols, room.rows);
+    const color = new Color(wall.color ? wallColorToHex(wall.color) : WALL_COLOR).lerp(
+      plaster,
+      VOXEL_WALL_LIGHTEN,
+    );
+    const bottom = -VOXEL_FLOOR_THICKNESS;
+    if (wall.window) {
+      pieces.push({ x, z, bottom, top: VOXEL_WINDOW_SILL, color });
+      pieces.push({ x, z, bottom: VOXEL_WINDOW_TOP, top: VOXEL_WALL_HEIGHT, color });
+    } else {
+      const top = wall.front ? VOXEL_FRONT_WALL_HEIGHT : VOXEL_WALL_HEIGHT;
+      pieces.push({ x, z, bottom, top, color });
+    }
+  }
+  if (pieces.length > 0) {
+    const mesh = new InstancedMesh(
+      new BoxGeometry(1, 1, 1),
+      new MeshStandardMaterial(),
+      pieces.length,
+    );
+    pieces.forEach((piece, i) => {
+      const height = piece.top - piece.bottom;
+      placer.position.set(piece.x, piece.bottom + height / 2, piece.z);
       placer.scale.set(1, height, 1);
       placer.updateMatrix();
       mesh.setMatrixAt(i, placer.matrix);
-      tint.set(wall.color ? wallColorToHex(wall.color) : WALL_COLOR);
-      mesh.setColorAt(i, tint.lerp(plaster, VOXEL_WALL_LIGHTEN));
+      mesh.setColorAt(i, piece.color);
     });
     placer.scale.set(1, 1, 1);
     mesh.castShadow = true;
