@@ -648,18 +648,7 @@ function computer({ type }: ModelInput): ModelBox[] {
   if (on) {
     // App windows: a title bar and a few lines of text, in the UI colours.
     const ui = VOXEL_SCREEN_UI_COLORS;
-    const lines: Array<[number, number, number, number]> = [
-      // x, y (from screen bottom), width, colour index
-      [-0.18, 0.29, 0.2, 0],
-      [0.12, 0.29, 0.28, 0],
-      [-0.2, 0.22, 0.14, 1],
-      [-0.2, 0.17, 0.18, 0],
-      [-0.2, 0.12, 0.1, 2],
-      [0.1, 0.2, 0.3, 3],
-      [0.1, 0.12, 0.3, 0],
-      [0.08, 0.06, 0.22, 2],
-    ];
-    for (const [x, y, w, c] of lines) {
+    for (const [x, y, w, c] of SCREEN_LINES) {
       boxes.push({
         x,
         z: front + 0.008,
@@ -674,6 +663,53 @@ function computer({ type }: ModelInput): ModelBox[] {
   }
   return boxes;
 }
+
+/**
+ * A monitor's screen as it looks in use: the bright app colour and a few lines
+ * of app windows, just in front of the idle screen. Shown over a monitor while
+ * an agent works at it.
+ */
+export function computerScreenOn(): ModelBox[] {
+  const screenY = 0.2;
+  const front = -0.02;
+  const boxes: ModelBox[] = [
+    {
+      x: 0,
+      z: front + 0.004,
+      y: screenY,
+      w: 0.6,
+      h: 0.34,
+      d: 0.01,
+      color: VOXEL_SCREEN_UI_BG,
+      glow: true,
+    },
+  ];
+  for (const [x, y, w, c] of SCREEN_LINES) {
+    boxes.push({
+      x,
+      z: front + 0.012,
+      y: screenY + y,
+      w,
+      h: 0.025,
+      d: 0.004,
+      color: VOXEL_SCREEN_UI_COLORS[c % VOXEL_SCREEN_UI_COLORS.length],
+      glow: true,
+    });
+  }
+  return boxes;
+}
+
+/** App windows on a screen in use: x, y (from the screen's bottom), width, colour index. */
+const SCREEN_LINES: ReadonlyArray<[number, number, number, number]> = [
+  [-0.18, 0.29, 0.2, 0],
+  [0.12, 0.29, 0.28, 0],
+  [-0.2, 0.22, 0.14, 1],
+  [-0.2, 0.17, 0.18, 0],
+  [-0.2, 0.12, 0.1, 2],
+  [0.1, 0.2, 0.3, 3],
+  [0.1, 0.12, 0.3, 0],
+  [0.08, 0.06, 0.22, 2],
+];
 
 function mug({ palette }: ModelInput): ModelBox[] {
   return [

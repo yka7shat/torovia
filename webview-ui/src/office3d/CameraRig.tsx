@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Vector3 } from 'three';
 
 import {
@@ -16,6 +16,7 @@ import {
   VOXEL_ZOOM_MIN_FACTOR,
 } from '../constants.js';
 import { fitDistance, viewDirection } from './cameraFit.js';
+import type { FocusRegion } from './rooms.js';
 import type { VoxelCameraMode } from './voxelViewSetting.js';
 
 interface CameraRigProps {
@@ -26,15 +27,25 @@ interface CameraRigProps {
   /** The office's zoom level (1-10), and the level when the 3D view opened. */
   zoom: number;
   baseZoom: number;
+  /** A room to frame instead of the whole office (null: the whole office). */
+  focus: FocusRegion | null;
 }
+
+/** How far the mouse wheel can zoom in and out from the framed view. */
+const WHEEL_MIN = 0.6;
+const WHEEL_MAX = 7;
+/** Zoom change per wheel step (a standard mouse notch is about 100). */
+const WHEEL_RATE = 0.0016;
 
 /**
  * Torovia: moves the 3D camera. Works out where the chosen view (dollhouse or
- * side) should sit so the whole room fits the window, then glides there a
- * little each frame instead of jumping. Zooming in moves the camera closer.
+ * side) should sit so the whole office, or the chosen room, fits the window,
+ * then glides there a little each frame instead of jumping. The + / − buttons
+ * and the mouse wheel zoom; dragging moves the camera around the office.
  */
-export function CameraRig({ mode, width, depth, zoom, baseZoom }: CameraRigProps) {
+export function CameraRig({ mode, width, depth, zoom, baseZoom, focus }: CameraRigProps) {
   const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
   const aspect = useThree((state) => state.size.width / Math.max(state.size.height, 1));
 
   const goal = useMemo(() => {
@@ -44,8 +55,8 @@ export function CameraRig({ mode, width, depth, zoom, baseZoom }: CameraRigProps
       : viewDirection(VOXEL_DOLLHOUSE_ELEVATION_DEG, VOXEL_DOLLHOUSE_AZIMUTH_DEG);
     const targetY = side ? VOXEL_SIDE_TARGET_HEIGHT : 0;
     const fit = fitDistance({
-      width,
-      depth,
+      width: focus?.width ?? width,
+      depth: focus?.depth ?? depth,
       height: VOXEL_WALL_HEIGHT,
       targetY,
       direction,
@@ -59,26 +70,92 @@ export function CameraRig({ mode, width, depth, zoom, baseZoom }: CameraRigProps
     );
     const distance = fit / zoomFactor;
     return {
-      position: new Vector3(direction[0], direction[1], direction[2])
-        .multiplyScalar(distance)
-        .setY(direction[1] * distance + targetY),
-      target: new Vector3(0, targetY, 0),
-      far: distance * 4,
+      // From the target back toward the camera, at the framing distance.
+      offset: new Vector3(direction[0], direction[1], direction[2]).multiplyScalar(distance),
+      target: new Vector3(focus?.x ?? 0, targetY, focus?.z ?? 0),
+      far: distance * 6,
     };
-  }, [mode, width, depth, zoom, baseZoom, aspect]);
+  }, [mode, width, depth, zoom, baseZoom, aspect, focus]);
 
   const target = useRef<Vector3 | null>(null);
+  const pan = useRef(new Vector3());
+  const wheel = useRef(1);
 
+  // A new framing (another room, the other view) starts centred, unzoomed.
+  useEffect(() => {
+    pan.current.set(0, 0, 0);
+    wheel.current = 1;
+  }, [focus, mode]);
+
+  // Drag to move around, wheel to zoom.
+  useEffect(() => {
+    const element = gl.domElement;
+    let last: { x: number; y: number } | null = null;
+    const right = new Vector3();
+    const ahead = new Vector3();
+    const onDown = (event: PointerEvent) => {
+      if (event.button === 0) last = { x: event.clientX, y: event.clientY };
+    };
+    const onMove = (event: PointerEvent) => {
+      if (!last || (event.buttons & 1) === 0) {
+        last = null;
+        return;
+      }
+      const dx = event.clientX - last.x;
+      const dy = event.clientY - last.y;
+      last = { x: event.clientX, y: event.clientY };
+      // World blocks per screen pixel at the target's distance.
+      const distance = target.current ? camera.position.distanceTo(target.current) : 1;
+      const perPixel =
+        (2 * distance * Math.tan((VOXEL_CAMERA_FOV * Math.PI) / 360)) /
+        Math.max(element.clientHeight, 1);
+      right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
+      camera.getWorldDirection(ahead).setY(0).normalize();
+      // Grab-and-drag: the floor follows the pointer. Looking down steeply,
+      // a pixel up the screen covers more floor.
+      const tilt =
+        mode === 'side' ? 1 : 1 / Math.sin((VOXEL_DOLLHOUSE_ELEVATION_DEG * Math.PI) / 180);
+      pan.current.addScaledVector(right, -dx * perPixel);
+      pan.current.addScaledVector(ahead, dy * perPixel * tilt);
+      const limitX = width / 2 + 6;
+      const limitZ = depth / 2 + 6;
+      pan.current.x = Math.max(-limitX, Math.min(limitX, pan.current.x));
+      pan.current.z = Math.max(-limitZ, Math.min(limitZ, pan.current.z));
+    };
+    const onUp = () => {
+      last = null;
+    };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const next = wheel.current * Math.exp(-event.deltaY * WHEEL_RATE);
+      wheel.current = Math.max(WHEEL_MIN, Math.min(WHEEL_MAX, next));
+    };
+    element.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      element.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      element.removeEventListener('wheel', onWheel);
+    };
+  }, [gl, camera, mode, width, depth]);
+
+  const goalTarget = useMemo(() => new Vector3(), []);
+  const goalPosition = useMemo(() => new Vector3(), []);
   useFrame((_, dt) => {
+    goalTarget.copy(goal.target).add(pan.current);
+    goalPosition.copy(goal.offset).divideScalar(wheel.current).add(goalTarget);
     // First frame: start right at the goal (no glide in from nowhere).
     if (!target.current) {
-      target.current = goal.target.clone();
-      camera.position.copy(goal.position);
+      target.current = goalTarget.clone();
+      camera.position.copy(goalPosition);
     }
     // Ease toward the goal: the same share of the remaining gap each second.
     const t = 1 - Math.exp(-VOXEL_CAMERA_GLIDE_SPEED * dt);
-    camera.position.lerp(goal.position, t);
-    target.current.lerp(goal.target, t);
+    camera.position.lerp(goalPosition, t);
+    target.current.lerp(goalTarget, t);
     camera.lookAt(target.current);
     if (camera.far !== goal.far) {
       camera.far = goal.far;

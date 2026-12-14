@@ -1,6 +1,17 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { CanvasTexture, Group, LinearFilter, Sprite, SpriteMaterial } from 'three';
+import {
+  AdditiveBlending,
+  CanvasTexture,
+  Group,
+  LinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Sprite,
+  SpriteMaterial,
+  Vector3,
+} from 'three';
 
 import {
   MATRIX_EFFECT_DURATION_SEC,
@@ -9,10 +20,17 @@ import {
   VOXEL_LABEL_ALERT,
   VOXEL_LABEL_BG,
   VOXEL_LABEL_FONT,
+  VOXEL_LABEL_GROW_FROM,
+  VOXEL_LABEL_GROW_MAX,
   VOXEL_LABEL_HEIGHT,
   VOXEL_LABEL_SCALE,
   VOXEL_LABEL_TEXT,
   VOXEL_SEAT_HEIGHT,
+  VOXEL_STATUS_APPROVAL_COLOR,
+  VOXEL_STATUS_HALO_RADIUS,
+  VOXEL_STATUS_HALO_STRENGTH,
+  VOXEL_STATUS_WAITING_COLOR,
+  VOXEL_STATUS_WORKING_COLOR,
   VOXEL_SUBAGENT_SCALE,
   VOXEL_TURN_SPEED,
   VOXEL_TYPE_SPEED,
@@ -24,6 +42,7 @@ import type { OfficeState } from '../office/engine/officeState.js';
 import type { Character, ToolActivity } from '../office/types.js';
 import { CharacterState, Direction } from '../office/types.js';
 import { buildChibi, CHIBI_HIP, type ChibiRig } from './characterModel.js';
+import { glowTexture } from './voxelTextures.js';
 
 interface Props {
   officeState: OfficeState;
@@ -31,11 +50,32 @@ interface Props {
   agentTools: Record<number, ToolActivity[]>;
 }
 
+/** What an agent is up to, as shown by the glow under it and the dot on its tag. */
+type Status = 'working' | 'waiting' | 'approval' | 'idle';
+
+const STATUS_COLOR: Record<Status, string | null> = {
+  working: VOXEL_STATUS_WORKING_COLOR,
+  waiting: VOXEL_STATUS_WAITING_COLOR,
+  approval: VOXEL_STATUS_APPROVAL_COLOR,
+  idle: null,
+};
+
 interface Tracked {
   rig: ChibiRig;
   label: Sprite;
   labelText: string;
+  /** The tag's size before it grows with distance. */
+  labelSize: [number, number];
+  status: Status;
+  halo: Mesh;
   facing: number;
+}
+
+function statusOf(ch: Character, text: string): Status {
+  if (ch.bubbleType === 'permission' || text === 'Needs approval') return 'approval';
+  if (ch.waitingAwaitingInput || ch.bubbleType === 'waiting') return 'waiting';
+  if (ch.isActive) return 'working';
+  return 'idle';
 }
 
 /** Which way the model turns (around the up axis) for each 2D direction. */
@@ -58,18 +98,31 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
   const tracked = useRef(new Map<number, Tracked>());
   const tools = useRef(agentTools);
   tools.current = agentTools;
+  // One soft glow shape for every agent's status halo.
+  const halo = useRef<{ geometry: PlaneGeometry; texture: CanvasTexture } | null>(null);
+  if (!halo.current) {
+    halo.current = {
+      geometry: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      texture: glowTexture(),
+    };
+  }
+  const where = useRef(new Vector3());
 
   useEffect(() => {
     const map = tracked.current;
+    const shared = halo.current;
     return () => {
-      for (const entry of map.values()) disposeLabel(entry.label);
+      for (const entry of map.values()) disposeEntry(entry);
       map.clear();
+      shared?.geometry.dispose();
+      shared?.texture.dispose();
     };
   }, []);
 
   useFrame((state, delta) => {
     const parent = group.current;
-    if (!parent) return;
+    const shared = halo.current;
+    if (!parent || !shared) return;
     officeState.update(Math.min(delta, MAX_DELTA_TIME_SEC));
 
     const { cols, rows } = officeState.layout;
@@ -86,8 +139,30 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
         const label = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true }));
         label.renderOrder = 10;
         rig.root.add(label);
+        const glow = new Mesh(
+          shared.geometry,
+          new MeshBasicMaterial({
+            map: shared.texture,
+            transparent: true,
+            blending: AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        glow.scale.set(VOXEL_STATUS_HALO_RADIUS * 2, 1, VOXEL_STATUS_HALO_RADIUS * 2);
+        glow.position.y = 0.045;
+        glow.renderOrder = 1;
+        glow.visible = false;
+        rig.root.add(glow);
         parent.add(rig.root);
-        entry = { rig, label, labelText: '', facing: FACING[ch.dir] ?? 0 };
+        entry = {
+          rig,
+          label,
+          labelText: '',
+          labelSize: [1, 1],
+          status: 'idle',
+          halo: glow,
+          facing: FACING[ch.dir] ?? 0,
+        };
         tracked.current.set(ch.id, entry);
       }
       pose(entry, ch, officeState, time, delta);
@@ -102,16 +177,30 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
             ch.bubbleType,
             ch.waitingAwaitingInput ?? false,
           );
-      if (text !== entry.labelText) {
+      const status = ch.isGreeter ? 'idle' : statusOf(ch, text);
+      if (text !== entry.labelText || status !== entry.status) {
         entry.labelText = text;
-        drawLabel(entry.label, text, ch.bubbleType === 'permission' || text === 'Needs approval');
+        entry.status = status;
+        entry.labelSize = drawLabel(entry.label, text, status);
+        const color = STATUS_COLOR[status];
+        entry.halo.visible = color !== null;
+        if (color) {
+          (entry.halo.material as MeshBasicMaterial).color
+            .set(color)
+            .multiplyScalar(VOXEL_STATUS_HALO_STRENGTH);
+        }
       }
+      // Far away, tags grow so they can still be read.
+      entry.rig.root.getWorldPosition(where.current);
+      const distance = state.camera.position.distanceTo(where.current);
+      const grow = Math.min(VOXEL_LABEL_GROW_MAX, Math.max(1, distance / VOXEL_LABEL_GROW_FROM));
+      entry.label.scale.set(entry.labelSize[0] * grow, entry.labelSize[1] * grow, 1);
     }
 
     for (const [id, entry] of tracked.current) {
       if (seen.has(id)) continue;
       parent.remove(entry.rig.root);
-      disposeLabel(entry.label);
+      disposeEntry(entry);
       tracked.current.delete(id);
     }
   });
@@ -188,24 +277,36 @@ function pose(
   entry.label.position.y = VOXEL_LABEL_HEIGHT + (seated ? VOXEL_SEAT_HEIGHT - CHIBI_HIP : 0);
 }
 
-/** A small rounded pixel-style tag with the agent's current activity. */
-function drawLabel(label: Sprite, text: string, alert: boolean): void {
+/**
+ * A small pixel-style tag with the agent's current activity, and a dot in its
+ * status colour. Returns the tag's size in world blocks.
+ */
+function drawLabel(label: Sprite, text: string, status: Status): [number, number] {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return [1, 1];
   ctx.font = VOXEL_LABEL_FONT;
   const shown = text.length > 34 ? `${text.slice(0, 33)}…` : text;
-  const width = Math.ceil(ctx.measureText(shown).width) + 24;
+  const dotColor = STATUS_COLOR[status];
+  const dot = dotColor ? 12 : 0;
+  const pad = 12;
+  const width = Math.ceil(ctx.measureText(shown).width) + pad * 2 + (dot ? dot + 8 : 0);
   const height = 44;
   canvas.width = width;
   canvas.height = height;
   ctx.font = VOXEL_LABEL_FONT;
   ctx.fillStyle = VOXEL_LABEL_BG;
   ctx.fillRect(0, 0, width, height);
+  const alert = status === 'approval';
   ctx.fillStyle = alert ? VOXEL_LABEL_ALERT : VOXEL_LABEL_TEXT;
   ctx.fillRect(0, height - 4, width, 4);
+  if (dotColor) {
+    ctx.fillStyle = dotColor;
+    ctx.fillRect(pad, (height - dot) / 2 - 2, dot, dot);
+  }
+  ctx.fillStyle = alert ? VOXEL_LABEL_ALERT : VOXEL_LABEL_TEXT;
   ctx.textBaseline = 'middle';
-  ctx.fillText(shown, 12, height / 2 - 1);
+  ctx.fillText(shown, pad + (dot ? dot + 8 : 0), height / 2 - 1);
 
   const material = label.material;
   material.map?.dispose();
@@ -213,10 +314,11 @@ function drawLabel(label: Sprite, text: string, alert: boolean): void {
   texture.minFilter = LinearFilter;
   material.map = texture;
   material.needsUpdate = true;
-  label.scale.set(width * VOXEL_LABEL_SCALE, height * VOXEL_LABEL_SCALE, 1);
+  return [width * VOXEL_LABEL_SCALE, height * VOXEL_LABEL_SCALE];
 }
 
-function disposeLabel(label: Sprite): void {
-  label.material.map?.dispose();
-  label.material.dispose();
+function disposeEntry(entry: Tracked): void {
+  entry.label.material.map?.dispose();
+  entry.label.material.dispose();
+  (entry.halo.material as MeshBasicMaterial).dispose();
 }

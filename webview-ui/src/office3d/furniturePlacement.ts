@@ -13,6 +13,7 @@ import type { OfficeLayout, PlacedFurniture, SpriteData } from '../office/types.
 import { TileType } from '../office/types.js';
 import {
   buildModel,
+  computerScreenOn,
   type FurnitureKind,
   furnitureKind,
   type ModelBox,
@@ -53,10 +54,17 @@ export interface LightPool {
   color: string;
 }
 
+/** A monitor's "in use" screen, shown while an agent works at it (by the item's uid). */
+export interface ComputerScreen {
+  uid: string;
+  boxes: ModelBox[];
+}
+
 export interface FurnitureScene {
   boxes: ModelBox[];
   pictures: FurniturePicture[];
   pools: LightPool[];
+  screens: ComputerScreen[];
 }
 
 /** Quarter turns (around the up axis) for each way an item can face. */
@@ -91,6 +99,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
   const boxes: ModelBox[] = [];
   const pictures: FurniturePicture[] = [];
   const pools: LightPool[] = [];
+  const screens: ComputerScreen[] = [];
   // Desk squares that already hold something (a monitor, a lamp, a mug).
   const taken = new Set<string>();
   for (const item of items) {
@@ -156,8 +165,15 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       if (box.pool) pools.push({ x: placed.x, y: baseY, z: placed.z, ...box.pool });
     }
     if (item.kind === 'desk') addClutter(item, layout, taken, boxes);
+    if (item.kind === 'computer' && !/_ON/.test(item.entry.type)) {
+      const place = (box: ModelBox): ModelBox => {
+        const turned = turn(box, turns);
+        return { ...turned, x: turned.x + centerX, y: turned.y + baseY, z: turned.z + centerZ };
+      };
+      screens.push({ uid: item.uid, boxes: computerScreenOn().map(place) });
+    }
   }
-  return { boxes, pictures, pools };
+  return { boxes, pictures, pools, screens };
 }
 
 /**

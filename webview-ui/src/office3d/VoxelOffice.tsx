@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postprocessing';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import {
@@ -23,6 +23,9 @@ import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
 import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
+import { RoomLabels } from './RoomLabels.js';
+import { RoomList } from './RoomList.js';
+import { officeRooms } from './rooms.js';
 import { Sky } from './Sky.js';
 import { TimePanel } from './TimePanel.js';
 import { currentHour } from './timeSetting.js';
@@ -61,6 +64,10 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
   // Where the sunbeams through the windows point; the sky moves it now and then.
   const [beamSun, setBeamSun] = useState(() => skyAt(currentHour()).lightDirection);
   const onSunMoved = useCallback((direction: Vec3) => setBeamSun(direction), []);
+  // The named rooms, and the one the camera is framing (null: the whole office).
+  const rooms = useMemo(() => officeRooms(layout), [layout]);
+  const [focusLabel, setFocusLabel] = useState<string | null>(null);
+  const focus = rooms.find((room) => room.label === focusLabel) ?? null;
 
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
@@ -72,11 +79,13 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           depth={bounds.depth}
           zoom={zoom}
           baseZoom={baseZoom}
+          focus={focus}
         />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
+        <RoomLabels rooms={rooms} onPick={(room) => setFocusLabel(room.label)} />
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
           <Roof layout={layout} />
-          <VoxelRoom layout={layout} sunDirection={beamSun} />
+          <VoxelRoom layout={layout} sunDirection={beamSun} officeState={officeState} />
           <AgentCharacters officeState={officeState} agentTools={agentTools} />
         </group>
         {/* The "shaders": soft contact shadows in every corner (ambient
@@ -102,6 +111,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
         </EffectComposer>
       </Canvas>
       <TimePanel />
+      <RoomList rooms={rooms} current={focusLabel} onPick={setFocusLabel} />
       <div className="absolute top-8 right-8 flex items-center gap-8">
         <Button
           variant="accent"

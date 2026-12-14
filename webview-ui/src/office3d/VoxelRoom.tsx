@@ -20,6 +20,7 @@ import {
   VOXEL_LAWN_VARIATION,
   VOXEL_TRIM_COLOR,
 } from '../constants.js';
+import type { OfficeState } from '../office/engine/officeState.js';
 import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import type { OfficeLayout, SpriteData } from '../office/types.js';
 import type { Vec3 } from './cameraFit.js';
@@ -52,7 +53,16 @@ import { buildWallGeometry } from './wallGeometry.js';
  * Repeated blocks are drawn as one InstancedMesh per look (one per floor
  * pattern + colour, one for all walls), so a big office stays smooth.
  */
-export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunDirection: Vec3 }) {
+export function VoxelRoom({
+  layout,
+  sunDirection,
+  officeState,
+}: {
+  layout: OfficeLayout;
+  sunDirection: Vec3;
+  /** The live office, so monitors light up while agents work at them. */
+  officeState?: OfficeState;
+}) {
   const room = useMemo(() => buildRoomBlocks(layout), [layout]);
   const { meshes, untint } = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
 
@@ -72,7 +82,7 @@ export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunD
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
       <Rugs layout={layout} />
-      <FurnitureVoxels layout={layout} />
+      <FurnitureVoxels layout={layout} officeState={officeState} />
       <Grounds layout={layout} />
       <FloorOcclusion layout={layout} room={room} />
     </>

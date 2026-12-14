@@ -1307,3 +1307,21 @@ export const VOXEL_TREE_COUNT = 70;
 export const VOXEL_TREE_SPACING = 3.6;
 /** Lawn colour variation: how much lighter and darker the patches get. */
 export const VOXEL_LAWN_VARIATION = 0.16;
+
+// ── Torovia 3D: room name labels ─────────────────────────────────
+export const VOXEL_ROOM_LABEL_BG = '#1e1830';
+export const VOXEL_ROOM_LABEL_TEXT = '#fff4dc';
+export const VOXEL_ROOM_LABEL_FONT = "30px 'FS Pixel Sans', monospace";
+/** Label height above the floor, and its size (world blocks per canvas pixel). */
+export const VOXEL_ROOM_LABEL_HEIGHT = 2.55;
+export const VOXEL_ROOM_LABEL_SCALE = 0.014;
+
+// ── Torovia 3D: agent status (glow under the feet, dot on the tag) ──
+export const VOXEL_STATUS_WORKING_COLOR = '#5fb8ff';
+export const VOXEL_STATUS_WAITING_COLOR = '#f2d45c';
+export const VOXEL_STATUS_APPROVAL_COLOR = '#ff8a3a';
+export const VOXEL_STATUS_HALO_RADIUS = 0.62;
+export const VOXEL_STATUS_HALO_STRENGTH = 0.55;
+/** Tags grow when the camera is far, so they stay readable: from this distance on, up to this much. */
+export const VOXEL_LABEL_GROW_FROM = 26;
+export const VOXEL_LABEL_GROW_MAX = 2.4;
