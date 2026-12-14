@@ -50,3 +50,14 @@ agent-orchestrator.yaml
 .ao/
 .serena/
 tasks/
+# Torovia: secrets and local data (never commit these)
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+!**/*secret*.ts
+*credentials*.json
+.npmrc
+.pixel-agents/
+standalone-token

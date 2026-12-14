@@ -22,6 +22,51 @@ I don't code. Explain every change in 1–3 plain-English sentences. No jargon w
 - You may borrow code from other MIT projects (claude-office, basriayaz/pixel-office, Claw3D) as long as you keep their notice.
 - Never copy code from GPL projects (e.g. outworked). Using their ideas is fine.
 
+## Git workflow
+
+- Remotes: `origin` = my private repo (github.com/yka7shat/torovia). `upstream` = the original project (github.com/pixel-agents-hq/pixel-agents), used only to pull their updates. Never push to upstream.
+- `main` is always working. Never commit directly to `main`.
+- Every new feature gets its own branch, named `feature/short-name` (for example `feature/agent-roles`).
+- Before starting a new feature, switch to `main` and pull the latest version, then create the branch from it.
+- Commit after each small step that works, with a plain-English message (for example "Show each agent's role above its head"). Never commit broken code.
+- When a feature works and I've tested it, open a pull request into `main`, summarize it in plain English, and merge only after I say OK.
+- Push to GitHub at the end of every session, so my work is backed up.
+- Never force-push, delete branches on GitHub, or rewrite history without asking me first. These can permanently delete work.
+- Never skip the safety checks that run on commit and push (the secret scan and the type check). If one fails, fix the cause or ask me.
+
+## How to undo
+
+I can just say these, and you do the git work:
+
+- **"Undo that"** or **"undo the last change"**: undo the most recent change. If it isn't committed yet, throw away those edits. If it's committed, add a new commit that reverses it (so the history stays safe). Tell me what was undone.
+- **"Go back to the last working version"**: show me the last few commits in plain English, ask which one worked, then restore the project to it with a new commit (never by deleting history).
+- **"Throw away this branch"** or **"this feature is broken, start over"**: confirm the branch name with me, switch back to `main`, and delete the branch on my Mac. Keep the copy on GitHub unless I say to delete it there too.
+- **"Save my work"**: commit what works and push it to GitHub.
+- **"What changed?"**: summarize, in plain English, what's different since the last commit or since `main`.
+
+## Syncing upstream
+
+When I say **"check for pixel-agents updates"**:
+
+1. Fetch `upstream` and compare `upstream/main` with our `main`.
+2. Summarize what changed in plain English: new features, fixes, and anything that might clash with Torovia's changes. Say if there's nothing new.
+3. Only if I approve: create a branch `sync/upstream-YYYY-MM-DD` from `main`, merge `upstream/main` into it, and fix conflicts (places where both of us changed the same thing). Explain each conflict and how you resolved it.
+4. Build and test, then open a pull request into `main` and wait for my OK, as with any feature.
+
+## Working with a co-founder
+
+Not set up yet. When I'm ready, I'll invite them myself:
+
+- On github.com/yka7shat/torovia, go to **Settings → Collaborators → Add people**, type their GitHub username, and choose **Add**. They get an email invite to accept.
+- Rule: each of us works only on our own branches (for example `feature/agent-roles` for me and `feature/voxel-art` for them) and merges into `main` only through a pull request that the other has looked at. This way we never overwrite each other's work.
+- Before starting work each day, pull the latest `main` so you build on the other person's merged changes.
+
+## Running Torovia on my Mac
+
+- The office starts automatically at login (macOS LaunchAgent `~/Library/LaunchAgents/com.torovia.office.plist`) on 127.0.0.1:3100, from `~/torovia/dist`. Keep it on 127.0.0.1 only.
+- After changing code: run `npm run build`, then restart it with `launchctl kickstart -k gui/$(id -u)/com.torovia.office`. Otherwise the old version keeps running.
+- The access token is a secret: never print it or commit it.
+
 ---
 
 ## Original pixel-agents notes
