@@ -877,3 +877,31 @@ export const MUSIC_VERSION_GAP_PX = 6;
 export const VERSION_LABEL_BOTTOM_PX = 10;
 /** The update notice / changelog tooltip, this far above the label's spot. */
 export const VERSION_NOTICE_ABOVE_PX = 34;
+
+// ── Torovia: 3D voxel office (beta) ──────────────────────────
+/** localStorage key: whether this browser shows the 3D voxel office instead of the 2D one. */
+export const VOXEL_VIEW_KEY = 'torovia.voxelView';
+/** Scene background: a deep plum, so the warm floor and cube glow against it. */
+export const VOXEL_BG_COLOR = '#2b2238';
+/** Honey-oak floor. */
+export const VOXEL_FLOOR_COLOR = '#c8894f';
+/** The test cube: moss green. */
+export const VOXEL_CUBE_COLOR = '#6f9a52';
+/** Warm "afternoon sun" key light. */
+export const VOXEL_SUN_COLOR = '#ffd9a0';
+export const VOXEL_SUN_INTENSITY = 2.2;
+export const VOXEL_SUN_POSITION: readonly [number, number, number] = [6, 10, 4];
+/** Soft warm fill so shadows are never pure black. */
+export const VOXEL_AMBIENT_COLOR = '#ffe8cc';
+export const VOXEL_AMBIENT_INTENSITY = 0.55;
+/** Shadow sharpness (texture size in pixels; higher = crisper, slower). */
+export const VOXEL_SHADOW_MAP_SIZE = 1024;
+/** "Dollhouse" camera: up and to the side, looking down at the room. */
+export const VOXEL_CAMERA_POSITION: readonly [number, number, number] = [8, 8, 8];
+export const VOXEL_CAMERA_FOV = 35;
+/** Floor width and depth, in blocks. */
+export const VOXEL_FLOOR_SIZE = 8;
+/** Floor thickness, in blocks. */
+export const VOXEL_FLOOR_THICKNESS = 0.25;
+/** Test cube turn speed, radians per second. */
+export const VOXEL_CUBE_SPIN_SPEED = 0.6;

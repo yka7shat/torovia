@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import { toMajorMinor } from './changelogData.js';
 import { CharactersView } from './characters/ui/CharactersView.js';
@@ -50,11 +59,18 @@ import { migrateLayoutColors } from './office/layout/layoutSerializer.js';
 import { overlayProjection } from './office/projection.js';
 import { getPetCount } from './office/sprites/petSpriteData.js';
 import { EditTool, type OfficeLayout, TILE_SIZE } from './office/types.js';
+import { useVoxelViewEnabled } from './office3d/voxelViewSetting.js';
 import { isBrowserRuntime, isE2E } from './runtime.js';
 import { installTestHooks } from './testHooks.js';
 import { transport } from './transport/index.js';
 import { UsageBars } from './usage/UsageBars.js';
 import { useUsageBridge } from './usage/useUsageBridge.js';
+
+/** Torovia's 3D voxel office (beta): loaded only when Settings → 3D View is on,
+ *  so the 2D office doesn't pay for Three.js. */
+const VoxelOffice = lazy(() =>
+  import('./office3d/VoxelOffice.js').then((m) => ({ default: m.VoxelOffice })),
+);
 
 // Game state lives outside React — updated imperatively by message handlers
 const officeStateRef = { current: null as OfficeState | null };
@@ -147,6 +163,7 @@ function App() {
   // The Layout editor's panel, kept on screen while it rolls shut.
   const editorPanel = usePresence(editor.isEditMode);
   const sidebar = useConversationSidebar(terminalAvailable, officeReadOnly);
+  const voxelView = useVoxelViewEnabled();
   const { hasSidebar } = sidebar;
   // The phone menu (recent conversations + Settings).
   const menu = useMobileMenu();
@@ -541,25 +558,31 @@ function App() {
       ref={containerRef}
       className={`relative h-full overflow-hidden ${isMobile ? 'w-full' : 'flex-1 min-w-0'}`}
     >
-      <OfficeCanvas
-        officeState={officeState}
-        onClick={handleClick}
-        isEditMode={editor.isEditMode}
-        editorState={editorState}
-        onEditorTileAction={editor.handleEditorTileAction}
-        onEditorEraseAction={editor.handleEditorEraseAction}
-        onEditorSelectionChange={editor.handleEditorSelectionChange}
-        onDeleteSelected={editor.handleDeleteSelected}
-        onRotateSelected={editor.handleRotateSelected}
-        onDrop={editor.handleDrop}
-        editorTick={editor.editorTick}
-        zoom={editor.zoom}
-        onZoomChange={editor.handleZoomChange}
-        panRef={editor.panRef}
-        showAreas={effectiveShowAreas}
-        activeAreaLabel={activeAreaLabel}
-        tapSelectsFirst={isMobile}
-      />
+      {voxelView ? (
+        <Suspense fallback={null}>
+          <VoxelOffice />
+        </Suspense>
+      ) : (
+        <OfficeCanvas
+          officeState={officeState}
+          onClick={handleClick}
+          isEditMode={editor.isEditMode}
+          editorState={editorState}
+          onEditorTileAction={editor.handleEditorTileAction}
+          onEditorEraseAction={editor.handleEditorEraseAction}
+          onEditorSelectionChange={editor.handleEditorSelectionChange}
+          onDeleteSelected={editor.handleDeleteSelected}
+          onRotateSelected={editor.handleRotateSelected}
+          onDrop={editor.handleDrop}
+          editorTick={editor.editorTick}
+          zoom={editor.zoom}
+          onZoomChange={editor.handleZoomChange}
+          panRef={editor.panRef}
+          showAreas={effectiveShowAreas}
+          activeAreaLabel={activeAreaLabel}
+          tapSelectsFirst={isMobile}
+        />
+      )}
 
       {!isDebugMode ? (
         <>
@@ -659,20 +682,24 @@ function App() {
               among themselves (OVERLAY_*_Z_INDEX) inside this box, which sits
               at z 0 — so every piece of UI over the office (zoom buttons,
               toolbar, cards, editor panels) always draws above them. */}
-          <div className="absolute inset-0 z-0 pointer-events-none">
-            <ToolOverlay
-              officeState={officeState}
-              agents={agents}
-              agentTools={agentTools}
-              subagentTools={subagentTools}
-              subagentCharacters={subagentCharacters}
-              containerRef={containerRef}
-              zoom={editor.zoom}
-              panRef={editor.panRef}
-              onCloseAgent={handleCloseAgent}
-              alwaysShowOverlay={alwaysShowOverlay}
-            />
-          </div>
+          {/* Torovia: the labels are placed for the 2D map, so the 3D view
+              (beta) hides them until it draws its own. */}
+          {!voxelView && (
+            <div className="absolute inset-0 z-0 pointer-events-none">
+              <ToolOverlay
+                officeState={officeState}
+                agents={agents}
+                agentTools={agentTools}
+                subagentTools={subagentTools}
+                subagentCharacters={subagentCharacters}
+                containerRef={containerRef}
+                zoom={editor.zoom}
+                panRef={editor.panRef}
+                onCloseAgent={handleCloseAgent}
+                alwaysShowOverlay={alwaysShowOverlay}
+              />
+            </div>
+          )}
         </>
       ) : (
         <DebugView
