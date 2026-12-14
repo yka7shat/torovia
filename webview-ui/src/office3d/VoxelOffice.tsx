@@ -7,6 +7,7 @@ import {
   VOXEL_CAMERA_FOV,
   VOXEL_FILL_INTENSITY,
   VOXEL_GROUND_COLOR,
+  VOXEL_MAX_PIXEL_RATIO,
   VOXEL_ROOF_THICKNESS,
   VOXEL_SHADOW_BIAS,
   VOXEL_SHADOW_MAP_SIZE,
@@ -18,7 +19,9 @@ import {
   VOXEL_SUN_OFFSET,
   VOXEL_WALL_HEIGHT,
 } from '../constants.js';
-import type { OfficeLayout } from '../office/types.js';
+import type { OfficeState } from '../office/engine/officeState.js';
+import type { OfficeLayout, ToolActivity } from '../office/types.js';
+import { AgentCharacters } from './AgentCharacters.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { roomBounds } from './roomBlocks.js';
@@ -37,6 +40,10 @@ interface VoxelOfficeProps {
   layout: OfficeLayout;
   /** The office's zoom level (the + / − buttons), 1-10. */
   zoom: number;
+  /** The live office (agents, seats), shared with the 2D view. */
+  officeState: OfficeState;
+  /** Each agent's tool calls, for the labels above their heads. */
+  agentTools: Record<number, ToolActivity[]>;
 }
 
 /**
@@ -46,7 +53,7 @@ interface VoxelOfficeProps {
  * behind the room shining in through the back windows, warm sky fill, and
  * lanterns. Furniture and characters come in later steps.
  */
-export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
+export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOfficeProps) {
   const mode = useVoxelCameraMode();
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
@@ -64,7 +71,7 @@ export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
 
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
-      <Canvas shadows="soft" camera={{ fov: VOXEL_CAMERA_FOV }}>
+      <Canvas shadows="soft" dpr={[1, VOXEL_MAX_PIXEL_RATIO]} camera={{ fov: VOXEL_CAMERA_FOV }}>
         <color attach="background" args={[VOXEL_BG_COLOR]} />
         <CameraRig
           mode={mode}
@@ -97,6 +104,7 @@ export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
         </mesh>
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
           <VoxelRoom layout={layout} sunDirection={SUN_DIRECTION} />
+          <AgentCharacters officeState={officeState} agentTools={agentTools} />
         </group>
       </Canvas>
       <div className="absolute top-8 right-8 flex items-center gap-8">

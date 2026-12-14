@@ -180,7 +180,12 @@ function describe(
   }
 
   const orientation = entry.orientation ?? 'front';
-  const facing = orientation === 'side' ? 'right' : orientation;
+  let facing = orientation === 'side' ? 'right' : orientation;
+  // A side-on computer's screen faces the other way from a side-on chair: in the
+  // 2D layouts a "side" PC sits right of the chair that faces it.
+  if (kind === 'computer' && (facing === 'right' || facing === 'left')) {
+    facing = facing === 'right' ? 'left' : 'right';
+  }
   return {
     uid: item.uid,
     kind,

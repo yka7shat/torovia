@@ -1,4 +1,4 @@
-import { VOXEL_WINDOW_SPACING } from '../constants.js';
+import { VOXEL_CEILING_LIGHT_SPACING, VOXEL_WINDOW_SPACING } from '../constants.js';
 import { getCatalogEntry } from '../office/layout/furnitureCatalog.js';
 import type { ColorValue, OfficeLayout } from '../office/types.js';
 import { TileType } from '../office/types.js';
@@ -23,6 +23,8 @@ export interface WallBlock {
   row: number;
   /** True for walls on the camera side, which are cut low to see inside. */
   front: boolean;
+  /** True for a wall between rooms (floor right above and below it): cut low like a dollhouse. */
+  interior: boolean;
   /** True where a window is cut through this (back) wall block. */
   window: boolean;
   color: ColorValue | null;
@@ -42,6 +44,8 @@ export interface RoomBlocks {
   walls: WallBlock[];
   windows: WallFixture[];
   lanterns: WallFixture[];
+  /** Floor squares that get a ceiling light above them. */
+  ceilingLights: Array<{ col: number; row: number }>;
 }
 
 /** The part of the grid the office actually uses (empty squares around it ignored). */
@@ -91,13 +95,37 @@ export function buildRoomBlocks(layout: OfficeLayout): RoomBlocks {
       if (tile === TileType.WALL) {
         const front = lastFloorRow[col] >= 0 && row > lastFloorRow[col];
         const window = windowCells.has(row * cols + col);
-        walls.push({ col, row, front, window, color });
+        const interior = isFloor(at(col, row - 1)) && isFloor(at(col, row + 1));
+        walls.push({ col, row, front, interior, window, color });
       } else if (isFloor(tile)) {
         floors.push({ col, row, pattern: tile as number, color: color ?? NO_COLOR });
       }
     }
   }
-  return { cols, rows, floors, walls, windows, lanterns };
+  // Ceiling lights on an even grid over the floor, nudged to the nearest floor square.
+  const ceilingLights: Array<{ col: number; row: number }> = [];
+  const step = VOXEL_CEILING_LIGHT_SPACING;
+  for (let row = Math.floor(step / 2); row < rows; row += step) {
+    for (let col = Math.floor(step / 2); col < cols; col += step) {
+      let found: { col: number; row: number } | null = null;
+      for (let d = 0; d <= 2 && !found; d++) {
+        for (const [dc, dr] of [
+          [0, 0],
+          [d, 0],
+          [-d, 0],
+          [0, d],
+          [0, -d],
+        ]) {
+          if (isFloor(at(col + dc, row + dr))) {
+            found = { col: col + dc, row: row + dr };
+            break;
+          }
+        }
+      }
+      if (found) ceilingLights.push(found);
+    }
+  }
+  return { cols, rows, floors, walls, windows, lanterns, ceilingLights };
 }
 
 /**

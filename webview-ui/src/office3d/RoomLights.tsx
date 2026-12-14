@@ -20,10 +20,10 @@ import {
   VOXEL_HALO_SIZE,
   VOXEL_LANTERN_COLOR,
   VOXEL_LANTERN_HEIGHT,
-  VOXEL_LANTERN_INTENSITY,
   VOXEL_LANTERN_OFFSET,
-  VOXEL_LANTERN_RANGE,
   VOXEL_LANTERN_SIZE,
+  VOXEL_WALL_GLOW_OPACITY,
+  VOXEL_WALL_GLOW_SIZE,
   VOXEL_WINDOW_SILL,
   VOXEL_WINDOW_TOP,
 } from '../constants.js';
@@ -32,7 +32,9 @@ import { blockPosition, type RoomBlocks } from './roomBlocks.js';
 
 /**
  * Torovia: the room's light fixtures. Sunbeams slant in through each back-wall
- * window down to the floor, and lanterns between the windows glow warm.
+ * window down to the floor, and lanterns between the windows glow warm. All of
+ * it is faked with glowing see-through shapes; their light on the floor is baked
+ * (FloorOcclusion), because real-time lights cost every pixel every frame.
  *
  * The beams are a cheap fake of light in dusty air: two crossed, see-through
  * planes per window that brighten whatever is behind them (additive blending)
@@ -75,12 +77,18 @@ export function RoomLights({ room, sunDirection }: { room: RoomBlocks; sunDirect
               emissiveIntensity={2}
             />
           </mesh>
-          <pointLight
-            color={VOXEL_LANTERN_COLOR}
-            intensity={VOXEL_LANTERN_INTENSITY}
-            distance={VOXEL_LANTERN_RANGE}
-            decay={2}
-          />
+          {/* Warm glow on the wall behind the lantern (baked, not a real light). */}
+          <mesh position={[0, 0, -VOXEL_LANTERN_OFFSET + 0.01]}>
+            <planeGeometry args={[VOXEL_WALL_GLOW_SIZE, VOXEL_WALL_GLOW_SIZE]} />
+            <meshBasicMaterial
+              map={textures.halo}
+              color={VOXEL_LANTERN_COLOR}
+              transparent
+              opacity={VOXEL_WALL_GLOW_OPACITY}
+              blending={AdditiveBlending}
+              depthWrite={false}
+            />
+          </mesh>
           <sprite scale={[VOXEL_HALO_SIZE, VOXEL_HALO_SIZE, 1]}>
             <spriteMaterial
               map={textures.halo}

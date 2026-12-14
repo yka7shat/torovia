@@ -943,9 +943,12 @@ export const VOXEL_LANTERN_HEIGHT = 1.55;
 export const VOXEL_LANTERN_SIZE = 0.22;
 export const VOXEL_LANTERN_OFFSET = 0.18;
 export const VOXEL_LANTERN_COLOR = '#ffb347';
-/** Lantern light: brightness, and how far its warm pool reaches (blocks). */
-export const VOXEL_LANTERN_INTENSITY = 6;
-export const VOXEL_LANTERN_RANGE = 6;
+/** Lantern light, baked (not real-time): strength (0-1) and radius (blocks) of its warm pool on the floor. */
+export const VOXEL_LANTERN_INTENSITY = 0.3;
+export const VOXEL_LANTERN_RANGE = 2.6;
+/** Warm glow painted on the wall around each lantern (blocks wide) and its strength. */
+export const VOXEL_WALL_GLOW_SIZE = 2.8;
+export const VOXEL_WALL_GLOW_OPACITY = 0.35;
 /** Soft halo drawn around each lantern (blocks wide). */
 export const VOXEL_HALO_SIZE = 1.4;
 export const VOXEL_HALO_OPACITY = 0.55;
@@ -972,3 +975,58 @@ export const VOXEL_FURNITURE_FALLBACK_COLOR = '#9a7a5a';
 export const VOXEL_WALL_ART_TOP_GAP = 0.3;
 /** How far wall pictures stand off the wall, so they don't flicker into it. */
 export const VOXEL_WALL_ART_OFFSET = 0.03;
+
+// ── Torovia 3D: bigger offices ───────────────────────────────
+/** Walls inside the office (floor on both sides) are cut down to this height, like a dollhouse, so back rooms stay visible. */
+export const VOXEL_INTERIOR_WALL_HEIGHT = 0.9;
+/** Ceiling lights, baked into the floor as warm pools (no real-time lights: those cost
+ *  every pixel every frame). One roughly every this many squares; strength 0-1; radius in blocks. */
+export const VOXEL_CEILING_LIGHT_SPACING = 6;
+export const VOXEL_CEILING_LIGHT_COLOR = '#ffcf94';
+export const VOXEL_CEILING_LIGHT_INTENSITY = 0.22;
+export const VOXEL_CEILING_LIGHT_RANGE = 3.5;
+/** Caps the 3D view's sharpness on high-density screens, to keep it smooth. */
+export const VOXEL_MAX_PIXEL_RATIO = 1.5;
+/** Baked soft shadow where the floor meets walls and furniture (ambient occlusion). */
+export const VOXEL_AO_PIXELS_PER_BLOCK = 8;
+export const VOXEL_AO_BLUR_PIXELS = 5;
+/** How dark the occlusion gets at its darkest (0 = none, 1 = black). */
+export const VOXEL_AO_STRENGTH = 0.55;
+export const VOXEL_AO_COLOR = '#000000';
+
+// ── Torovia 3D: agent characters ─────────────────────────────
+/** Six fantasy looks, one per character palette (0-5). `hat` picks the headgear. */
+export const VOXEL_OUTFITS: ReadonlyArray<{
+  robe: string;
+  accent: string;
+  hair: string;
+  skin: string;
+  hat: 'wizard' | 'hood' | 'elf' | 'crown' | 'cat' | 'horns';
+}> = [
+  { robe: '#5b3f8c', accent: '#e8c35a', hair: '#3a2a1e', skin: '#f2c9a0', hat: 'wizard' },
+  { robe: '#3f6b3a', accent: '#a8743a', hair: '#7a4a24', skin: '#e0ac7e', hat: 'hood' },
+  { robe: '#2f6f8f', accent: '#d9e6ef', hair: '#efe2b0', skin: '#f6d8bc', hat: 'elf' },
+  { robe: '#a8323a', accent: '#f0c040', hair: '#2a1a14', skin: '#c98b5f', hat: 'crown' },
+  { robe: '#e0e0ea', accent: '#7aa0d8', hair: '#e88a4a', skin: '#f5d0b0', hat: 'cat' },
+  { robe: '#3a3550', accent: '#c05a8a', hair: '#141018', skin: '#9c6a4a', hat: 'horns' },
+];
+export const VOXEL_EYE_COLOR = '#1a1420';
+export const VOXEL_BLUSH_COLOR = '#f08a8a';
+export const VOXEL_SHOE_COLOR = '#3a2a22';
+/** Floating status label above each agent. */
+export const VOXEL_LABEL_BG = '#1e1830';
+export const VOXEL_LABEL_TEXT = '#fff4dc';
+export const VOXEL_LABEL_ALERT = '#ffb347';
+export const VOXEL_LABEL_FONT = "28px 'FS Pixel Sans', monospace";
+/** Label height above the floor (blocks) and its size. */
+export const VOXEL_LABEL_HEIGHT = 1.45;
+export const VOXEL_LABEL_SCALE = 0.009;
+/** Walk animation: leg swing speed and size. */
+export const VOXEL_WALK_SWING_SPEED = 12;
+export const VOXEL_WALK_SWING = 0.7;
+/** Typing: how fast the arms tap. */
+export const VOXEL_TYPE_SPEED = 18;
+/** How fast characters turn to face a new way. */
+export const VOXEL_TURN_SPEED = 12;
+/** Sub-agents are drawn a little smaller than their lead. */
+export const VOXEL_SUBAGENT_SCALE = 0.8;

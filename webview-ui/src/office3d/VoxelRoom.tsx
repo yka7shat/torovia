@@ -13,6 +13,7 @@ import {
   VOXEL_FLOOR_SIDE_SHADE,
   VOXEL_FLOOR_THICKNESS,
   VOXEL_FRONT_WALL_HEIGHT,
+  VOXEL_INTERIOR_WALL_HEIGHT,
   VOXEL_WALL_HEIGHT,
   VOXEL_WALL_LIGHTEN,
   VOXEL_WALL_PLASTER_COLOR,
@@ -24,6 +25,7 @@ import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import type { OfficeLayout, SpriteData } from '../office/types.js';
 import { wallColorToHex } from '../office/wallTiles.js';
 import type { Vec3 } from './cameraFit.js';
+import { FloorOcclusion } from './FloorOcclusion.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
 import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
 import { RoomLights } from './RoomLights.js';
@@ -53,6 +55,7 @@ export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunD
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
       <FurnitureVoxels layout={layout} />
+      <FloorOcclusion layout={layout} room={room} />
     </>
   );
 }
@@ -111,7 +114,11 @@ function buildMeshes(room: RoomBlocks): InstancedMesh[] {
       pieces.push({ x, z, bottom, top: VOXEL_WINDOW_SILL, color });
       pieces.push({ x, z, bottom: VOXEL_WINDOW_TOP, top: VOXEL_WALL_HEIGHT, color });
     } else {
-      const top = wall.front ? VOXEL_FRONT_WALL_HEIGHT : VOXEL_WALL_HEIGHT;
+      const top = wall.front
+        ? VOXEL_FRONT_WALL_HEIGHT
+        : wall.interior
+          ? VOXEL_INTERIOR_WALL_HEIGHT
+          : VOXEL_WALL_HEIGHT;
       pieces.push({ x, z, bottom, top, color });
     }
   }
