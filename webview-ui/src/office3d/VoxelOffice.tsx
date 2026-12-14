@@ -1,35 +1,60 @@
-import { Canvas, useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
-import type { Mesh } from 'three';
+import { Canvas } from '@react-three/fiber';
 
 import {
   VOXEL_AMBIENT_COLOR,
   VOXEL_AMBIENT_INTENSITY,
   VOXEL_BG_COLOR,
+  VOXEL_CAMERA_AZIMUTH_DEG,
+  VOXEL_CAMERA_ELEVATION_DEG,
   VOXEL_CAMERA_FOV,
-  VOXEL_CAMERA_POSITION,
-  VOXEL_CUBE_COLOR,
-  VOXEL_CUBE_SPIN_SPEED,
-  VOXEL_FLOOR_COLOR,
-  VOXEL_FLOOR_SIZE,
-  VOXEL_FLOOR_THICKNESS,
+  VOXEL_CAMERA_FRAME_MARGIN,
   VOXEL_SHADOW_MAP_SIZE,
+  VOXEL_SHADOW_MARGIN,
   VOXEL_SUN_COLOR,
   VOXEL_SUN_INTENSITY,
-  VOXEL_SUN_POSITION,
+  VOXEL_SUN_OFFSET,
 } from '../constants.js';
+import type { OfficeLayout } from '../office/types.js';
+import { roomBounds } from './roomBlocks.js';
+import { VoxelRoom } from './VoxelRoom.js';
 
 /**
- * Torovia: the 3D voxel office (beta). Step 1 is just a stage: an oak floor
- * and one spinning test cube in warm light, to prove 3D runs in the office.
- * Later steps build the room, furniture and characters from OfficeState.
+ * Torovia: the 3D voxel office (beta). Step 2 builds the room's floors and
+ * walls from the same layout as the 2D office, seen from a "dollhouse" camera.
+ * Furniture and characters come in later steps.
  */
-export function VoxelOffice() {
+export function VoxelOffice({ layout }: { layout: OfficeLayout }) {
+  // The room is moved so its middle sits at the centre of the 3D world;
+  // the camera and sun are placed around that centre.
+  const bounds = roomBounds(layout);
+  const size = Math.max(bounds.width, bounds.depth, 1);
+
+  // Dollhouse camera: up at an angle, a little to the right, far enough back
+  // that a circle around the whole room fits in view.
+  const radius = Math.hypot(bounds.width, bounds.depth) / 2;
+  const halfFov = (VOXEL_CAMERA_FOV * Math.PI) / 360;
+  const distance = (radius * VOXEL_CAMERA_FRAME_MARGIN) / Math.tan(halfFov);
+  const elevation = (VOXEL_CAMERA_ELEVATION_DEG * Math.PI) / 180;
+  const azimuth = (VOXEL_CAMERA_AZIMUTH_DEG * Math.PI) / 180;
+  const cameraPosition: [number, number, number] = [
+    distance * Math.cos(elevation) * Math.sin(azimuth),
+    distance * Math.sin(elevation),
+    distance * Math.cos(elevation) * Math.cos(azimuth),
+  ];
+
+  // The sun scales with the room, and its shadows cover the whole office.
+  const sunPosition: [number, number, number] = [
+    VOXEL_SUN_OFFSET[0] * size,
+    VOXEL_SUN_OFFSET[1] * size,
+    VOXEL_SUN_OFFSET[2] * size,
+  ];
+  const shadowReach = size / 2 + VOXEL_SHADOW_MARGIN;
+
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
       <Canvas
         shadows
-        camera={{ position: [...VOXEL_CAMERA_POSITION], fov: VOXEL_CAMERA_FOV }}
+        camera={{ position: cameraPosition, fov: VOXEL_CAMERA_FOV, far: distance * 4 }}
         onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
       >
         <color attach="background" args={[VOXEL_BG_COLOR]} />
@@ -38,37 +63,21 @@ export function VoxelOffice() {
           castShadow
           color={VOXEL_SUN_COLOR}
           intensity={VOXEL_SUN_INTENSITY}
-          position={[...VOXEL_SUN_POSITION]}
+          position={sunPosition}
           shadow-mapSize={[VOXEL_SHADOW_MAP_SIZE, VOXEL_SHADOW_MAP_SIZE]}
+          shadow-camera-left={-shadowReach}
+          shadow-camera-right={shadowReach}
+          shadow-camera-top={shadowReach}
+          shadow-camera-bottom={-shadowReach}
+          shadow-camera-far={size * 4}
         />
-        <Floor />
-        <TestCube />
+        <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
+          <VoxelRoom layout={layout} />
+        </group>
       </Canvas>
       <div className="absolute top-8 right-8 bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
-        3D view (beta): test stage
+        3D view (beta)
       </div>
     </div>
-  );
-}
-
-function Floor() {
-  return (
-    <mesh receiveShadow position={[0, -VOXEL_FLOOR_THICKNESS / 2, 0]}>
-      <boxGeometry args={[VOXEL_FLOOR_SIZE, VOXEL_FLOOR_THICKNESS, VOXEL_FLOOR_SIZE]} />
-      <meshStandardMaterial color={VOXEL_FLOOR_COLOR} />
-    </mesh>
-  );
-}
-
-function TestCube() {
-  const ref = useRef<Mesh>(null);
-  useFrame((_, dt) => {
-    if (ref.current) ref.current.rotation.y += dt * VOXEL_CUBE_SPIN_SPEED;
-  });
-  return (
-    <mesh ref={ref} castShadow position={[0, 0.5, 0]}>
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color={VOXEL_CUBE_COLOR} />
-    </mesh>
   );
 }

@@ -881,27 +881,38 @@ export const VERSION_NOTICE_ABOVE_PX = 34;
 // ── Torovia: 3D voxel office (beta) ──────────────────────────
 /** localStorage key: whether this browser shows the 3D voxel office instead of the 2D one. */
 export const VOXEL_VIEW_KEY = 'torovia.voxelView';
-/** Scene background: a deep plum, so the warm floor and cube glow against it. */
+/** Scene background: a deep plum, so the warm room glows against it. */
 export const VOXEL_BG_COLOR = '#2b2238';
-/** Honey-oak floor. */
-export const VOXEL_FLOOR_COLOR = '#c8894f';
-/** The test cube: moss green. */
-export const VOXEL_CUBE_COLOR = '#6f9a52';
 /** Warm "afternoon sun" key light. */
 export const VOXEL_SUN_COLOR = '#ffd9a0';
 export const VOXEL_SUN_INTENSITY = 2.2;
-export const VOXEL_SUN_POSITION: readonly [number, number, number] = [6, 10, 4];
+/** Sun position as fractions of the room's size: right of centre, high, toward the front. */
+export const VOXEL_SUN_OFFSET: readonly [number, number, number] = [0.45, 1.3, 0.35];
 /** Soft warm fill so shadows are never pure black. */
 export const VOXEL_AMBIENT_COLOR = '#ffe8cc';
 export const VOXEL_AMBIENT_INTENSITY = 0.55;
 /** Shadow sharpness (texture size in pixels; higher = crisper, slower). */
-export const VOXEL_SHADOW_MAP_SIZE = 1024;
-/** "Dollhouse" camera: up and to the side, looking down at the room. */
-export const VOXEL_CAMERA_POSITION: readonly [number, number, number] = [8, 8, 8];
+export const VOXEL_SHADOW_MAP_SIZE = 2048;
+/** Extra room (in blocks) around the office that the sun's shadows still cover. */
+export const VOXEL_SHADOW_MARGIN = 2;
+/** "Dollhouse" camera: looking down at this angle (degrees above the floor)... */
+export const VOXEL_CAMERA_ELEVATION_DEG = 52;
+/** ...from slightly to the right of straight-on (degrees). */
+export const VOXEL_CAMERA_AZIMUTH_DEG = 20;
+/** Extra space around the room in the camera's view (1 = edge to edge). */
+export const VOXEL_CAMERA_FRAME_MARGIN = 1.15;
 export const VOXEL_CAMERA_FOV = 35;
-/** Floor width and depth, in blocks. */
-export const VOXEL_FLOOR_SIZE = 8;
-/** Floor thickness, in blocks. */
+/** Floor block thickness, in blocks. */
 export const VOXEL_FLOOR_THICKNESS = 0.25;
-/** Test cube turn speed, radians per second. */
-export const VOXEL_CUBE_SPIN_SPEED = 0.6;
+/** Height of back and side walls, in blocks. */
+export const VOXEL_WALL_HEIGHT = 2.5;
+/** Height of front walls (the side facing the camera), cut low so you can see in. */
+export const VOXEL_FRONT_WALL_HEIGHT = 0.35;
+/** Floor block sides are the tile's average colour, darkened by this factor. */
+export const VOXEL_FLOOR_SIDE_SHADE = 0.65;
+/** Walls are the layout's wall colour, blended this far toward warm plaster
+ *  (0 = layout colour, 1 = plaster) so dark 2D wall colours don't read as black. */
+export const VOXEL_WALL_LIGHTEN = 0.5;
+export const VOXEL_WALL_PLASTER_COLOR = '#e6d3b3';
+/** A floor tile pixel with no colour (transparent) is drawn as this. */
+export const VOXEL_FLOOR_FALLBACK_COLOR = '#8a6a4a';
