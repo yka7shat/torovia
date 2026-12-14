@@ -895,10 +895,22 @@ export const VOXEL_AMBIENT_INTENSITY = 0.55;
 export const VOXEL_SHADOW_MAP_SIZE = 2048;
 /** Extra room (in blocks) around the office that the sun's shadows still cover. */
 export const VOXEL_SHADOW_MARGIN = 2;
+/** localStorage key: which 3D camera this browser last used ('dollhouse' | 'side'). */
+export const VOXEL_CAMERA_MODE_KEY = 'torovia.voxelCamera';
 /** "Dollhouse" camera: looking down at this angle (degrees above the floor)... */
-export const VOXEL_CAMERA_ELEVATION_DEG = 52;
+export const VOXEL_DOLLHOUSE_ELEVATION_DEG = 52;
 /** ...from slightly to the right of straight-on (degrees). */
-export const VOXEL_CAMERA_AZIMUTH_DEG = 20;
+export const VOXEL_DOLLHOUSE_AZIMUTH_DEG = 20;
+/** "Side view" camera (Terraria-style): low and straight at the cut-away front. */
+export const VOXEL_SIDE_ELEVATION_DEG = 12;
+export const VOXEL_SIDE_AZIMUTH_DEG = 0;
+/** Side view aims this high (blocks) so the back wall sits in the middle of the view. */
+export const VOXEL_SIDE_TARGET_HEIGHT = 1;
+/** How fast the camera glides to a new view or zoom (higher = snappier). */
+export const VOXEL_CAMERA_GLIDE_SPEED = 4;
+/** Zoom limits, as multiples of the "whole room fits" distance. */
+export const VOXEL_ZOOM_MIN_FACTOR = 0.5;
+export const VOXEL_ZOOM_MAX_FACTOR = 4;
 /** Extra space around the room in the camera's view (1 = edge to edge). */
 export const VOXEL_CAMERA_FRAME_MARGIN = 1.15;
 export const VOXEL_CAMERA_FOV = 35;

@@ -1,13 +1,12 @@
 import { Canvas } from '@react-three/fiber';
+import { useRef } from 'react';
 
+import { Button } from '../components/ui/Button.js';
 import {
   VOXEL_AMBIENT_COLOR,
   VOXEL_AMBIENT_INTENSITY,
   VOXEL_BG_COLOR,
-  VOXEL_CAMERA_AZIMUTH_DEG,
-  VOXEL_CAMERA_ELEVATION_DEG,
   VOXEL_CAMERA_FOV,
-  VOXEL_CAMERA_FRAME_MARGIN,
   VOXEL_SHADOW_MAP_SIZE,
   VOXEL_SHADOW_MARGIN,
   VOXEL_SUN_COLOR,
@@ -15,34 +14,32 @@ import {
   VOXEL_SUN_OFFSET,
 } from '../constants.js';
 import type { OfficeLayout } from '../office/types.js';
+import { CameraRig } from './CameraRig.js';
 import { roomBounds } from './roomBlocks.js';
 import { VoxelRoom } from './VoxelRoom.js';
+import { setVoxelCameraMode, useVoxelCameraMode } from './voxelViewSetting.js';
+
+interface VoxelOfficeProps {
+  layout: OfficeLayout;
+  /** The office's zoom level (the + / − buttons), 1-10. */
+  zoom: number;
+}
 
 /**
- * Torovia: the 3D voxel office (beta). Step 2 builds the room's floors and
- * walls from the same layout as the 2D office, seen from a "dollhouse" camera.
- * Furniture and characters come in later steps.
+ * Torovia: the 3D voxel office (beta). Builds the room's floors and walls from
+ * the same layout as the 2D office. Two cameras: the overhead "dollhouse" and a
+ * Terraria-style side view, switched with the button top-right. Furniture and
+ * characters come in later steps.
  */
-export function VoxelOffice({ layout }: { layout: OfficeLayout }) {
+export function VoxelOffice({ layout, zoom }: VoxelOfficeProps) {
+  const mode = useVoxelCameraMode();
+  // Zoom is relative to the level the office had when 3D opened.
+  const baseZoom = useRef(zoom).current;
+
   // The room is moved so its middle sits at the centre of the 3D world;
   // the camera and sun are placed around that centre.
   const bounds = roomBounds(layout);
   const size = Math.max(bounds.width, bounds.depth, 1);
-
-  // Dollhouse camera: up at an angle, a little to the right, far enough back
-  // that a circle around the whole room fits in view.
-  const radius = Math.hypot(bounds.width, bounds.depth) / 2;
-  const halfFov = (VOXEL_CAMERA_FOV * Math.PI) / 360;
-  const distance = (radius * VOXEL_CAMERA_FRAME_MARGIN) / Math.tan(halfFov);
-  const elevation = (VOXEL_CAMERA_ELEVATION_DEG * Math.PI) / 180;
-  const azimuth = (VOXEL_CAMERA_AZIMUTH_DEG * Math.PI) / 180;
-  const cameraPosition: [number, number, number] = [
-    distance * Math.cos(elevation) * Math.sin(azimuth),
-    distance * Math.sin(elevation),
-    distance * Math.cos(elevation) * Math.cos(azimuth),
-  ];
-
-  // The sun scales with the room, and its shadows cover the whole office.
   const sunPosition: [number, number, number] = [
     VOXEL_SUN_OFFSET[0] * size,
     VOXEL_SUN_OFFSET[1] * size,
@@ -52,12 +49,15 @@ export function VoxelOffice({ layout }: { layout: OfficeLayout }) {
 
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
-      <Canvas
-        shadows
-        camera={{ position: cameraPosition, fov: VOXEL_CAMERA_FOV, far: distance * 4 }}
-        onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
-      >
+      <Canvas shadows camera={{ fov: VOXEL_CAMERA_FOV }}>
         <color attach="background" args={[VOXEL_BG_COLOR]} />
+        <CameraRig
+          mode={mode}
+          width={bounds.width}
+          depth={bounds.depth}
+          zoom={zoom}
+          baseZoom={baseZoom}
+        />
         <ambientLight color={VOXEL_AMBIENT_COLOR} intensity={VOXEL_AMBIENT_INTENSITY} />
         <directionalLight
           castShadow
@@ -75,8 +75,19 @@ export function VoxelOffice({ layout }: { layout: OfficeLayout }) {
           <VoxelRoom layout={layout} />
         </group>
       </Canvas>
-      <div className="absolute top-8 right-8 bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
-        3D view (beta)
+      <div className="absolute top-8 right-8 flex items-center gap-8">
+        <Button
+          variant="accent"
+          size="sm"
+          data-testid="voxel-camera-toggle"
+          title="Switch between the overhead dollhouse view and the side view"
+          onClick={() => setVoxelCameraMode(mode === 'side' ? 'dollhouse' : 'side')}
+        >
+          {mode === 'side' ? 'Dollhouse view' : 'Side view'}
+        </Button>
+        <div className="bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
+          3D view (beta)
+        </div>
       </div>
     </div>
   );

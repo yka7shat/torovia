@@ -560,7 +560,7 @@ function App() {
     >
       {voxelView ? (
         <Suspense fallback={null}>
-          <VoxelOffice layout={officeState.layout} />
+          <VoxelOffice layout={officeState.layout} zoom={editor.zoom} />
         </Suspense>
       ) : (
         <OfficeCanvas
