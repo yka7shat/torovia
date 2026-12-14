@@ -1,13 +1,16 @@
 import { useEffect, useMemo } from 'react';
 import {
   AdditiveBlending,
+  BoxGeometry,
   CanvasTexture,
   Color,
   DoubleSide,
   Group,
+  type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   SRGBColorSpace,
   Vector3,
@@ -16,107 +19,105 @@ import {
 import {
   VOXEL_BEAM_COLOR,
   VOXEL_BEAM_OPACITY,
-  VOXEL_HALO_OPACITY,
-  VOXEL_HALO_SIZE,
-  VOXEL_LANTERN_COLOR,
-  VOXEL_LANTERN_HEIGHT,
-  VOXEL_LANTERN_OFFSET,
-  VOXEL_LANTERN_SIZE,
-  VOXEL_WALL_GLOW_OPACITY,
-  VOXEL_WALL_GLOW_SIZE,
+  VOXEL_GLASS_COLOR,
+  VOXEL_GLASS_OPACITY,
+  VOXEL_TRIM_COLOR,
+  VOXEL_WINDOW_BAR,
   VOXEL_WINDOW_SILL,
   VOXEL_WINDOW_TOP,
 } from '../constants.js';
 import type { Vec3 } from './cameraFit.js';
-import { blockPosition, type RoomBlocks } from './roomBlocks.js';
+import { blockPosition, type RoomBlocks, type WallFixture } from './roomBlocks.js';
 
 /**
- * Torovia: the room's light fixtures. Sunbeams slant in through each back-wall
- * window down to the floor, and lanterns between the windows glow warm. All of
- * it is faked with glowing see-through shapes; their light on the floor is baked
- * (FloorOcclusion), because real-time lights cost every pixel every frame.
+ * Torovia: the windows in the side walls. Each has a glass pane (the sun passes
+ * straight through it) and a wooden cross frame that does cast a shadow, so the
+ * sun patches on the floor carry the window's cross like real ones. A soft shaft
+ * of light in dusty air slants in from each window the sun shines into.
  *
- * The beams are a cheap fake of light in dusty air: two crossed, see-through
- * planes per window that brighten whatever is behind them (additive blending)
- * and fade out toward the floor. No real volumetric lighting, so it stays fast.
+ * The shafts are a cheap fake: two crossed, see-through planes per window that
+ * brighten what's behind them (additive blending), fading toward the floor.
  */
 export function RoomLights({ room, sunDirection }: { room: RoomBlocks; sunDirection: Vec3 }) {
-  const textures = useMemo(() => ({ beam: beamTexture(), halo: haloTexture() }), []);
-  useEffect(
-    () => () => {
-      textures.beam.dispose();
-      textures.halo.dispose();
-    },
-    [textures],
-  );
+  const beamTexture = useMemo(() => makeBeamTexture(), []);
+  useEffect(() => () => beamTexture.dispose(), [beamTexture]);
 
   const beams = useMemo(
-    () => buildBeams(room, sunDirection, textures.beam),
-    [room, sunDirection, textures.beam],
+    () => buildBeams(room, sunDirection, beamTexture),
+    [room, sunDirection, beamTexture],
   );
   useEffect(() => () => disposeGroup(beams), [beams]);
 
-  const lanterns = room.lanterns.map((lantern) => {
-    const { x, z } = blockPosition(lantern.col, lantern.row, room.cols, room.rows);
-    // z + 0.5 is the wall's room-side face; the lantern hangs just in front of it.
-    return { key: `${lantern.col}-${lantern.row}`, x, z: z + 0.5 + VOXEL_LANTERN_OFFSET };
-  });
+  const frames = useMemo(() => buildFrames(room), [room]);
+  useEffect(() => () => disposeGroup(frames), [frames]);
 
   return (
     <>
+      <primitive object={frames} />
       <primitive object={beams} />
-      {lanterns.map(({ key, x, z }) => (
-        <group key={key} position={[x, VOXEL_LANTERN_HEIGHT, z]}>
-          <mesh castShadow={false}>
-            <boxGeometry
-              args={[VOXEL_LANTERN_SIZE, VOXEL_LANTERN_SIZE * 1.3, VOXEL_LANTERN_SIZE]}
-            />
-            <meshStandardMaterial
-              color={VOXEL_LANTERN_COLOR}
-              emissive={VOXEL_LANTERN_COLOR}
-              emissiveIntensity={2}
-            />
-          </mesh>
-          {/* Warm glow on the wall behind the lantern (baked, not a real light). */}
-          <mesh position={[0, 0, -VOXEL_LANTERN_OFFSET + 0.01]}>
-            <planeGeometry args={[VOXEL_WALL_GLOW_SIZE, VOXEL_WALL_GLOW_SIZE]} />
-            <meshBasicMaterial
-              map={textures.halo}
-              color={VOXEL_LANTERN_COLOR}
-              transparent
-              opacity={VOXEL_WALL_GLOW_OPACITY}
-              blending={AdditiveBlending}
-              depthWrite={false}
-            />
-          </mesh>
-          <sprite scale={[VOXEL_HALO_SIZE, VOXEL_HALO_SIZE, 1]}>
-            <spriteMaterial
-              map={textures.halo}
-              color={VOXEL_LANTERN_COLOR}
-              transparent
-              opacity={VOXEL_HALO_OPACITY}
-              blending={AdditiveBlending}
-              depthWrite={false}
-            />
-          </sprite>
-        </group>
-      ))}
     </>
   );
 }
 
+/** Where a window's opening is: its centre, and which way is into the room (+1 = +x). */
+function windowSpot(
+  room: RoomBlocks,
+  window: WallFixture,
+): { x: number; z: number; inward: number } {
+  const { x, z } = blockPosition(window.col, window.row, room.cols, room.rows);
+  return { x, z, inward: window.side === 'left' ? 1 : -1 };
+}
+
+function buildFrames(room: RoomBlocks): Group {
+  const group = new Group();
+  const glass = new MeshStandardMaterial({
+    color: VOXEL_GLASS_COLOR,
+    transparent: true,
+    opacity: VOXEL_GLASS_OPACITY,
+    roughness: 0.05,
+    metalness: 0.1,
+    depthWrite: false,
+  });
+  const wood = new MeshStandardMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.8 });
+  const height = VOXEL_WINDOW_TOP - VOXEL_WINDOW_SILL;
+  const middle = (VOXEL_WINDOW_TOP + VOXEL_WINDOW_SILL) / 2;
+  const bar = VOXEL_WINDOW_BAR;
+  const pane = new PlaneGeometry(1, height).rotateY(Math.PI / 2);
+  const upright = new BoxGeometry(bar, height, bar);
+  const crossbar = new BoxGeometry(bar, bar, 1);
+  for (const window of room.windows) {
+    const { x, z, inward } = windowSpot(room, window);
+    // Glass sits in the wall's room-side half; the frame right in front of it.
+    const gx = x + inward * 0.25;
+    const sheet = new Mesh(pane, glass);
+    sheet.position.set(gx, middle, z);
+    sheet.renderOrder = 2;
+    group.add(sheet);
+    for (const [geometry, y] of [
+      [upright, middle],
+      [crossbar, middle],
+    ] as const) {
+      const piece = new Mesh(geometry, wood);
+      piece.position.set(gx + inward * bar, y, z);
+      piece.castShadow = true;
+      group.add(piece);
+    }
+  }
+  return group;
+}
+
 function buildBeams(room: RoomBlocks, sunDirection: Vec3, texture: CanvasTexture): Group {
   const group = new Group();
-  // Light travels away from the sun: down, and out of the windows into the room.
+  // Light travels away from the sun: down, and in through the windows.
   const travel = new Vector3(-sunDirection[0], -sunDirection[1], -sunDirection[2]).normalize();
   if (travel.y >= -0.05) return group; // Sun too low to shine down through a window.
 
-  // A frame that runs along the beam: "across" is as close to world-x as it
-  // can be, and "thick" is square to both.
-  const worldX = new Vector3(1, 0, 0);
-  const across = worldX
+  // A frame that runs along the beam: "across" is as close to world-z (along
+  // the side wall) as it can be, and "thick" is square to both.
+  const worldZ = new Vector3(0, 0, 1);
+  const across = worldZ
     .clone()
-    .sub(travel.clone().multiplyScalar(worldX.dot(travel)))
+    .sub(travel.clone().multiplyScalar(worldZ.dot(travel)))
     .normalize();
   const thick = new Vector3().crossVectors(across, travel).normalize();
   const basis = new Matrix4().makeBasis(across, travel, thick);
@@ -136,8 +137,9 @@ function buildBeams(room: RoomBlocks, sunDirection: Vec3, texture: CanvasTexture
   const length = centerY / -travel.y;
 
   for (const window of room.windows) {
-    const { x, z } = blockPosition(window.col, window.row, room.cols, room.rows);
-    const start = new Vector3(x, centerY, z + 0.5);
+    const { x, z, inward } = windowSpot(room, window);
+    if (travel.x * inward <= 0.05) continue; // The sun is on the other side.
+    const start = new Vector3(x + inward * 0.5, centerY, z);
     const middle = start.clone().add(travel.clone().multiplyScalar(length / 2));
 
     // Plane 1 spans the window's width; plane 2 (turned a quarter) its height.
@@ -155,7 +157,7 @@ function buildBeams(room: RoomBlocks, sunDirection: Vec3, texture: CanvasTexture
 }
 
 /** Bright at the window end, fading to nothing at the floor; soft at the sides. */
-function beamTexture(): CanvasTexture {
+function makeBeamTexture(): CanvasTexture {
   const width = 32;
   const height = 64;
   const canvas = document.createElement('canvas');
@@ -184,31 +186,12 @@ function beamTexture(): CanvasTexture {
   return texture;
 }
 
-/** A soft round glow, bright in the middle, for the lantern halos. */
-function haloTexture(): CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    glow.addColorStop(0, 'white');
-    glow.addColorStop(1, 'transparent');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, size, size);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 function disposeGroup(group: Group): void {
-  const materials = new Set<MeshBasicMaterial>();
+  const materials = new Set<Material>();
   group.traverse((object) => {
     if (object instanceof Mesh) {
       object.geometry.dispose();
-      materials.add(object.material as MeshBasicMaterial);
+      materials.add(object.material as Material);
     }
   });
   for (const material of materials) material.dispose();

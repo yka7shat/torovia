@@ -4,46 +4,53 @@ import {
   Color,
   InstancedMesh,
   type Material,
+  Mesh,
   MeshStandardMaterial,
   Object3D,
+  PlaneGeometry,
 } from 'three';
 
 import {
   VOXEL_FLOOR_FALLBACK_COLOR,
   VOXEL_FLOOR_SIDE_SHADE,
   VOXEL_FLOOR_THICKNESS,
-  VOXEL_FRONT_WALL_HEIGHT,
-  VOXEL_INTERIOR_WALL_HEIGHT,
-  VOXEL_WALL_HEIGHT,
-  VOXEL_WALL_LIGHTEN,
-  VOXEL_WALL_PLASTER_COLOR,
-  VOXEL_WINDOW_SILL,
-  VOXEL_WINDOW_TOP,
-  WALL_COLOR,
+  VOXEL_FLOOR_TINT_BOOST,
+  VOXEL_GRASS_MARGIN,
+  VOXEL_TRIM_COLOR,
 } from '../constants.js';
 import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import type { OfficeLayout, SpriteData } from '../office/types.js';
-import { wallColorToHex } from '../office/wallTiles.js';
 import type { Vec3 } from './cameraFit.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
 import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
 import { RoomLights } from './RoomLights.js';
+import { Rugs } from './Rugs.js';
 import { spriteTexture } from './spriteTexture.js';
+import {
+  brickTexture,
+  fabricTexture,
+  grassTexture,
+  interiorWallTexture,
+  plankTexture,
+  tileTexture,
+} from './voxelTextures.js';
+import { buildWallGeometry } from './wallGeometry.js';
 
 /**
  * Torovia: the office's floors and walls as voxel blocks, built from the same
- * layout the 2D office draws. Each floor block wears its square's real pixel
- * pattern on top (crisp, Minecraft-style); walls are stacked blocks in the
- * layout's wall colours, cut low on the camera side so you can see inside,
- * with windows cut through the back wall for the sun to shine in.
+ * layout the 2D office draws, in a Minecraft-style look: floors wear crisp
+ * 16-pixel block textures (planks, carpet, big tiles) tinted by the floor's 2D
+ * colour; walls are brick outside and plaster over a dark wainscot inside, cut
+ * low on the camera side so you can see in, with windows in the side walls for
+ * the low sun. The building stands on a lawn.
  *
  * Repeated blocks are drawn as one InstancedMesh per look (one per floor
  * pattern + colour, one for all walls), so a big office stays smooth.
  */
 export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunDirection: Vec3 }) {
   const room = useMemo(() => buildRoomBlocks(layout), [layout]);
-  const meshes = useMemo(() => buildMeshes(room), [room]);
+  const meshes = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
 
   // Textures, materials and geometry are made by hand here, so free them by hand.
   useEffect(() => () => disposeMeshes(meshes), [meshes]);
@@ -54,15 +61,25 @@ export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunD
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
+      <Rugs layout={layout} />
       <FurnitureVoxels layout={layout} />
       <FloorOcclusion layout={layout} room={room} />
     </>
   );
 }
 
-function buildMeshes(room: RoomBlocks): InstancedMesh[] {
-  const meshes: InstancedMesh[] = [];
+/** Which block texture a floor pattern gets. The rest keep their own pixel pattern. */
+function floorLook(pattern: number): 'planks' | 'fabric' | 'checker' | 'sprite' {
+  if (pattern === 7) return 'planks';
+  if (pattern === 1) return 'fabric';
+  if (pattern === 9) return 'checker';
+  return 'sprite';
+}
+
+function buildMeshes(room: RoomBlocks, tiles: readonly number[]): Mesh[] {
+  const meshes: Mesh[] = [];
   const placer = new Object3D();
+  const textures = { planks: plankTexture(), fabric: fabricTexture(), tile: tileTexture() };
 
   // Floors: group squares that look the same, so each look is one draw.
   const groups = new Map<string, FloorBlock[]>();
@@ -76,11 +93,23 @@ function buildMeshes(room: RoomBlocks): InstancedMesh[] {
   const floorGeometry = new BoxGeometry(1, VOXEL_FLOOR_THICKNESS, 1);
   for (const group of groups.values()) {
     const sprite = getColorizedFloorSprite(group[0].pattern, group[0].color);
-    const top = new MeshStandardMaterial({
-      map: spriteTexture(sprite, VOXEL_FLOOR_FALLBACK_COLOR),
-    });
+    const look = floorLook(group[0].pattern);
+    const tint = averageColor(sprite).multiplyScalar(VOXEL_FLOOR_TINT_BOOST);
+    let top: MeshStandardMaterial;
+    let checker: [Color, Color] | null = null;
+    if (look === 'planks') {
+      top = new MeshStandardMaterial({ map: textures.planks, color: tint, roughness: 0.72 });
+    } else if (look === 'fabric') {
+      top = new MeshStandardMaterial({ map: textures.fabric, color: tint, roughness: 1 });
+    } else if (look === 'checker') {
+      // Big Minecraft-style tiles: one per block, light and dark taken from the 2D pattern.
+      checker = lightAndDark(sprite);
+      top = new MeshStandardMaterial({ map: textures.tile, roughness: 0.45 });
+    } else {
+      top = new MeshStandardMaterial({ map: spriteTexture(sprite, VOXEL_FLOOR_FALLBACK_COLOR) });
+    }
     const side = new MeshStandardMaterial({
-      color: averageColor(sprite).multiplyScalar(VOXEL_FLOOR_SIDE_SHADE),
+      color: tint.clone().multiplyScalar(VOXEL_FLOOR_SIDE_SHADE),
     });
     // BoxGeometry faces: +x, -x, +y (top), -y, +z, -z.
     const mesh = new InstancedMesh(
@@ -93,55 +122,58 @@ function buildMeshes(room: RoomBlocks): InstancedMesh[] {
       placer.position.set(x, -VOXEL_FLOOR_THICKNESS / 2, z);
       placer.updateMatrix();
       mesh.setMatrixAt(i, placer.matrix);
+      if (checker) mesh.setColorAt(i, checker[(floor.col + floor.row) % 2]);
     });
     mesh.receiveShadow = true;
     meshes.push(mesh);
   }
 
-  // Walls: one mesh, each block coloured on its own. They start at the floor
-  // blocks' underside so there's no gap where wall meets floor. A window wall
-  // is two pieces, below the sill and above the window, with the gap between.
-  const pieces: Array<{ x: number; z: number; bottom: number; top: number; color: Color }> = [];
-  const plaster = new Color(VOXEL_WALL_PLASTER_COLOR);
-  for (const wall of room.walls) {
-    const { x, z } = blockPosition(wall.col, wall.row, room.cols, room.rows);
-    const color = new Color(wall.color ? wallColorToHex(wall.color) : WALL_COLOR).lerp(
-      plaster,
-      VOXEL_WALL_LIGHTEN,
-    );
-    const bottom = -VOXEL_FLOOR_THICKNESS;
-    if (wall.window) {
-      pieces.push({ x, z, bottom, top: VOXEL_WINDOW_SILL, color });
-      pieces.push({ x, z, bottom: VOXEL_WINDOW_TOP, top: VOXEL_WALL_HEIGHT, color });
-    } else {
-      const top = wall.front
-        ? VOXEL_FRONT_WALL_HEIGHT
-        : wall.interior
-          ? VOXEL_INTERIOR_WALL_HEIGHT
-          : VOXEL_WALL_HEIGHT;
-      pieces.push({ x, z, bottom, top, color });
-    }
-  }
-  if (pieces.length > 0) {
-    const mesh = new InstancedMesh(
-      new BoxGeometry(1, 1, 1),
-      new MeshStandardMaterial(),
-      pieces.length,
-    );
-    pieces.forEach((piece, i) => {
-      const height = piece.top - piece.bottom;
-      placer.position.set(piece.x, piece.bottom + height / 2, piece.z);
-      placer.scale.set(1, height, 1);
-      placer.updateMatrix();
-      mesh.setMatrixAt(i, placer.matrix);
-      mesh.setColorAt(i, piece.color);
-    });
-    placer.scale.set(1, 1, 1);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    meshes.push(mesh);
-  }
+  // Walls: brick outside, plaster and wainscot inside, trim on sills and low walls.
+  const walls = new Mesh(buildWallGeometry(room, tiles), [
+    new MeshStandardMaterial({ map: brickTexture(), roughness: 0.95 }),
+    new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.9 }),
+    new MeshStandardMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.8 }),
+  ]);
+  walls.castShadow = true;
+  walls.receiveShadow = true;
+  meshes.push(walls);
+
+  // The lawn the office stands on, just under the floor tops.
+  const lawnWidth = room.cols + VOXEL_GRASS_MARGIN * 2;
+  const lawnDepth = room.rows + VOXEL_GRASS_MARGIN * 2;
+  const grass = grassTexture();
+  grass.repeat.set(lawnWidth, lawnDepth);
+  const lawn = new Mesh(
+    new PlaneGeometry(lawnWidth, lawnDepth),
+    new MeshStandardMaterial({ map: grass, roughness: 1 }),
+  );
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.y = -0.02;
+  lawn.receiveShadow = true;
+  meshes.push(lawn);
   return meshes;
+}
+
+/** The lighter and darker halves of a tile's pixel colours (for checkerboards). */
+function lightAndDark(sprite: SpriteData): [Color, Color] {
+  const colors: Color[] = [];
+  for (const row of sprite) {
+    for (const value of row) if (value) colors.push(new Color(value.slice(0, 7)));
+  }
+  if (colors.length === 0) {
+    const fallback = new Color(VOXEL_FLOOR_FALLBACK_COLOR);
+    return [fallback, fallback.clone().multiplyScalar(0.7)];
+  }
+  const lum = (c: Color): number => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+  colors.sort((a, b) => lum(b) - lum(a));
+  const half = Math.max(1, Math.floor(colors.length / 2));
+  const mean = (list: Color[]): Color =>
+    list.reduce((sum, c) => sum.add(c), new Color(0, 0, 0)).multiplyScalar(1 / list.length);
+  const light = mean(colors.slice(0, half)).multiplyScalar(VOXEL_FLOOR_TINT_BOOST);
+  const dark = mean(colors.slice(half).length ? colors.slice(half) : colors).multiplyScalar(
+    VOXEL_FLOOR_TINT_BOOST,
+  );
+  return [light, dark];
 }
 
 /** The average of a tile's pixel colours, for the block's sides. */
@@ -161,14 +193,14 @@ function averageColor(sprite: SpriteData): Color {
   return count > 0 ? sum.multiplyScalar(1 / count) : new Color(VOXEL_FLOOR_FALLBACK_COLOR);
 }
 
-function disposeMeshes(meshes: InstancedMesh[]): void {
+function disposeMeshes(meshes: Mesh[]): void {
   const geometries = new Set(meshes.map((m) => m.geometry));
   const materials = new Set<Material>();
   for (const mesh of meshes) {
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       materials.add(material);
     }
-    mesh.dispose();
+    if (mesh instanceof InstancedMesh) mesh.dispose();
   }
   for (const geometry of geometries) geometry.dispose();
   for (const material of materials) {

@@ -1,10 +1,35 @@
 import {
+  VOXEL_APPLIANCE_COLOR,
+  VOXEL_APPLIANCE_SHADE_COLOR,
+  VOXEL_BURNER_COLOR,
+  VOXEL_CHAIR_FRAME_COLOR,
   VOXEL_DESK_HEIGHT,
   VOXEL_FURNITURE_FALLBACK_COLOR,
+  VOXEL_LAMP_BULB_COLOR,
+  VOXEL_LAMP_COLOR,
+  VOXEL_LAMP_POOL_RADIUS,
+  VOXEL_LAMP_POOL_STRENGTH,
+  VOXEL_LED_COLORS,
   VOXEL_LOW_TABLE_HEIGHT,
-  VOXEL_SCREEN_OFF_COLOR,
-  VOXEL_SCREEN_ON_COLOR,
+  VOXEL_METAL_COLOR,
+  VOXEL_MONITOR_COLOR,
+  VOXEL_RACK_TRIM_COLOR,
+  VOXEL_SCREEN_IDLE_COLOR,
+  VOXEL_SCREEN_POOL_RADIUS,
+  VOXEL_SCREEN_POOL_STRENGTH,
+  VOXEL_SCREEN_UI_BG,
+  VOXEL_SCREEN_UI_COLORS,
   VOXEL_SEAT_HEIGHT,
+  VOXEL_SINK_COLOR,
+  VOXEL_SPLASHBACK_COLOR,
+  VOXEL_STATUS_LED_COLOR,
+  VOXEL_TV_CITY_COLOR,
+  VOXEL_TV_FRAME_COLOR,
+  VOXEL_TV_SKY_COLORS,
+  VOXEL_TV_WINDOW_COLOR,
+  VOXEL_WOOD_COLOR,
+  VOXEL_WOOD_DARK_COLOR,
+  VOXEL_WORKTOP_COLOR,
 } from '../constants.js';
 import type { SpriteData } from '../office/types.js';
 
@@ -31,6 +56,8 @@ export interface ModelBox {
   color: string;
   /** Glows (drawn unlit), like a switched-on screen. */
   glow?: boolean;
+  /** Also throws a baked pool of light on the surface it stands on (lamps, screens). */
+  pool?: { radius: number; strength: number; color: string };
 }
 
 /** What a piece of furniture is, as far as the 3D view cares. */
@@ -50,12 +77,24 @@ export type FurnitureKind =
   | 'computer'
   | 'mug'
   | 'bin'
+  | 'serverRack'
+  | 'tv'
+  | 'counter'
+  | 'fridge'
+  | 'lamp'
+  | 'officeChair'
   | 'wallPicture'
   | 'unknown';
 
 /** Match the furniture's asset id to a kind. Unknown items are shown as a flat picture. */
 const KIND_RULES: Array<[RegExp, FurnitureKind]> = [
-  [/PAINTING|CLOCK|WHITEBOARD/, 'wallPicture'],
+  [/PAINTING|CLOCK|WHITEBOARD|KANBAN/, 'wallPicture'],
+  [/^SERVER_RACK/, 'serverRack'],
+  [/^TV_CONSOLE/, 'tv'],
+  [/^KITCHEN_COUNTER/, 'counter'],
+  [/^FRIDGE/, 'fridge'],
+  [/^DESK_LAMP/, 'lamp'],
+  [/^OFFICE_CHAIR/, 'officeChair'],
   [/HANGING_PLANT/, 'hangingPlant'],
   [/LARGE_PLANT/, 'largePlant'],
   [/CACTUS/, 'cactus'],
@@ -212,6 +251,18 @@ export function buildModel(input: ModelInput): ModelBox[] {
       return mug(input);
     case 'bin':
       return bin(input);
+    case 'serverRack':
+      return serverRack(input);
+    case 'tv':
+      return tv(input);
+    case 'counter':
+      return counter(input);
+    case 'fridge':
+      return fridge(input);
+    case 'lamp':
+      return lamp();
+    case 'officeChair':
+      return officeChair(input);
     default:
       return [];
   }
@@ -467,26 +518,75 @@ function hangingPlant({ depth, palette }: ModelInput): ModelBox[] {
   return boxes;
 }
 
-function computer({ type, palette }: ModelInput): ModelBox[] {
+function computer({ type }: ModelInput): ModelBox[] {
   const on = /_ON/.test(type);
-  const body = palette.dark;
-  return [
-    { x: 0, z: -0.05, y: 0, w: 0.3, h: 0.04, d: 0.2, color: body },
-    { x: 0, z: -0.08, y: 0.04, w: 0.08, h: 0.12, d: 0.06, color: body },
-    { x: 0, z: -0.06, y: 0.14, w: 0.56, h: 0.38, d: 0.07, color: body },
+  const body = VOXEL_MONITOR_COLOR;
+  const screenY = 0.2;
+  const screenH = 0.34;
+  const screenW = 0.6;
+  const front = -0.02;
+  const boxes: ModelBox[] = [
+    // Stand, neck and a thin bezel.
+    { x: 0, z: -0.08, y: 0, w: 0.26, h: 0.025, d: 0.18, color: body },
+    { x: 0, z: -0.1, y: 0.025, w: 0.06, h: 0.2, d: 0.04, color: body },
     {
       x: 0,
-      z: -0.02,
-      y: 0.17,
-      w: 0.48,
-      h: 0.31,
-      d: 0.01,
-      color: on ? VOXEL_SCREEN_ON_COLOR : VOXEL_SCREEN_OFF_COLOR,
-      glow: on,
+      z: -0.07,
+      y: screenY - 0.02,
+      w: screenW + 0.04,
+      h: screenH + 0.04,
+      d: 0.05,
+      color: body,
     },
-    // Keyboard in front of the screen.
-    { x: 0, z: 0.2, y: 0, w: 0.4, h: 0.03, d: 0.13, color: shade(body, 1.3) },
+    // The screen glows either way: bright with app windows when in use, dim when idle.
+    {
+      x: 0,
+      z: front,
+      y: screenY,
+      w: screenW,
+      h: screenH,
+      d: 0.01,
+      color: on ? VOXEL_SCREEN_UI_BG : VOXEL_SCREEN_IDLE_COLOR,
+      glow: true,
+      pool: {
+        radius: VOXEL_SCREEN_POOL_RADIUS,
+        strength: on ? VOXEL_SCREEN_POOL_STRENGTH : VOXEL_SCREEN_POOL_STRENGTH * 0.4,
+        color: on ? VOXEL_SCREEN_UI_BG : VOXEL_SCREEN_IDLE_COLOR,
+      },
+    },
+    // Keyboard and mouse in front of the screen.
+    { x: -0.02, z: 0.22, y: 0, w: 0.42, h: 0.025, d: 0.14, color: shade(body, 1.4) },
+    { x: -0.02, z: 0.22, y: 0.025, w: 0.38, h: 0.008, d: 0.1, color: shade(body, 2) },
+    { x: 0.3, z: 0.24, y: 0, w: 0.05, h: 0.025, d: 0.08, color: shade(body, 1.4) },
   ];
+  if (on) {
+    // App windows: a title bar and a few lines of text, in the UI colours.
+    const ui = VOXEL_SCREEN_UI_COLORS;
+    const lines: Array<[number, number, number, number]> = [
+      // x, y (from screen bottom), width, colour index
+      [-0.18, 0.29, 0.2, 0],
+      [0.12, 0.29, 0.28, 0],
+      [-0.2, 0.22, 0.14, 1],
+      [-0.2, 0.17, 0.18, 0],
+      [-0.2, 0.12, 0.1, 2],
+      [0.1, 0.2, 0.3, 3],
+      [0.1, 0.12, 0.3, 0],
+      [0.08, 0.06, 0.22, 2],
+    ];
+    for (const [x, y, w, c] of lines) {
+      boxes.push({
+        x,
+        z: front + 0.008,
+        y: screenY + y,
+        w,
+        h: 0.025,
+        d: 0.004,
+        color: ui[c % ui.length],
+        glow: true,
+      });
+    }
+  }
+  return boxes;
 }
 
 function mug({ palette }: ModelInput): ModelBox[] {
@@ -502,4 +602,376 @@ function bin({ palette }: ModelInput): ModelBox[] {
     { x: 0, z: 0, y: 0, w: 0.32, h: 0.36, d: 0.32, color: palette.main },
     { x: 0, z: 0, y: 0.36, w: 0.36, h: 0.04, d: 0.36, color: palette.dark },
   ];
+}
+
+function serverRack({ palette }: ModelInput): ModelBox[] {
+  const w = 0.82;
+  const d = 0.78;
+  const h = 2;
+  const front = d / 2;
+  const boxes: ModelBox[] = [
+    { x: 0, z: 0, y: 0.04, w, h: h - 0.04, d, color: palette.dark },
+    {
+      x: 0,
+      z: front - 0.02,
+      y: 0.1,
+      w: w - 0.1,
+      h: h - 0.2,
+      d: 0.03,
+      color: shade(palette.dark, 0.7),
+    },
+    { x: 0, z: 0, y: h - 0.04, w: w + 0.02, h: 0.04, d: d + 0.02, color: VOXEL_RACK_TRIM_COLOR },
+  ];
+  // Feet.
+  for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) {
+    boxes.push({ x, z: 0, y: 0, w: 0.1, h: 0.04, d: d - 0.1, color: VOXEL_CHAIR_FRAME_COLOR });
+  }
+  // Servers stacked in the rack: a grey face with a row of status lights each.
+  const units = 8;
+  for (let u = 0; u < units; u++) {
+    const y = 0.16 + u * 0.22;
+    boxes.push({ x: 0, z: front, y, w: w - 0.16, h: 0.16, d: 0.02, color: palette.main });
+    for (let i = 0; i < 5; i++) {
+      const color = VOXEL_LED_COLORS[(u * 3 + i * 2) % VOXEL_LED_COLORS.length];
+      // A fixed pattern of lit and unlit lights, so it looks busy but not random.
+      const lit = (u * 7 + i * 3) % 5 !== 0;
+      boxes.push({
+        x: -0.24 + i * 0.07,
+        z: front + 0.015,
+        y: y + 0.06,
+        w: 0.035,
+        h: 0.035,
+        d: 0.01,
+        color: lit ? color : shade(palette.dark, 0.8),
+        glow: lit,
+      });
+    }
+    boxes.push({
+      x: 0.2,
+      z: front + 0.012,
+      y: y + 0.05,
+      w: 0.14,
+      h: 0.05,
+      d: 0.008,
+      color: shade(palette.main, 0.7),
+    });
+  }
+  return boxes;
+}
+
+function tv({ width, depth }: ModelInput): ModelBox[] {
+  const w = width - 0.1;
+  const consoleD = 0.5;
+  const z = -depth / 2 + consoleD / 2 + 0.02; // Against the wall behind.
+  const consoleH = 0.5;
+  const boxes: ModelBox[] = [
+    { x: 0, z, y: 0.06, w, h: consoleH - 0.06, d: consoleD, color: VOXEL_WOOD_DARK_COLOR },
+    {
+      x: 0,
+      z,
+      y: consoleH - 0.04,
+      w: w + 0.02,
+      h: 0.04,
+      d: consoleD + 0.02,
+      color: VOXEL_WOOD_COLOR,
+    },
+  ];
+  // Console doors, handles and feet.
+  const doors = 3;
+  for (let i = 0; i < doors; i++) {
+    const x = -w / 2 + (w / doors) * (i + 0.5);
+    boxes.push({
+      x,
+      z: z + consoleD / 2,
+      y: 0.1,
+      w: w / doors - 0.06,
+      h: 0.3,
+      d: 0.01,
+      color: shade(VOXEL_WOOD_DARK_COLOR, 1.15),
+    });
+    boxes.push({
+      x,
+      z: z + consoleD / 2 + 0.01,
+      y: 0.3,
+      w: 0.12,
+      h: 0.02,
+      d: 0.01,
+      color: VOXEL_METAL_COLOR,
+    });
+  }
+  for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) {
+    boxes.push({ x, z, y: 0, w: 0.06, h: 0.06, d: consoleD - 0.1, color: VOXEL_CHAIR_FRAME_COLOR });
+  }
+  // The TV on a short stand: a sunset over a city on its screen.
+  const tvW = Math.min(2.3, w - 0.3);
+  const tvH = tvW * 0.56;
+  const tvY = consoleH + 0.1;
+  const tvZ = z - 0.05;
+  boxes.push({ x: 0, z: tvZ, y: consoleH, w: 0.3, h: 0.02, d: 0.2, color: VOXEL_TV_FRAME_COLOR });
+  boxes.push({
+    x: 0,
+    z: tvZ - 0.03,
+    y: consoleH,
+    w: 0.08,
+    h: 0.14,
+    d: 0.04,
+    color: VOXEL_TV_FRAME_COLOR,
+  });
+  boxes.push({
+    x: 0,
+    z: tvZ,
+    y: tvY,
+    w: tvW + 0.06,
+    h: tvH + 0.06,
+    d: 0.06,
+    color: VOXEL_TV_FRAME_COLOR,
+  });
+  const screenZ = tvZ + 0.035;
+  const sw = tvW;
+  const sky = VOXEL_TV_SKY_COLORS;
+  const band = tvH / sky.length;
+  sky.forEach((color, i) => {
+    boxes.push({
+      x: 0,
+      z: screenZ,
+      y: tvY + 0.03 + tvH - band * (i + 1),
+      w: sw,
+      h: band,
+      d: 0.005,
+      color,
+      glow: true,
+      // The TV's light falls on the console and the floor in front of it.
+      pool: i === 2 ? { radius: 1.6, strength: 0.28, color } : undefined,
+    });
+  });
+  // City skyline across the bottom of the picture, with a few lit windows.
+  const buildings: Array<[number, number]> = [
+    [-0.42, 0.22],
+    [-0.33, 0.34],
+    [-0.22, 0.18],
+    [-0.12, 0.4],
+    [0.0, 0.26],
+    [0.1, 0.46],
+    [0.2, 0.2],
+    [0.3, 0.32],
+    [0.4, 0.24],
+  ];
+  for (const [fx, fh] of buildings) {
+    const bh = tvH * fh;
+    const x = fx * sw;
+    boxes.push({
+      x,
+      z: screenZ + 0.006,
+      y: tvY + 0.03,
+      w: sw * 0.085,
+      h: bh,
+      d: 0.004,
+      color: VOXEL_TV_CITY_COLOR,
+    });
+    boxes.push({
+      x,
+      z: screenZ + 0.009,
+      y: tvY + 0.03 + bh * 0.6,
+      w: 0.03,
+      h: 0.03,
+      d: 0.003,
+      color: VOXEL_TV_WINDOW_COLOR,
+      glow: true,
+    });
+  }
+  return boxes;
+}
+
+function counter({ width, depth }: ModelInput): ModelBox[] {
+  const w = width - 0.02;
+  const d = 0.66;
+  const back = -depth / 2;
+  const z = back + d / 2;
+  const h = 0.86;
+  const boxes: ModelBox[] = [
+    // Cupboards, recessed kick plate and worktop.
+    { x: 0, z: z - 0.03, y: 0, w: w - 0.06, h: 0.08, d: d - 0.06, color: VOXEL_CHAIR_FRAME_COLOR },
+    { x: 0, z, y: 0.08, w, h: h - 0.08, d, color: VOXEL_APPLIANCE_COLOR },
+    { x: 0, z: z + 0.02, y: h, w: w + 0.02, h: 0.05, d: d + 0.04, color: VOXEL_WORKTOP_COLOR },
+    // Splashback tiles and upper cupboards on the wall.
+    { x: 0, z: back + 0.015, y: h + 0.05, w, h: 0.55, d: 0.03, color: VOXEL_SPLASHBACK_COLOR },
+    { x: 0, z: back + 0.18, y: 1.5, w, h: 0.62, d: 0.36, color: VOXEL_WOOD_COLOR },
+  ];
+  // Doors (lines) and handles, below and above.
+  const doors = Math.max(2, Math.round(w * 2));
+  for (let i = 0; i < doors; i++) {
+    const x = -w / 2 + (w / doors) * (i + 0.5);
+    boxes.push({
+      x,
+      z: z + d / 2,
+      y: 0.12,
+      w: w / doors - 0.05,
+      h: h - 0.2,
+      d: 0.01,
+      color: VOXEL_APPLIANCE_SHADE_COLOR,
+    });
+    boxes.push({
+      x: x + 0.12,
+      z: z + d / 2 + 0.012,
+      y: 0.55,
+      w: 0.02,
+      h: 0.16,
+      d: 0.015,
+      color: VOXEL_METAL_COLOR,
+    });
+    boxes.push({
+      x,
+      z: back + 0.37,
+      y: 1.54,
+      w: w / doors - 0.05,
+      h: 0.54,
+      d: 0.01,
+      color: shade(VOXEL_WOOD_COLOR, 0.9),
+    });
+    boxes.push({
+      x: x + 0.12,
+      z: back + 0.385,
+      y: 1.6,
+      w: 0.02,
+      h: 0.12,
+      d: 0.015,
+      color: VOXEL_METAL_COLOR,
+    });
+  }
+  // Sink and tap on the left, two burners on the right.
+  const sinkX = -w / 4;
+  boxes.push({
+    x: sinkX,
+    z: z + 0.03,
+    y: h + 0.035,
+    w: 0.5,
+    h: 0.02,
+    d: 0.36,
+    color: VOXEL_SINK_COLOR,
+  });
+  boxes.push({
+    x: sinkX,
+    z: back + 0.1,
+    y: h + 0.05,
+    w: 0.04,
+    h: 0.24,
+    d: 0.04,
+    color: VOXEL_METAL_COLOR,
+  });
+  boxes.push({
+    x: sinkX,
+    z: back + 0.17,
+    y: h + 0.26,
+    w: 0.04,
+    h: 0.04,
+    d: 0.16,
+    color: VOXEL_METAL_COLOR,
+  });
+  for (const [dx, dz] of [
+    [-0.13, -0.1],
+    [0.13, -0.1],
+    [-0.13, 0.14],
+    [0.13, 0.14],
+  ]) {
+    boxes.push({
+      x: w / 4 + dx,
+      z: z + dz,
+      y: h + 0.05,
+      w: 0.16,
+      h: 0.015,
+      d: 0.16,
+      color: VOXEL_BURNER_COLOR,
+    });
+  }
+  return boxes;
+}
+
+function fridge({ depth }: ModelInput): ModelBox[] {
+  const w = 0.82;
+  const d = 0.72;
+  const z = -depth / 2 + d / 2 + 0.02;
+  const h = 1.95;
+  const front = z + d / 2;
+  return [
+    { x: 0, z, y: 0.03, w, h: h - 0.03, d, color: VOXEL_APPLIANCE_COLOR },
+    {
+      x: 0,
+      z: front + 0.003,
+      y: 1.3,
+      w: w - 0.02,
+      h: 0.02,
+      d: 0.01,
+      color: VOXEL_APPLIANCE_SHADE_COLOR,
+    },
+    { x: 0.32, z: front + 0.02, y: 1.42, w: 0.03, h: 0.3, d: 0.03, color: VOXEL_METAL_COLOR },
+    { x: 0.32, z: front + 0.02, y: 0.6, w: 0.03, h: 0.55, d: 0.03, color: VOXEL_METAL_COLOR },
+    { x: -0.18, z: front + 0.005, y: 1.6, w: 0.16, h: 0.07, d: 0.01, color: VOXEL_BURNER_COLOR },
+    {
+      x: -0.2,
+      z: front + 0.011,
+      y: 1.62,
+      w: 0.06,
+      h: 0.03,
+      d: 0.004,
+      color: VOXEL_STATUS_LED_COLOR,
+      glow: true,
+    },
+    { x: 0, z, y: 0, w: w - 0.1, h: 0.03, d: d - 0.1, color: VOXEL_CHAIR_FRAME_COLOR },
+  ];
+}
+
+function lamp(): ModelBox[] {
+  const body = VOXEL_LAMP_COLOR;
+  return [
+    { x: 0.08, z: 0, y: 0, w: 0.16, h: 0.025, d: 0.16, color: body },
+    { x: 0.1, z: 0, y: 0.025, w: 0.03, h: 0.26, d: 0.03, color: body },
+    { x: 0.03, z: 0, y: 0.27, w: 0.17, h: 0.03, d: 0.03, color: body },
+    { x: -0.07, z: 0, y: 0.2, w: 0.16, h: 0.09, d: 0.13, color: body },
+    {
+      x: -0.07,
+      z: 0,
+      y: 0.19,
+      w: 0.11,
+      h: 0.012,
+      d: 0.09,
+      color: VOXEL_LAMP_BULB_COLOR,
+      glow: true,
+      pool: {
+        radius: VOXEL_LAMP_POOL_RADIUS,
+        strength: VOXEL_LAMP_POOL_STRENGTH,
+        color: VOXEL_LAMP_BULB_COLOR,
+      },
+    },
+  ];
+}
+
+function officeChair({ palette }: ModelInput): ModelBox[] {
+  const frame = VOXEL_CHAIR_FRAME_COLOR;
+  const fabric = palette.main;
+  const seatY = VOXEL_SEAT_HEIGHT - 0.1;
+  const boxes: ModelBox[] = [
+    // Five-star base (drawn as a cross plus wheels), gas lift.
+    { x: 0, z: 0, y: 0.05, w: 0.56, h: 0.04, d: 0.07, color: frame },
+    { x: 0, z: 0, y: 0.05, w: 0.07, h: 0.04, d: 0.56, color: frame },
+    { x: 0, z: 0, y: 0.09, w: 0.06, h: seatY - 0.09, d: 0.06, color: VOXEL_METAL_COLOR },
+    // Seat cushion with a lighter top, backrest on its post, armrests.
+    { x: 0, z: 0.02, y: seatY, w: 0.52, h: 0.1, d: 0.5, color: fabric },
+    { x: 0, z: 0.02, y: seatY + 0.1, w: 0.46, h: 0.015, d: 0.44, color: palette.light },
+    { x: 0, z: -0.25, y: seatY + 0.02, w: 0.06, h: 0.16, d: 0.04, color: frame },
+    { x: 0, z: -0.26, y: seatY + 0.16, w: 0.48, h: 0.5, d: 0.08, color: fabric },
+    { x: 0, z: -0.215, y: seatY + 0.2, w: 0.4, h: 0.4, d: 0.01, color: palette.light },
+    { x: -0.27, z: 0, y: seatY + 0.1, w: 0.04, h: 0.16, d: 0.04, color: frame },
+    { x: 0.27, z: 0, y: seatY + 0.1, w: 0.04, h: 0.16, d: 0.04, color: frame },
+    { x: -0.27, z: 0.02, y: seatY + 0.26, w: 0.06, h: 0.03, d: 0.26, color: frame },
+    { x: 0.27, z: 0.02, y: seatY + 0.26, w: 0.06, h: 0.03, d: 0.26, color: frame },
+  ];
+  for (const [x, z] of [
+    [-0.26, 0],
+    [0.26, 0],
+    [0, -0.26],
+    [0, 0.26],
+  ]) {
+    boxes.push({ x, z, y: 0, w: 0.07, h: 0.05, d: 0.07, color: frame });
+  }
+  return boxes;
 }

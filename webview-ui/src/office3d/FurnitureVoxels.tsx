@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import {
+  AdditiveBlending,
   BoxGeometry,
+  CanvasTexture,
   Color,
   DoubleSide,
   InstancedMesh,
@@ -11,9 +13,10 @@ import {
   PlaneGeometry,
 } from 'three';
 
+import { VOXEL_GLOW_BOOST, VOXEL_RUG_HEIGHT } from '../constants.js';
 import type { OfficeLayout } from '../office/types.js';
 import type { ModelBox } from './furnitureModels.js';
-import { buildFurnitureScene } from './furniturePlacement.js';
+import { buildFurnitureScene, type LightPool } from './furniturePlacement.js';
 import { spriteTexture } from './spriteTexture.js';
 
 /**
@@ -45,7 +48,12 @@ function buildObjects(layout: OfficeLayout): Array<InstancedMesh | Mesh> {
     mesh.receiveShadow = true;
     objects.push(mesh);
   }
-  if (glowing.length > 0) objects.push(boxMesh(glowing, new MeshBasicMaterial()));
+  // Glowing parts are brighter than white, so the bloom shader picks out only them.
+  if (glowing.length > 0) {
+    objects.push(boxMesh(glowing, new MeshBasicMaterial(), VOXEL_GLOW_BOOST));
+  }
+
+  if (scene.pools.length > 0) objects.push(poolMesh(scene.pools));
 
   for (const picture of scene.pictures) {
     const material = new MeshStandardMaterial({
@@ -64,7 +72,11 @@ function buildObjects(layout: OfficeLayout): Array<InstancedMesh | Mesh> {
   return objects;
 }
 
-function boxMesh(boxes: ModelBox[], material: MeshStandardMaterial | MeshBasicMaterial) {
+function boxMesh(
+  boxes: ModelBox[],
+  material: MeshStandardMaterial | MeshBasicMaterial,
+  brightness = 1,
+) {
   const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), material, boxes.length);
   const placer = new Object3D();
   const color = new Color();
@@ -73,9 +85,53 @@ function boxMesh(boxes: ModelBox[], material: MeshStandardMaterial | MeshBasicMa
     placer.scale.set(box.w, box.h, box.d);
     placer.updateMatrix();
     mesh.setMatrixAt(i, placer.matrix);
-    mesh.setColorAt(i, color.set(box.color));
+    mesh.setColorAt(i, color.set(box.color).multiplyScalar(brightness));
   });
   return mesh;
+}
+
+/**
+ * Baked pools of light (desk lamps on desks, screens on keyboards): soft round
+ * glows laid flat on the surface, brightening it (additive), drawn as one mesh.
+ */
+function poolMesh(pools: LightPool[]): InstancedMesh {
+  const geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const material = new MeshBasicMaterial({
+    map: glowTexture(),
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  const mesh = new InstancedMesh(geometry, material, pools.length);
+  const placer = new Object3D();
+  const color = new Color();
+  pools.forEach((pool, i) => {
+    // Just above a rug, so a pool on the floor isn't hidden under one.
+    placer.position.set(pool.x, pool.y + VOXEL_RUG_HEIGHT + 0.006, pool.z);
+    placer.scale.set(pool.radius * 2, 1, pool.radius * 2);
+    placer.updateMatrix();
+    mesh.setMatrixAt(i, placer.matrix);
+    mesh.setColorAt(i, color.set(pool.color).multiplyScalar(pool.strength));
+  });
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
+/** A soft round glow, white in the middle and fading out, for the light pools. */
+function glowTexture(): CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    glow.addColorStop(0, 'white');
+    glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, size, size);
+  }
+  return new CanvasTexture(canvas);
 }
 
 function disposeObjects(objects: Array<InstancedMesh | Mesh>): void {
