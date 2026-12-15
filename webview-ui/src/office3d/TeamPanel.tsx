@@ -54,7 +54,7 @@ function readTeam(officeState: OfficeState): Member[] {
 }
 
 /**
- * Torovia: the team at a glance, bottom-left of the 3D office: how many agents
+ * Torovia: the team at a glance, under the room list in the 3D office: how many agents
  * are working, waiting or need approval, and each agent with a status dot.
  * Click an agent and the camera follows them; click again to stop.
  */
@@ -88,7 +88,7 @@ export function TeamPanel({
 
   return (
     <div
-      className="absolute left-8 bottom-[84px] w-[168px] bg-bg/90 border-2 border-border shadow-pixel p-4 text-sm"
+      className="pointer-events-auto shrink-0 bg-bg/90 border-2 border-border shadow-pixel p-4 text-sm"
       data-testid="voxel-team-panel"
     >
       <div className="flex items-center justify-between px-4 pb-2 text-text-muted">

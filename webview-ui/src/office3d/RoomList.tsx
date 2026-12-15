@@ -40,7 +40,7 @@ export function RoomList({
   };
   return (
     <div
-      className="absolute left-8 top-[104px] flex flex-col gap-1 bg-bg/90 border-2 border-border shadow-pixel p-4 text-sm w-[168px] max-h-[calc(100%-200px)] overflow-y-auto"
+      className="pointer-events-auto min-h-0 flex flex-col gap-1 bg-bg/90 border-2 border-border shadow-pixel p-4 text-sm overflow-y-auto"
       data-testid="voxel-room-list"
     >
       {item(null, 'Whole office')}

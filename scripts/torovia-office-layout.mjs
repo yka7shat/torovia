@@ -38,7 +38,7 @@ const VOID = 255;
 // Floor patterns (tile values) and their colour settings.
 const OAK = { tile: 7, color: { h: 24, s: 34, b: -46, c: -16 } }; // dark cedar planks, like the walls
 const carpet = (h, s, b) => ({ tile: 1, color: { h, s, b, c: 0, colorize: true } });
-const WALL_COLOR = { h: 214, s: 30, b: -100, c: -55 };
+const WALL_COLOR = { h: 20, s: 45, b: -100, c: -40 }; // dark cedar, like the 3D walls
 
 // Rug colours (carpets): main colour, and the border and fleck colour.
 const flat = (h, s, b) => ({ h, s, b, c: 0, colorize: true });

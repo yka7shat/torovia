@@ -31,7 +31,7 @@ export function TimePanel() {
   const live = time.mode === 'live';
   return (
     <div
-      className="absolute top-44 right-8 flex flex-col gap-6 bg-bg/90 border-2 border-border shadow-pixel px-10 py-8 text-sm w-[230px]"
+      className="pointer-events-auto flex flex-col gap-6 bg-bg/90 border-2 border-border shadow-pixel px-10 py-8 text-sm w-[230px]"
       data-testid="voxel-time-panel"
     >
       <div className="flex items-baseline justify-between gap-8">

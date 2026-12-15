@@ -5,6 +5,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import {
+  TERMINAL_SIDEBAR_WIDTH_PX,
   TILE_SIZE,
   VOXEL_BG_COLOR,
   VOXEL_BLOOM_RADIUS,
@@ -133,22 +134,32 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           <Vignette ref={vignette} offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
         </EffectComposer>
       </Canvas>
-      <TimePanel />
-      <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
-      <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
-      <div className="absolute top-8 right-8 flex items-center gap-8">
-        <Button
-          variant="accent"
-          size="sm"
-          data-testid="voxel-camera-toggle"
-          title="Switch between the overhead dollhouse view and the side view"
-          onClick={() => setVoxelCameraMode(mode === 'side' ? 'dollhouse' : 'side')}
-        >
-          {mode === 'side' ? 'Dollhouse view' : 'Side view'}
-        </Button>
-        <div className="bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
-          3D view (beta)
+      {/* Left: below the sidebar toggle and zoom buttons, above the toolbar. The
+          room list scrolls when the window is too short for both panels. */}
+      <div className="absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none">
+        <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
+        <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
+      </div>
+      {/* Right: beside the column of agent cards, never under it. */}
+      <div
+        className="absolute top-8 flex flex-col items-end gap-8 pointer-events-none"
+        style={{ right: TERMINAL_SIDEBAR_WIDTH_PX + 8 }}
+      >
+        <div className="flex items-center gap-8 pointer-events-auto">
+          <Button
+            variant="accent"
+            size="sm"
+            data-testid="voxel-camera-toggle"
+            title="Switch between the overhead dollhouse view and the side view"
+            onClick={() => setVoxelCameraMode(mode === 'side' ? 'dollhouse' : 'side')}
+          >
+            {mode === 'side' ? 'Dollhouse view' : 'Side view'}
+          </Button>
+          <div className="bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
+            3D view (beta)
+          </div>
         </div>
+        <TimePanel />
       </div>
     </div>
   );
