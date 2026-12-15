@@ -1347,3 +1347,6 @@ export const VOXEL_TRAFFIC_PER_LANE = 4;
 export const VOXEL_TRAFFIC_SPEED_MIN = 3.2;
 export const VOXEL_TRAFFIC_SPEED_MAX = 5.4;
 export const VOXEL_HEADLIGHT_POOL_RADIUS = 2.6;
+
+/** How much of the office the camera frames while following an agent (blocks). */
+export const VOXEL_FOLLOW_FRAME = { width: 12, depth: 9 };

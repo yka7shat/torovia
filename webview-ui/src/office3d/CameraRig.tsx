@@ -29,6 +29,8 @@ interface CameraRigProps {
   baseZoom: number;
   /** A room to frame instead of the whole office (null: the whole office). */
   focus: FocusRegion | null;
+  /** Someone to follow: where they are now in the world, or null (follow no one). */
+  follow?: () => { x: number; z: number } | null;
 }
 
 /** How far the mouse wheel can zoom in and out from the framed view. */
@@ -43,7 +45,7 @@ const WHEEL_RATE = 0.0016;
  * then glides there a little each frame instead of jumping. The + / − buttons
  * and the mouse wheel zoom; dragging moves the camera around the office.
  */
-export function CameraRig({ mode, width, depth, zoom, baseZoom, focus }: CameraRigProps) {
+export function CameraRig({ mode, width, depth, zoom, baseZoom, focus, follow }: CameraRigProps) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
   const aspect = useThree((state) => state.size.width / Math.max(state.size.height, 1));
@@ -145,7 +147,9 @@ export function CameraRig({ mode, width, depth, zoom, baseZoom, focus }: CameraR
   const goalTarget = useMemo(() => new Vector3(), []);
   const goalPosition = useMemo(() => new Vector3(), []);
   useFrame((_, dt) => {
-    goalTarget.copy(goal.target).add(pan.current);
+    const followed = follow?.();
+    if (followed) goalTarget.set(followed.x, goal.target.y, followed.z).add(pan.current);
+    else goalTarget.copy(goal.target).add(pan.current);
     goalPosition.copy(goal.offset).divideScalar(wheel.current).add(goalTarget);
     // First frame: start right at the goal (no glide in from nowhere).
     if (!target.current) {

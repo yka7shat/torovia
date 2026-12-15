@@ -79,44 +79,54 @@ export function buildChibi(palette: number, repeat: number): ChibiRig {
   const body = new Group();
   root.add(body);
 
-  // Legs (pivot at the hip): trousers and shoes.
+  // Legs (pivot at the hip): slim trousers, a darker knee crease, shoes with soles.
   const leg = (side: number): Group => {
     const pivot = new Group();
-    pivot.position.set(side * 0.08, hip, 0);
-    block(pivot, pants, [0.16, 0.36, 0.17], [0, -0.18, 0]);
-    block(pivot, VOXEL_SHOE_COLOR, [0.165, 0.06, 0.19], [0, -0.39, 0.01]);
+    pivot.position.set(side * 0.07, hip, 0);
+    block(pivot, pants, [0.125, 0.37, 0.135], [0, -0.185, 0]);
+    block(pivot, shadeHex(pants, 0.85), [0.127, 0.02, 0.137], [0, -0.2, 0]);
+    block(pivot, VOXEL_SHOE_COLOR, [0.13, 0.05, 0.19], [0, -0.395, 0.025]);
+    block(pivot, shadeHex(VOXEL_SHOE_COLOR, 1.6), [0.132, 0.012, 0.192], [0, -0.415, 0.025]);
     body.add(pivot);
     return pivot;
   };
   const leftLeg = leg(-1);
   const rightLeg = leg(1);
 
-  // Body: shirt, with a slightly darker hem.
-  block(body, shirt, [0.33, 0.44, 0.18], [0, hip + 0.22, 0]);
-  block(body, shadeHex(shirt, 0.82), [0.335, 0.05, 0.185], [0, hip + 0.02, 0]);
+  // Body: a slimmer torso that narrows to the waist, a belt and a collar.
+  block(body, pants, [0.27, 0.06, 0.15], [0, hip + 0.02, 0]);
+  block(body, VOXEL_SHOE_COLOR, [0.272, 0.025, 0.152], [0, hip + 0.06, 0]);
+  block(body, shirt, [0.27, 0.16, 0.15], [0, hip + 0.15, 0]);
+  block(body, shirt, [0.3, 0.2, 0.16], [0, hip + 0.32, 0]);
+  block(body, shadeHex(shirt, 0.8), [0.12, 0.03, 0.165], [0, hip + 0.41, 0]);
 
-  // Arms (pivot at the shoulder): sleeve, then bare forearm and hand.
+  // Arms (pivot at the shoulder): sleeve, forearm, and a small hand.
   const arm = (side: number): Group => {
     const pivot = new Group();
-    pivot.position.set(side * 0.245, hip + 0.4, 0);
-    block(pivot, shirt, [0.15, 0.2, 0.16], [0, -0.08, 0]);
-    block(pivot, skin, [0.14, 0.22, 0.15], [0, -0.28, 0]);
+    pivot.position.set(side * 0.2, hip + 0.4, 0);
+    block(pivot, shirt, [0.1, 0.2, 0.11], [0, -0.09, 0]);
+    block(pivot, shadeHex(shirt, 0.9), [0.095, 0.14, 0.105], [0, -0.25, 0]);
+    block(pivot, skin, [0.085, 0.08, 0.09], [0, -0.36, 0]);
     body.add(pivot);
     return pivot;
   };
   const leftArm = arm(-1);
   const rightArm = arm(1);
 
-  // Head: a cube with eyes and a mouth; hair on top.
+  // Neck, then the head: smaller than before, with brows, eyes, a nose and a mouth.
+  block(body, skin, [0.09, 0.06, 0.09], [0, hip + 0.45, 0]);
   const head = new Group();
-  head.position.set(0, hip + 0.44, 0);
+  head.position.set(0, hip + 0.47, 0);
   body.add(head);
-  const size = 0.34;
-  block(head, skin, [size, size, size], [0, size / 2, 0]);
-  const face = size / 2 + 0.005;
-  block(head, VOXEL_EYE_COLOR, [0.05, 0.05, 0.01], [-0.075, 0.17, face]);
-  block(head, VOXEL_EYE_COLOR, [0.05, 0.05, 0.01], [0.075, 0.17, face]);
-  block(head, VOXEL_MOUTH_COLOR, [0.1, 0.025, 0.01], [0, 0.08, face]);
+  const size = 0.28;
+  block(head, skin, [size, size, size * 0.95], [0, size / 2, 0]);
+  const face = (size * 0.95) / 2 + 0.004;
+  for (const side of [-1, 1]) {
+    block(head, VOXEL_EYE_COLOR, [0.035, 0.04, 0.01], [side * 0.06, 0.145, face]);
+    block(head, shadeHex(hair, 0.9), [0.06, 0.014, 0.01], [side * 0.06, 0.185, face]);
+  }
+  block(head, shadeHex(skin, 0.9), [0.03, 0.045, 0.02], [0, 0.1, face + 0.006]);
+  block(head, VOXEL_MOUTH_COLOR, [0.07, 0.016, 0.01], [0, 0.058, face]);
   addHair(head, outfit.style, hair, shirt, size);
 
   return { root, body, leftLeg, rightLeg, leftArm, rightArm, head };

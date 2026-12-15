@@ -68,7 +68,7 @@ const CHAIR = {
 // Desks in a light, natural oak.
 const OAK_DESK = adjust(4, -12, 14);
 // Sofas in a warm tan leather (the sofa sprite is red).
-const LEATHER = adjust(26, -8, 6);
+const LEATHER = { h: 26, s: 48, b: -12, c: 0, colorize: true };
 // Arcade cabinets, beds and bean bags in a few colours (hue shifts of their blue).
 const HUE = (h) => adjust(h, 0, 0);
 

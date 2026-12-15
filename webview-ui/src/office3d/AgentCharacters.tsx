@@ -35,7 +35,6 @@ import {
   VOXEL_TURN_SPEED,
   VOXEL_TYPE_SPEED,
   VOXEL_WALK_SWING,
-  VOXEL_WALK_SWING_SPEED,
 } from '../constants.js';
 import { getActivityText } from '../office/components/activityText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
@@ -69,7 +68,44 @@ interface Tracked {
   status: Status;
   halo: Mesh;
   facing: number;
+  /** Walk cycle position, advanced by the distance walked (so feet don't slide). */
+  stride: number;
+  last: { x: number; z: number } | null;
+  /** The pose as currently shown, eased toward each frame's target. */
+  shown: PoseValues;
 }
+
+/** The joint angles and offsets of a pose. */
+interface PoseValues {
+  bodyY: number;
+  lean: number;
+  sway: number;
+  legL: number;
+  legR: number;
+  armL: number;
+  armR: number;
+  headX: number;
+  headY: number;
+  breathe: number;
+}
+
+const REST: PoseValues = {
+  bodyY: 0,
+  lean: 0,
+  sway: 0,
+  legL: 0,
+  legR: 0,
+  armL: 0,
+  armR: 0,
+  headX: 0,
+  headY: 0,
+  breathe: 1,
+};
+
+/** Walk cycle radians per block walked (one stride is about 0.9 blocks). */
+const STRIDE_PER_BLOCK = 7;
+/** How fast a pose eases toward its target (higher: snappier). */
+const POSE_EASE = 10;
 
 function statusOf(ch: Character, text: string): Status {
   if (ch.bubbleType === 'permission' || text === 'Needs approval') return 'approval';
@@ -162,6 +198,9 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
           status: 'idle',
           halo: glow,
           facing: FACING[ch.dir] ?? 0,
+          stride: 0,
+          last: null,
+          shown: { ...REST },
         };
         tracked.current.set(ch.id, entry);
       }
@@ -208,7 +247,7 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
   return <group ref={group} />;
 }
 
-/** Sit, walk, type or stand, and turn to face the way the agent faces. */
+/** Sit, walk, type or stand: work out the pose, then ease the model toward it. */
 function pose(
   entry: Tracked,
   ch: Character,
@@ -230,48 +269,83 @@ function pose(
   entry.facing += diff * Math.min(1, delta * VOXEL_TURN_SPEED);
   rig.body.rotation.y = entry.facing;
 
+  // Advance the walk cycle by the distance actually walked.
+  const x = ch.x / TILE_SIZE;
+  const z = ch.y / TILE_SIZE;
+  if (entry.last) entry.stride += Math.hypot(x - entry.last.x, z - entry.last.z) * STRIDE_PER_BLOCK;
+  entry.last = { x, z };
+
   // Phase offset per agent, so a room of agents doesn't move in lockstep.
   const phase = ch.id * 1.7;
-  let legSwing = 0;
-  let armSwing = 0;
-  let lift = 0;
+  const goal: PoseValues = { ...REST };
+  goal.breathe = 1 + Math.sin(time * 1.6 + phase) * 0.012;
+
   if (walking) {
-    const swing = Math.sin(time * VOXEL_WALK_SWING_SPEED + phase);
-    legSwing = swing * VOXEL_WALK_SWING;
-    armSwing = -swing * VOXEL_WALK_SWING * 0.6;
-    lift = Math.abs(swing) * 0.012;
+    const swing = Math.sin(entry.stride);
+    goal.legL = swing * VOXEL_WALK_SWING;
+    goal.legR = -swing * VOXEL_WALK_SWING;
+    goal.armL = -swing * VOXEL_WALK_SWING * 0.7;
+    goal.armR = swing * VOXEL_WALK_SWING * 0.7;
+    // Two soft bobs per stride, a slight forward lean and a sway of the hips.
+    goal.bodyY = Math.abs(Math.cos(entry.stride)) * 0.03;
+    goal.lean = 0.06;
+    goal.sway = Math.sin(entry.stride) * 0.035;
+    goal.headX = -0.04;
+  } else if (seated) {
+    goal.bodyY = VOXEL_SEAT_HEIGHT - CHIBI_HIP + 0.02;
+    goal.legL = -Math.PI / 2;
+    goal.legR = -Math.PI / 2;
+    if (typing) {
+      // Typing comes in bursts: quick alternating taps, then a short pause to read.
+      const burst = Math.sin(time * 0.9 + phase) > -0.35 ? 1 : 0;
+      const tap = Math.sin(time * VOXEL_TYPE_SPEED * 1.4 + phase) * 0.07 * burst;
+      goal.armL = -1.28 + tap;
+      goal.armR = -1.28 - tap;
+      goal.lean = 0.08;
+      goal.headX = 0.14 + (1 - burst) * 0.05;
+      goal.headY = (1 - burst) * Math.sin(time * 0.5 + phase) * 0.15;
+    } else {
+      // Waiting at the desk: lean back, hands in the lap, glance around.
+      goal.armL = -0.5;
+      goal.armR = -0.5;
+      goal.lean = -0.1;
+      goal.headX = -0.05;
+      goal.headY = Math.sin(time * 0.4 + phase) * 0.35;
+    }
+  } else {
+    // Standing: shift weight from foot to foot now and then, look around.
+    const shift = Math.sin(time * 0.45 + phase);
+    goal.sway = shift * 0.025;
+    goal.armL = 0.05 + shift * 0.03;
+    goal.armR = 0.05 - shift * 0.03;
+    goal.headY = Math.sin(time * 0.3 + phase) * 0.3;
+    goal.headX = Math.sin(time * 0.21 + phase) * 0.06;
   }
 
-  if (seated) {
-    rig.body.position.y = VOXEL_SEAT_HEIGHT - CHIBI_HIP + 0.02;
-    rig.leftLeg.rotation.x = -Math.PI / 2;
-    rig.rightLeg.rotation.x = -Math.PI / 2;
-  } else {
-    rig.body.position.y = lift;
-    rig.leftLeg.rotation.x = legSwing;
-    rig.rightLeg.rotation.x = -legSwing;
+  // Ease every joint toward its goal (walk swings follow faster).
+  const shown = entry.shown;
+  const ease = 1 - Math.exp(-(walking ? POSE_EASE * 2.5 : POSE_EASE) * delta);
+  for (const key of Object.keys(goal) as Array<keyof PoseValues>) {
+    shown[key] += (goal[key] - shown[key]) * ease;
   }
-
-  if (typing) {
-    // Arms reach forward to the keyboard with small, calm taps; eyes on the screen.
-    const tap = Math.sin(time * VOXEL_TYPE_SPEED + phase) * 0.06;
-    rig.leftArm.rotation.x = -1.3 + tap;
-    rig.rightArm.rotation.x = -1.3 - tap;
-    rig.head.rotation.x = 0.12;
-    rig.head.rotation.y = 0;
-  } else {
-    rig.leftArm.rotation.x = armSwing;
-    rig.rightArm.rotation.x = -armSwing;
-    // Idle: a slow look around.
-    rig.head.rotation.x = 0;
-    rig.head.rotation.y = walking ? 0 : Math.sin(time * 0.35 + phase) * 0.12;
-  }
+  rig.body.position.y = shown.bodyY;
+  rig.body.rotation.x = shown.lean;
+  rig.body.rotation.z = shown.sway;
+  rig.body.scale.y = shown.breathe;
+  rig.leftLeg.rotation.x = shown.legL;
+  rig.rightLeg.rotation.x = shown.legR;
+  rig.leftArm.rotation.x = shown.armL;
+  rig.rightArm.rotation.x = shown.armR;
+  rig.head.rotation.x = shown.headX;
+  rig.head.rotation.y = shown.headY;
 
   // Appear / disappear effect, and helpers drawn a bit smaller.
   let scale = ch.isSubagent ? VOXEL_SUBAGENT_SCALE : 1;
   if (ch.matrixEffect) {
     const progress = Math.min(1, ch.matrixEffectTimer / MATRIX_EFFECT_DURATION_SEC);
-    scale *= ch.matrixEffect === 'spawn' ? progress : 1 - progress;
+    // Ease out: pop up quickly, settle gently.
+    const eased = 1 - (1 - progress) ** 3;
+    scale *= ch.matrixEffect === 'spawn' ? eased : 1 - eased;
   }
   rig.root.scale.setScalar(Math.max(scale, 0.001));
   entry.label.position.y = VOXEL_LABEL_HEIGHT + (seated ? VOXEL_SEAT_HEIGHT - CHIBI_HIP : 0);
