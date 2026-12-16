@@ -1,17 +1,15 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { BloomEffect, VignetteEffect } from 'postprocessing';
-import { type RefObject, useRef } from 'react';
-import { Color, type DirectionalLight, type HemisphereLight } from 'three';
+import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { Color, type DirectionalLight, FogExp2, type HemisphereLight } from 'three';
 
 import {
-  VOXEL_BLOOM_NIGHT_STRENGTH,
-  VOXEL_BLOOM_STRENGTH,
   VOXEL_SHADOW_BIAS,
   VOXEL_SHADOW_MAP_SIZE,
   VOXEL_SHADOW_MARGIN,
   VOXEL_SHADOW_NORMAL_BIAS,
-  VOXEL_VIGNETTE_DARKNESS,
 } from '../constants.js';
+import { useLook } from '../lookSetting.js';
 import type { Vec3 } from './cameraFit.js';
 import { skyAt } from './dayNight.js';
 import { applyOutdoorTint, liveLight } from './liveLight.js';
@@ -32,17 +30,33 @@ const BEAM_STEP_HOURS = 1 / 6;
 /**
  * Torovia: the sun (or moon) and the sky light for the time of day, updated
  * every frame without re-rendering React. Also tells the rest of the office how
- * dark it is (liveLight), so lamps and windows can glow.
+ * dark it is (liveLight), so lamps and windows can glow. The active look brings
+ * its own sky colours, sun/fill strength, fog, bloom and vignette.
  */
 export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
+  const look = useLook();
   const sun = useRef<DirectionalLight>(null);
   const fill = useRef<HemisphereLight>(null);
   const scene = useThree((state) => state.scene);
   const lastStep = useRef<number | null>(null);
+  const fog = useMemo(
+    () => (look.fog.density > 0 ? new FogExp2(look.fog.day, look.fog.density) : null),
+    [look],
+  );
+  const fogDay = useMemo(() => new Color(look.fog.day), [look]);
+  const fogNight = useMemo(() => new Color(look.fog.night), [look]);
+
+  // A look with fog owns the scene's fog; leaving it clears the fog again.
+  useEffect(
+    () => () => {
+      if (fog && scene.fog === fog) scene.fog = null;
+    },
+    [fog, scene],
+  );
 
   useFrame(() => {
     const hour = currentHour();
-    const sky = skyAt(hour);
+    const sky = skyAt(hour, look);
 
     const light = sun.current;
     if (light) {
@@ -61,6 +75,13 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
       hemi.intensity = sky.fillIntensity;
     }
     if (scene.background instanceof Color) scene.background.copy(sky.background);
+    if (fog) {
+      if (scene.fog !== fog) scene.fog = fog;
+      fog.color.copy(fogDay).lerp(fogNight, sky.night);
+      fog.density = look.fog.density + (look.fog.nightDensity - look.fog.density) * sky.night;
+    } else if (scene.fog) {
+      scene.fog = null;
+    }
 
     liveLight.night = sky.night;
     liveLight.shafts = sky.sunUp ? sky.shafts : 0;
@@ -70,10 +91,10 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
 
     if (bloom.current) {
       bloom.current.intensity =
-        VOXEL_BLOOM_STRENGTH + (VOXEL_BLOOM_NIGHT_STRENGTH - VOXEL_BLOOM_STRENGTH) * sky.night;
+        look.bloom.strength + (look.bloom.night - look.bloom.strength) * sky.night;
     }
     if (vignette.current) {
-      vignette.current.darkness = VOXEL_VIGNETTE_DARKNESS + 0.15 * sky.night;
+      vignette.current.darkness = look.vignette + (look.vignetteNight - look.vignette) * sky.night;
     }
 
     // Sunbeams are built from the sun's direction; rebuild them only now and then.

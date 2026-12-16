@@ -42,7 +42,17 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/constants.ts', 'src/fonts/**', 'src/office/sprites/**', 'src/characters/art/**'],
+    files: [
+      'src/constants.ts',
+      'src/fonts/**',
+      'src/office/sprites/**',
+      'src/characters/art/**',
+      // The look layer is theme definition + full-screen painted art.
+      'src/lookStyle.ts',
+      'src/LookOverlay.tsx',
+      // Tests assert exact colours, so literals are the point.
+      'test/**',
+    ],
     rules: {
       'pixel-agents/no-inline-colors': 'off',
       'pixel-agents/pixel-shadow': 'off',
