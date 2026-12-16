@@ -966,9 +966,9 @@ export const VOXEL_FLOOR_TINT_BOOST = 1.12;
 export const VOXEL_SSAO_RADIUS = 0.6;
 export const VOXEL_SSAO_INTENSITY = 2.2;
 export const VOXEL_BLOOM_THRESHOLD = 0.92;
-export const VOXEL_BLOOM_STRENGTH = 0.85;
+export const VOXEL_BLOOM_STRENGTH = 0.65;
 export const VOXEL_BLOOM_RADIUS = 0.55;
-export const VOXEL_VIGNETTE_DARKNESS = 0.55;
+export const VOXEL_VIGNETTE_DARKNESS = 0.38;
 /** Glowing things (screens, lamps, LEDs) are drawn this much brighter than white, so only they bloom. */
 export const VOXEL_GLOW_BOOST = 2.4;
 
@@ -1137,8 +1137,8 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
     sun: '#ff7040',
     sunI: 0,
     fill: '#ffbe84',
-    fillI: 0.9,
-    ground: '#24160f',
+    fillI: 1.1,
+    ground: '#3b2922',
     bg: '#0b1024',
     tint: '#4a5894',
     night: 1,
@@ -1173,8 +1173,8 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
     sun: '#ff8a48',
     sunI: 3.6,
     fill: '#ffc6a0',
-    fillI: 1.1,
-    ground: '#5e3e2c',
+    fillI: 1.26,
+    ground: '#6b4b36',
     bg: '#efa57a',
     tint: '#ffcaa8',
     night: 0.2,
@@ -1218,7 +1218,7 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
   },
 ];
 /** Bloom and vignette by day and at night (the glow of lamps carries further in the dark). */
-export const VOXEL_BLOOM_NIGHT_STRENGTH = 1.35;
+export const VOXEL_BLOOM_NIGHT_STRENGTH = 0.95;
 /** How brightly lamp and screen light pools show by day, and the extra at night. */
 export const VOXEL_POOL_DAY = 0.45;
 export const VOXEL_POOL_NIGHT_BOOST = 1.25;

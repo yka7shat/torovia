@@ -11,13 +11,16 @@ import { hourOf } from './dayNight.js';
 
 export type VoxelTime = { mode: 'live' } | { mode: 'fixed'; hour: number };
 
+export const STARTER_LIGHTING_HOUR = 17.9;
+
 const listeners = new Set<() => void>();
 let current: VoxelTime = readStored();
 
 function readStored(): VoxelTime {
   try {
     const raw = localStorage.getItem(VOXEL_TIME_KEY);
-    if (raw === null || raw === 'live') return { mode: 'live' };
+    if (raw === null) return { mode: 'fixed', hour: STARTER_LIGHTING_HOUR };
+    if (raw === 'live') return { mode: 'live' };
     const hour = Number(raw);
     return Number.isFinite(hour) && hour >= 0 && hour < 24
       ? { mode: 'fixed', hour }
