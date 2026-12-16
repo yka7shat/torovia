@@ -34,6 +34,7 @@ interface AddAgentCall {
   seatId?: string;
   skipSpawnEffect?: boolean;
   directoryName?: string;
+  role?: string;
 }
 
 /** A fake office that records addAgent calls, mirroring how officeCanvasCursor
@@ -55,15 +56,15 @@ function fakeOffice(existing: number[] = []): ExistingAgentsOffice & {
     synced,
     rested,
     characters: { has: (id: number) => ids.has(id) },
-    addAgent: (id, palette, repeat, seatId, skipSpawnEffect, directoryName) => {
+    addAgent: (id, palette, repeat, seatId, skipSpawnEffect, directoryName, _nearAgentId, role) => {
       ids.add(id);
-      calls.push({ id, palette, repeat, seatId, skipSpawnEffect, directoryName });
+      calls.push({ id, palette, repeat, seatId, skipSpawnEffect, directoryName, role });
     },
     setHeadless: (id, isHeadless) => {
       if (isHeadless) headless.push(id);
     },
-    syncAgent: (id, palette, repeat, seatId) => {
-      synced.push({ id, palette, repeat, seatId });
+    syncAgent: (id, palette, repeat, seatId, role) => {
+      synced.push({ id, palette, repeat, seatId, role });
     },
     restAgent: (id) => {
       rested.push(id);
@@ -77,7 +78,7 @@ test('layout ready: adds restored agents immediately with their seat metadata', 
   const os = fakeOffice();
   const pending: PendingAgent[] = [];
   const meta: Record<number, ExistingAgentMeta> = {
-    5: { palette: 2, repeat: 90, seatId: 'seat-a' },
+    5: { palette: 2, repeat: 90, seatId: 'seat-a', role: 'content-agent' },
   };
   const directoryNames: Record<number, string> = { 5: 'alpha' };
 
@@ -94,6 +95,7 @@ test('layout ready: adds restored agents immediately with their seat metadata', 
       seatId: 'seat-a',
       skipSpawnEffect: true,
       directoryName: 'alpha',
+      role: 'content-agent',
     },
   ]);
   // the snapshot doesn't say who is working: the replay does, so it starts at rest
@@ -106,7 +108,7 @@ test('layout not ready: buffers restored agents for the later layoutLoaded flush
   const os = fakeOffice();
   const pending: PendingAgent[] = [];
   const meta: Record<number, ExistingAgentMeta> = {
-    5: { palette: 2, repeat: 90, seatId: 'seat-a' },
+    5: { palette: 2, repeat: 90, seatId: 'seat-a', role: 'content-agent' },
   };
   const directoryNames: Record<number, string> = { 5: 'alpha' };
 
@@ -122,6 +124,7 @@ test('layout not ready: buffers restored agents for the later layoutLoaded flush
       seatId: 'seat-a',
       directoryName: 'alpha',
       isHeadless: false,
+      role: 'content-agent',
     },
   ]);
 });
@@ -145,12 +148,14 @@ test('layout ready: an agent the office already shows takes the server look and 
   const os = fakeOffice([5]);
   const pending: PendingAgent[] = [];
   const meta: Record<number, ExistingAgentMeta> = {
-    5: { palette: 2, repeat: 0, seatId: 'seat-a' },
+    5: { palette: 2, repeat: 0, seatId: 'seat-a', role: 'content-agent' },
   };
 
   reconcileExistingAgents(os, [5], meta, {}, true, pending);
 
-  assert.deepEqual(os.synced, [{ id: 5, palette: 2, repeat: 0, seatId: 'seat-a' }]);
+  assert.deepEqual(os.synced, [
+    { id: 5, palette: 2, repeat: 0, seatId: 'seat-a', role: 'content-agent' },
+  ]);
 });
 
 test('layout ready: a mixed roster adds only the missing agent', () => {
@@ -210,6 +215,7 @@ test('layout ready: agent with no metadata is still added with undefined fields'
       seatId: undefined,
       skipSpawnEffect: true,
       directoryName: undefined,
+      role: undefined,
     },
   ]);
 });

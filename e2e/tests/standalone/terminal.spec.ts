@@ -8,7 +8,7 @@ import {
   waitForClaudeHookSetup,
 } from '../../helpers/mock-claude';
 import { expectOverlayCount, expectOverlayVisible } from '../../helpers/office';
-import { clickAddAgent, setSettings } from '../../helpers/webview';
+import { clickAddAgent, getLaunchDrawer, setSettings } from '../../helpers/webview';
 
 /**
  * The standalone embedded terminal: browser "+ Agent" → server-side PTY running
@@ -63,7 +63,12 @@ test.describe('Standalone / terminal', () => {
 
     // Launch from the browser: the press opens the Directory drawer, and the
     // click on its single row (the server's start directory) sends launchAgent.
-    await clickAddAgent(page);
+    await page.getByRole('button', { name: 'New agent' }).click();
+    const drawer = getLaunchDrawer(page);
+    const contentAgent = drawer.getByRole('button', { name: 'Content Agent', exact: true });
+    await contentAgent.click();
+    await expect(contentAgent).toHaveAttribute('aria-pressed', 'true');
+    await drawer.getByTestId('directory-row').first().getByRole('button').first().click();
 
     // Control plane: terminalSessionOpened -> an agent card (the drawer tab).
     const agentCard = page.getByTitle('Agent 1');
@@ -91,6 +96,16 @@ test.describe('Standalone / terminal', () => {
     await expect(page.locator('.xterm').first()).toContainText('mock claude session', {
       timeout: 15_000,
     });
+
+    // The 3D office uses the same live runtime and exposes the agent terminal.
+    await page.evaluate(() => localStorage.setItem('torovia.voxelView', '1'));
+    await page.reload();
+    const team = page.getByTestId('voxel-team-panel');
+    await expect(team.getByText('Content Agent', { exact: true })).toBeVisible();
+    const openTerminal = team.getByRole('button', { name: /Open terminal for/ });
+    await expect(openTerminal).toBeVisible();
+    await openTerminal.click();
+    await expect(page.locator('.xterm:visible').first()).toContainText('mock claude session');
 
     // Close from the card: PTY killed, tab removed, character despawns.
     await page.getByTitle('Agent 1').locator('button[title="Close agent"]').click();

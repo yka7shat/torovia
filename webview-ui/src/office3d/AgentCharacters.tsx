@@ -36,7 +36,7 @@ import {
   VOXEL_TYPE_SPEED,
   VOXEL_WALK_SWING,
 } from '../constants.js';
-import { getActivityText } from '../office/components/activityText.js';
+import { agentLabelText, getActivityText } from '../office/components/activityText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { Character, ToolActivity } from '../office/types.js';
 import { CharacterState, Direction } from '../office/types.js';
@@ -207,7 +207,7 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
       pose(entry, ch, officeState, time, delta);
       entry.rig.root.position.set(ch.x / TILE_SIZE - cols / 2, 0, ch.y / TILE_SIZE - rows / 2);
 
-      const text = ch.isGreeter
+      const activity = ch.isGreeter
         ? 'Hello!'
         : getActivityText(
             ch.id,
@@ -216,7 +216,10 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
             ch.bubbleType,
             ch.waitingAwaitingInput ?? false,
           );
-      const status = ch.isGreeter ? 'idle' : statusOf(ch, text);
+      // A role agent's tag carries its role name (e.g. "Content Agent"), alone
+      // when idle and before the activity otherwise; a plain agent's is unchanged.
+      const text = ch.isGreeter ? activity : agentLabelText(ch.role, activity);
+      const status = ch.isGreeter ? 'idle' : statusOf(ch, activity);
       if (text !== entry.labelText || status !== entry.status) {
         entry.labelText = text;
         entry.status = status;

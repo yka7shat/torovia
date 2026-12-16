@@ -16,6 +16,8 @@ export interface ExistingAgentMeta {
   palette?: number;
   repeat?: number;
   seatId?: string;
+  /** Role id from core/src/roles.ts; absent for a plain agent. */
+  role?: string;
 }
 
 /** An agent buffered until the layout (and its seats) has been built. */
@@ -26,6 +28,7 @@ export interface PendingAgent {
   seatId?: string;
   directoryName?: string;
   isHeadless?: boolean;
+  role?: string;
 }
 
 /** Minimal structural view of OfficeState this reconciler needs. */
@@ -38,12 +41,20 @@ export interface ExistingAgentsOffice {
     preferredSeatId?: string,
     skipSpawnEffect?: boolean,
     directoryName?: string,
+    nearAgentId?: number,
+    role?: string,
   ) => void;
   setHeadless: (id: number, headless: boolean) => void;
   /** Start an agent at rest: not working, resting in its chair if it has one. */
   restAgent: (id: number) => void;
-  /** Give an agent the office already shows the server's look and seat. */
-  syncAgent: (id: number, palette?: number, repeat?: number, seatId?: string) => void;
+  /** Give an agent the office already shows the server's look, seat and role. */
+  syncAgent: (
+    id: number,
+    palette?: number,
+    repeat?: number,
+    seatId?: string,
+    role?: string,
+  ) => void;
 }
 
 /**
@@ -52,7 +63,7 @@ export interface ExistingAgentsOffice {
  * an agent starts out idle, resting in its chair, instead of typing at a turn long over.
  */
 export function restoreAgent(os: ExistingAgentsOffice, p: PendingAgent): void {
-  os.addAgent(p.id, p.palette, p.repeat, p.seatId, true, p.directoryName);
+  os.addAgent(p.id, p.palette, p.repeat, p.seatId, true, p.directoryName, undefined, p.role);
   if (p.isHeadless) os.setHeadless(p.id, true);
   os.restAgent(p.id);
 }
@@ -84,6 +95,7 @@ export function reconcileExistingAgents(
       seatId: m?.seatId,
       directoryName: directoryNames[id],
       isHeadless: headlessAgents[id] === true,
+      ...(m?.role !== undefined ? { role: m.role } : {}),
     };
     if (layoutReady) {
       if (!os.characters.has(p.id)) {
@@ -93,7 +105,7 @@ export function reconcileExistingAgents(
         // Already shown (a reconnect): the snapshot is the truth. Keeping the
         // office's own look and seat and saving them back reshuffled the
         // office for every other viewer.
-        os.syncAgent(p.id, p.palette, p.repeat, p.seatId);
+        os.syncAgent(p.id, p.palette, p.repeat, p.seatId, p.role);
       }
     } else {
       pending.push(p);

@@ -4,6 +4,7 @@ import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DEFAULT_CHARACTER_PROFILES } from '../../core/src/defaultCharacterProfiles.js';
+import { CONTENT_AGENT_INSTRUCTIONS } from '../../core/src/roles.js';
 import { AgentRuntime } from '../src/agentRuntime.js';
 import { AgentStateStore } from '../src/agentStateStore.js';
 import {
@@ -333,6 +334,19 @@ describe('clientMessageHandler: areas + carpet wire ordering', () => {
 
       const mappings = sent[iAreaMappings] as { mappings?: Record<string, string[]> };
       expect(mappings.mappings).toEqual({ frontend: ['Engineering'] });
+    });
+
+    it('carries a role in existingAgents so a reload shows it', () => {
+      store.set(1, createTestAgent({ id: 1, role: 'content-agent' }));
+      store.set(2, createTestAgent({ id: 2, sessionId: 'sess-2' }));
+
+      handleClientMessage({ type: 'webviewReady' }, (m) => sent.push(m), ctx);
+
+      const existing = sent.find((m) => m.type === 'existingAgents') as {
+        agentMeta?: Record<number, { role?: string }>;
+      };
+      expect(existing.agentMeta?.[1].role).toBe('content-agent');
+      expect(existing.agentMeta?.[2].role).toBeUndefined();
     });
 
     it('emits layoutLoaded after existingAgents so buffered agents materialize', () => {
@@ -1010,6 +1024,47 @@ describe('clientMessageHandler: standalone terminal control plane', () => {
     const id = [...store][0][0];
     expect(manager.has(id)).toBe(true);
     expect(broadcasts).toContainEqual({ type: 'terminalSessionOpened', agentId: id });
+  });
+
+  it('launchAgent with a role appends its instructions and records the role', () => {
+    // The browser sends only the id; the server resolves it against its own
+    // list, so the launched command carries the server's text, not the page's.
+    const { manager, spawnArgs } = workingPtyManager();
+
+    dispatch({ type: 'launchAgent', role: 'content-agent' }, ctx({ runtime, ptyManager: manager }));
+
+    expect(store.size).toBe(1);
+    const agent = [...store][0][1];
+    expect(agent.role).toBe('content-agent');
+    expect(spawnArgs[0]).toEqual([
+      '--session-id',
+      agent.sessionId,
+      '--append-system-prompt',
+      CONTENT_AGENT_INSTRUCTIONS,
+    ]);
+  });
+
+  it('launchAgent refuses an unknown role without launching anything', () => {
+    // An id outside the list must not half-launch, and must not become a
+    // prompt: the launch is dropped whole.
+    for (const role of ['not-a-role', 'content-agent ', 7, {}]) {
+      const { manager, spawned } = workingPtyManager();
+
+      dispatch({ type: 'launchAgent', role }, ctx({ runtime, ptyManager: manager }));
+
+      expect(store.size).toBe(0);
+      expect(spawned).toHaveLength(0);
+      expect(sent.some((m) => m.type === 'terminalSessionOpened')).toBe(false);
+    }
+  });
+
+  it('launchAgent without a role is exactly the old plain launch', () => {
+    const { manager, spawnArgs } = workingPtyManager();
+
+    dispatch({ type: 'launchAgent' }, ctx({ runtime, ptyManager: manager }));
+
+    expect([...store][0][1].role).toBeUndefined();
+    expect(spawnArgs[0]).not.toContain('--append-system-prompt');
   });
 
   it('launchAgent with a roster pick moves it to the front of the roster', () => {

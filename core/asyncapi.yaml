@@ -225,6 +225,12 @@ components:
             The seat the agent should take when it is free (a resumed
             conversation's agent returns to where it sat). Absent, the office
             picks one.
+        role:
+          type: string
+          description: >-
+            Role id from the server's role list (see core/src/roles.ts), e.g.
+            "content-agent". Absent for a plain agent. The office looks the id
+            up to show the role's name and prefer its Area.
 
     AgentClosed:
       description: An agent has been removed from the office.
@@ -1250,6 +1256,12 @@ components:
             Character the agent wears, as an index into the character profiles
             (picked from the roster). Absent, the Directory's default characters
             apply, else the server picks one at random.
+        role:
+          type: string
+          description: >-
+            Role id from the server's role list (see core/src/roles.ts), e.g.
+            "content-agent". Absent means a plain agent. Unknown ids are
+            refused (nothing is launched); the client never sends instructions.
 
     FocusAgent:
       description: Focus an agent's terminal.
@@ -1741,7 +1753,7 @@ components:
 
     AgentSeatMeta:
       description: |
-        Seat metadata associated with an agent (palette index, repeat, seat ID).
+        Seat metadata associated with an agent (palette index, repeat, seat ID, role).
         Used in `existingAgents.agentMeta`. All fields optional because some agents
         may not have a seat assignment yet.
       type: object
@@ -1753,6 +1765,9 @@ components:
           type: integer
         seatId:
           type: string
+        role:
+          type: string
+          description: Role id from the server's role list; absent for a plain agent.
 
     SeatAssignment:
       description: |

@@ -105,6 +105,7 @@ export interface AgentCreated {
   palette?: number;
   repeat?: number;
   seatId?: string;
+  role?: string;
 }
 
 export interface AgentClosed {
@@ -129,6 +130,7 @@ export interface AgentSeatMeta {
   palette?: number;
   repeat?: number;
   seatId?: string;
+  role?: string;
 }
 
 export interface AgentStatus {
@@ -533,6 +535,7 @@ export interface LaunchAgent {
   type: 'launchAgent';
   directoryPath?: string;
   palette?: number;
+  role?: string;
 }
 
 export interface FocusAgent {

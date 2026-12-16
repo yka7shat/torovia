@@ -1,3 +1,4 @@
+import { findAgentRole } from '../../../../core/src/roles.js';
 import type { ToolActivity } from '../types.js';
 
 // Both turn-end states show the green checkmark bubble. A finished turn (Stop)
@@ -36,4 +37,14 @@ export function getActivityText(
   }
 
   return 'Idle';
+}
+
+/** The single-line label above an agent's head: its role's name (e.g.
+ *  "Content Agent") for a role agent, alone when idle and before the activity
+ *  otherwise; the activity alone for a plain agent. Unknown role ids are
+ *  ignored, so the label falls back to the plain form. */
+export function agentLabelText(roleId: string | undefined, activity: string): string {
+  const role = findAgentRole(roleId);
+  if (!role) return activity;
+  return activity === 'Idle' ? role.name : `${role.name} · ${activity}`;
 }
