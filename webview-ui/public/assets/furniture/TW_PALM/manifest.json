@@ -1,0 +1,14 @@
+{
+  "id": "TW_PALM",
+  "name": "Palm Tree",
+  "category": "decor",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 2,
+  "width": 32,
+  "height": 48,
+  "footprintW": 2,
+  "footprintH": 3,
+  "file": "TW_PALM.png"
+}

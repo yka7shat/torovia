@@ -65,6 +65,7 @@ import {
   VOXEL_WORKTOP_COLOR,
 } from '../constants.js';
 import type { SpriteData } from '../office/types.js';
+import { isWonderModel, isWonderWallPiece, wonderModel } from './wonders/wonderModels.js';
 
 /**
  * Torovia: block models for the office furniture.
@@ -148,6 +149,8 @@ export type FurnitureKind =
   | 'showLamp'
   | 'showPlant'
   | 'showSignature'
+  // Torovia Wonders pack (TW_*): one kind, each piece has its own recipe.
+  | 'wonder'
   | 'unknown';
 
 /** Match the furniture's asset id to a kind. Unknown items are shown as a flat picture. */
@@ -218,6 +221,8 @@ export function furnitureKind(type: string): FurnitureKind {
     type,
   );
   if (showroom && SHOWROOM_KINDS[showroom[1]]) return SHOWROOM_KINDS[showroom[1]];
+  if (isWonderWallPiece(type)) return 'wallPicture';
+  if (isWonderModel(type)) return 'wonder';
   for (const [pattern, kind] of KIND_RULES) if (pattern.test(type)) return kind;
   return 'unknown';
 }
@@ -435,6 +440,8 @@ export function buildModel(input: ModelInput): ModelBox[] {
       return showroomPlant(input);
     case 'showSignature':
       return showroomSignature(input);
+    case 'wonder':
+      return wonderModel(input.type, input.width, input.depth);
     default:
       return [];
   }

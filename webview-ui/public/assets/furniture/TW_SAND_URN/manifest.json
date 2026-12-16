@@ -1,0 +1,14 @@
+{
+  "id": "TW_SAND_URN",
+  "name": "Desert Urn",
+  "category": "decor",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 16,
+  "height": 16,
+  "footprintW": 1,
+  "footprintH": 1,
+  "file": "TW_SAND_URN.png"
+}
