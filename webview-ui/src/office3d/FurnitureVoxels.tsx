@@ -132,6 +132,7 @@ function buildObjects(layout: OfficeLayout): {
     const mesh = new Mesh(new PlaneGeometry(picture.width, picture.height), material);
     mesh.position.set(picture.x, picture.y, picture.z);
     mesh.rotation.y = picture.rotationY;
+    mesh.rotation.z = picture.rotationZ ?? 0;
     if (picture.mirrored) mesh.scale.x = -1;
     mesh.receiveShadow = true;
     pickIds.set(mesh, [picture.key]);

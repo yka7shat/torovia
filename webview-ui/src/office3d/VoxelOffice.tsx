@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postprocessing';
+import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
@@ -157,8 +158,8 @@ export function VoxelOffice({
       </div>
       {/* Right: beside the column of agent cards, never under it. */}
       <div
-        className="absolute top-8 flex flex-col items-end gap-8 pointer-events-none"
-        style={{ right: TERMINAL_SIDEBAR_WIDTH_PX + 8 }}
+        className="pointer-events-none absolute right-8 top-8 z-10 flex flex-col items-end gap-8 md:right-[var(--voxel-office-right)]"
+        style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
       >
         <div className="flex items-center gap-8 pointer-events-auto">
           <Button
@@ -186,7 +187,7 @@ export function VoxelOffice({
           </Button>
         )}
         {editFurniture && onLayoutEdit && (
-          <div className="pointer-events-auto max-h-[55vh] w-[252px] max-w-[65vw] overflow-auto border-2 border-border bg-btn-bg p-8 text-sm text-text-solid shadow-pixel">
+          <div className="pointer-events-auto max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel">
             <FurnitureInspector
               layout={layout}
               selected={selectedFurniture}
