@@ -117,7 +117,11 @@ export interface FurnitureAppearance {
   width?: number;
   height?: number;
   depth?: number;
-  parts?: Record<string, { color?: string; size?: number }>;
+  turns?: number;
+  parts?: Record<
+    string,
+    { color?: string; size?: number; width?: number; height?: number; depth?: number }
+  >;
 }
 
 export interface PlacedFurniture {

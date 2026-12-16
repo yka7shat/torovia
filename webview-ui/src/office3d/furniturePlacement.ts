@@ -41,6 +41,7 @@ export interface FurniturePicture {
   width: number;
   height: number;
   rotationY: number;
+  rotationZ?: number;
   mirrored: boolean;
 }
 
@@ -118,6 +119,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
     const widthScale = scale(appearance?.width);
     const heightScale = scale(appearance?.height);
     const depthScale = scale(appearance?.depth);
+    const extraTurns = Number.isInteger(appearance?.turns) ? (appearance?.turns ?? 0) % 4 : 0;
 
     if (item.kind === 'wallPicture') {
       const picture = wallPicture(item, layout, tileAt);
@@ -126,6 +128,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
         parts.set(item.uid, palette);
         pictures.push({
           ...picture,
+          rotationZ: (extraTurns * Math.PI) / 2,
           sprite: recolorSprite(item.sprite, item.item, palette),
           width: picture.width * widthScale,
           height: picture.height * heightScale,
@@ -135,8 +138,9 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       continue;
     }
 
-    const turns = QUARTER_TURNS[item.facing] ?? 0;
-    const sideways = turns % 2 === 1;
+    const baseTurns = QUARTER_TURNS[item.facing] ?? 0;
+    const turns = (baseTurns + extraTurns + 4) % 4;
+    const sideways = baseTurns % 2 === 1;
     const { footprint } = item;
     // Centre of the footprint, in the same units as blockPosition.
     const first = blockPosition(footprint.col, footprint.row, cols, rows);
@@ -162,7 +166,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
         z: centerZ + (depthScale - 1) * 0.12,
         width: item.spriteWidth * widthScale,
         height: item.spriteHeight * heightScale,
-        rotationY: 0,
+        rotationY: (extraTurns * Math.PI) / 2,
         mirrored: item.facing === 'left',
       });
       continue;
@@ -188,7 +192,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
               x: box.x - centerX,
               z: box.z - centerZ,
             },
-            (4 - turns) % 4,
+            (4 - baseTurns) % 4,
           ),
         ),
       );
@@ -199,17 +203,19 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
     );
     const place = (box: ModelBox, index?: number): PlacedBox => {
       const part = index === undefined ? undefined : appearance?.parts?.[String(index)];
-      const partSize = scale(part?.size);
+      const partWidth = scale(part?.width ?? part?.size);
+      const partHeight = scale(part?.height ?? part?.size);
+      const partDepth = scale(part?.depth ?? part?.size);
       const turned = turn(
         {
           ...box,
           color: validHex(part?.color) ? part.color : tint(box.color, appearance?.color),
           x: box.x * widthScale,
           z: box.z * depthScale,
-          y: (box.y + (box.h * (1 - partSize)) / 2) * heightScale,
-          w: box.w * widthScale * partSize,
-          d: box.d * depthScale * partSize,
-          h: box.h * heightScale * partSize,
+          y: (box.y + (box.h * (1 - partHeight)) / 2) * heightScale,
+          w: box.w * widthScale * partWidth,
+          d: box.d * depthScale * partDepth,
+          h: box.h * heightScale * partHeight,
         },
         turns,
       );
