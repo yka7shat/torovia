@@ -399,11 +399,11 @@ function table({ width, depth, palette }: ModelInput, height: number): ModelBox[
     // A thin edge band in a lighter shade catches the light like a real oak top.
     {
       x: 0,
-      z: d / 2 - 0.006,
-      y: height - top,
-      w,
-      h: top,
-      d: 0.012,
+      z: d / 2 + 0.004,
+      y: height - top + 0.005,
+      w: w - 0.02,
+      h: top - 0.01,
+      d: 0.008,
       color: shade(palette.main, 1.12),
     },
     // A slim apron under the top, set back from the edge.
@@ -529,6 +529,15 @@ function sofa({ width, depth, palette }: ModelInput): ModelBox[] {
       h: seatTop - baseY - 0.16,
       d: d - back - 0.04,
       color: cushion,
+    });
+    boxes.push({
+      x,
+      z: d / 2 - 0.013,
+      y: seatTop - 0.035,
+      w: each - 0.07,
+      h: 0.012,
+      d: 0.012,
+      color: shade(body, 0.68),
     });
     boxes.push({
       x,

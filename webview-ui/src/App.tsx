@@ -564,6 +564,7 @@ function App() {
         <Suspense fallback={null}>
           <VoxelOffice
             layout={officeState.layout}
+            onLayoutEdit={officeReadOnly ? undefined : editor.applyEdit}
             zoom={editor.zoom}
             officeState={officeState}
             agentTools={agentTools}

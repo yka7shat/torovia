@@ -957,7 +957,7 @@ export const VOXEL_SKIRTING_HEIGHT = 0.16;
 export const VOXEL_TRIM_COLOR = '#6a4a32';
 /** The lawn the office stands on, and how far it reaches past the walls (blocks). */
 export const VOXEL_GRASS_COLOR = '#6fae3c';
-export const VOXEL_GRASS_MARGIN = 30;
+export const VOXEL_GRASS_MARGIN = 68;
 /** Textured floors are tinted by the floor's 2D colour, brightened by this factor
  *  (the textures are light grey, so this keeps the 2D colour's brightness). */
 export const VOXEL_FLOOR_TINT_BOOST = 1.12;

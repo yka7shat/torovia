@@ -34,7 +34,7 @@ interface CameraRigProps {
 }
 
 /** How far the mouse wheel can zoom in and out from the framed view. */
-const WHEEL_MIN = 0.6;
+const WHEEL_MIN = 0.45;
 const WHEEL_MAX = 7;
 /** Zoom change per wheel step (a standard mouse notch is about 100). */
 const WHEEL_RATE = 0.0016;
@@ -119,8 +119,8 @@ export function CameraRig({ mode, width, depth, zoom, baseZoom, focus, follow }:
         mode === 'side' ? 1 : 1 / Math.sin((VOXEL_DOLLHOUSE_ELEVATION_DEG * Math.PI) / 180);
       pan.current.addScaledVector(right, -dx * perPixel);
       pan.current.addScaledVector(ahead, dy * perPixel * tilt);
-      const limitX = width / 2 + 6;
-      const limitZ = depth / 2 + 6;
+      const limitX = width / 2 + 52;
+      const limitZ = depth / 2 + 44;
       pan.current.x = Math.max(-limitX, Math.min(limitX, pan.current.x));
       pan.current.z = Math.max(-limitZ, Math.min(limitZ, pan.current.z));
     };

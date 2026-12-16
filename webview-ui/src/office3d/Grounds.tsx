@@ -193,8 +193,8 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
   }
 
   // The street along the front: sidewalk, kerb, road with a dashed line, far sidewalk.
-  const streetX0 = x0 - 40;
-  const streetX1 = x1 + 40;
+  const streetX0 = x0 - 62;
+  const streetX1 = x1 + 62;
   const sidewalkZ = z1 + PATH_WIDTH + LAWN_STRIP;
   const roadZ = sidewalkZ + SIDEWALK;
   const farZ = roadZ + ROAD;
@@ -382,6 +382,26 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
   for (let x = streetX0 + 8.5; x < streetX1; x += 9) {
     if (Math.abs(x - mid(x0, x1)) < 3) continue;
     trees.push([x, sidewalkZ - 0.9]);
+  }
+  // A public garden behind the building, reached by a paved loop.
+  const gardenZ = z0 - 24;
+  const gardenX = (x0 + x1) / 2;
+  for (const z of [gardenZ - 7, gardenZ + 7]) {
+    for (let dx = -16; dx < 16; dx++) {
+      slab(gardenX + dx + 0.5, z, 1, 2, pick(VOXEL_PATH_COLORS));
+    }
+  }
+  for (const dx of [-16, 16]) {
+    for (let dz = -6; dz < 6; dz++) {
+      slab(gardenX + dx, gardenZ + dz + 0.5, 2, 1, pick(VOXEL_PATH_COLORS));
+    }
+  }
+  for (let z = gardenZ + 8; z < z0 - PATH_WIDTH; z++) {
+    slab(gardenX, z + 0.5, 2, 1, pick(VOXEL_PATH_COLORS));
+  }
+  for (const dx of [-12, -6, 6, 12]) {
+    bench(solid, gardenX + dx, gardenZ + 5);
+    trees.push([gardenX + dx, gardenZ - 4]);
   }
   for (const [x, z] of trees) tree(solid, x, z, rand, pick);
 
