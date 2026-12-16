@@ -15,7 +15,7 @@ import {
   VOXEL_ZOOM_MAX_FACTOR,
   VOXEL_ZOOM_MIN_FACTOR,
 } from '../constants.js';
-import { fitDistance, viewDirection } from './cameraFit.js';
+import { cameraDepthRange, fitDistance, viewDirection } from './cameraFit.js';
 import type { FocusRegion } from './rooms.js';
 import type { VoxelCameraMode } from './voxelViewSetting.js';
 
@@ -161,8 +161,13 @@ export function CameraRig({ mode, width, depth, zoom, baseZoom, focus, follow }:
     camera.position.lerp(goalPosition, t);
     target.current.lerp(goalTarget, t);
     camera.lookAt(target.current);
-    if (camera.far !== goal.far) {
-      camera.far = goal.far;
+    // Keep nearby floor/grass/light layers distinguishable when viewing a large
+    // office. A fixed 0.1 near plane wastes most depth precision near the camera.
+    // Use the actual eased distance so zooming and room transitions stay stable.
+    const { near, far } = cameraDepthRange(camera.position.distanceTo(target.current), goal.far);
+    if (camera.near !== near || camera.far !== far) {
+      camera.near = near;
+      camera.far = far;
       camera.updateProjectionMatrix();
     }
   });
