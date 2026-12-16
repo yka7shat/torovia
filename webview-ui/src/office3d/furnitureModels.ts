@@ -1,4 +1,7 @@
 import {
+  SHOWROOM_DETAILS,
+  SHOWROOM_STYLES,
+  type ShowroomStyle,
   VOXEL_APPLIANCE_COLOR,
   VOXEL_APPLIANCE_SHADE_COLOR,
   VOXEL_ARCADE_MARQUEE_COLOR,
@@ -134,6 +137,17 @@ export type FurnitureKind =
   | 'beanBag'
   | 'gong'
   | 'wallPicture'
+  // Torovia showroom: three furniture families, one kind per category.
+  | 'showDesk'
+  | 'showChair'
+  | 'showMonitor'
+  | 'showTable'
+  | 'showSofa'
+  | 'showCoffee'
+  | 'showShelf'
+  | 'showLamp'
+  | 'showPlant'
+  | 'showSignature'
   | 'unknown';
 
 /** Match the furniture's asset id to a kind. Unknown items are shown as a flat picture. */
@@ -182,15 +196,43 @@ const KIND_RULES: Array<[RegExp, FurnitureKind]> = [
   [/^BIN/, 'bin'],
 ];
 
+/** The showroom families and the kind each of their pieces uses. */
+const SHOWROOM_KINDS: Record<string, FurnitureKind> = {
+  DESK: 'showDesk',
+  CHAIR: 'showChair',
+  MONITOR: 'showMonitor',
+  TABLE: 'showTable',
+  SOFA: 'showSofa',
+  COFFEE: 'showCoffee',
+  SHELF: 'showShelf',
+  LAMP: 'showLamp',
+  PLANT: 'showPlant',
+  SIGNATURE: 'showSignature',
+};
+
 export function furnitureKind(type: string): FurnitureKind {
+  // Showroom pieces: NORDIC_DESK, ARCADE_MONITOR, WIZARD_SIGNATURE, and the
+  // per-direction members of a rotation group (NORDIC_CHAIR_BACK, ...).
+  // Only known categories, so the older ARCADE_CABINET keeps its normal kind.
+  const showroom = /^(?:NORDIC|ARCADE|WIZARD)_([A-Z]+?)(?:_(?:FRONT|BACK|SIDE))?(?::left)?$/.exec(
+    type,
+  );
+  if (showroom && SHOWROOM_KINDS[showroom[1]]) return SHOWROOM_KINDS[showroom[1]];
   for (const [pattern, kind] of KIND_RULES) if (pattern.test(type)) return kind;
   return 'unknown';
 }
 
+/** Which showroom family a piece belongs to (defaults to Nordic). */
+export function showroomStyle(type: string): ShowroomStyle {
+  if (type.startsWith('ARCADE_')) return SHOWROOM_STYLES.arcade;
+  if (type.startsWith('WIZARD_')) return SHOWROOM_STYLES.wizard;
+  return SHOWROOM_STYLES.nordic;
+}
+
 /** Height of the top of a desk-like kind, or null if things can't sit on it. */
 export function surfaceHeight(kind: FurnitureKind): number | null {
-  if (kind === 'desk' || kind === 'reception') return VOXEL_DESK_HEIGHT;
-  if (kind === 'lowTable') return VOXEL_LOW_TABLE_HEIGHT;
+  if (kind === 'desk' || kind === 'reception' || kind === 'showDesk') return VOXEL_DESK_HEIGHT;
+  if (kind === 'lowTable' || kind === 'showCoffee') return VOXEL_LOW_TABLE_HEIGHT;
   return null;
 }
 
@@ -373,6 +415,26 @@ export function buildModel(input: ModelInput): ModelBox[] {
       return reception(input);
     case 'logoWall':
       return logoWall(input);
+    case 'showDesk':
+      return showroomDesk(input);
+    case 'showChair':
+      return showroomChair(input);
+    case 'showMonitor':
+      return showroomMonitor(input);
+    case 'showTable':
+      return showroomTable(input);
+    case 'showSofa':
+      return showroomSofa(input);
+    case 'showCoffee':
+      return showroomCoffee(input);
+    case 'showShelf':
+      return showroomShelf(input);
+    case 'showLamp':
+      return showroomLamp(input);
+    case 'showPlant':
+      return showroomPlant(input);
+    case 'showSignature':
+      return showroomSignature(input);
     default:
       return [];
   }
@@ -413,7 +475,7 @@ function table({ width, depth, palette }: ModelInput, height: number): ModelBox[
 }
 
 function chair({ width, depth, palette }: ModelInput, cushioned: boolean): ModelBox[] {
-  const size = Math.min(width, depth) * 0.56;
+  const size = Math.min(width, depth) * 0.62;
   const seat = cushioned ? 0.1 : 0.04;
   const seatY = VOXEL_SEAT_HEIGHT - seat;
   const back = -size / 2 + 0.025;
@@ -1781,5 +1843,1227 @@ function logoWall({ width }: ModelInput): ModelBox[] {
     glow: true,
     pool: { radius: VOXEL_LOGO_POOL_RADIUS, strength: 0.45, color: VOXEL_GLASS_NIGHT_COLOR },
   });
+  return boxes;
+}
+
+// ── Showroom families: Nordic Studio, Midnight Arcade, Wizard Guild ──
+//
+// Each family uses the same ten categories, so the showroom can place them the
+// same way, but the shapes and materials are deliberately different. Colours
+// come from the family's ShowroomStyle (constants.ts), with the sprite palette
+// tinting upholstery so a recoloured piece still changes in 3D.
+
+/** Four slightly tapered legs, for the pale Nordic family. */
+function taperedLegs(w: number, d: number, height: number, color: string): ModelBox[] {
+  const lx = w / 2 - 0.04;
+  const lz = d / 2 - 0.04;
+  const boxes: ModelBox[] = [];
+  for (const [x, z] of [
+    [-lx, -lz],
+    [lx, -lz],
+    [-lx, lz],
+    [lx, lz],
+  ]) {
+    boxes.push({ x, z, y: 0, w: 0.075, h: height * 0.55, d: 0.075, color });
+    boxes.push({
+      x,
+      z,
+      y: height * 0.55,
+      w: 0.05,
+      h: height * 0.45,
+      d: 0.05,
+      color: shade(color, 1.08),
+    });
+  }
+  return boxes;
+}
+
+function showroomDesk({ type, width, depth }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const w = width - 0.12;
+  const d = depth - 0.12;
+  const h = VOXEL_DESK_HEIGHT;
+  const top = 0.055;
+  const boxes: ModelBox[] = [];
+  if (type.startsWith('NORDIC_')) {
+    boxes.push({ x: 0, z: 0, y: h - top, w, h: top, d, color: s.woodLight });
+    boxes.push({ x: 0, z: d / 2 - 0.008, y: h - top, w, h: top, d: 0.016, color: s.wood });
+    boxes.push({ x: 0, z: 0, y: h - top - 0.07, w: w - 0.12, h: 0.06, d: d - 0.12, color: s.wood });
+    boxes.push(...taperedLegs(w - 0.1, d - 0.1, h - top, s.wood));
+    // A slim drawer with a soft-close seam and a little brass pull.
+    boxes.push({
+      x: w / 2 - 0.32,
+      z: d / 2 - 0.03,
+      y: h - top - 0.24,
+      w: 0.5,
+      h: 0.17,
+      d: 0.03,
+      color: s.woodLight,
+    });
+    boxes.push({
+      x: w / 2 - 0.32,
+      z: d / 2 - 0.015,
+      y: h - top - 0.245,
+      w: 0.44,
+      h: 0.012,
+      d: 0.01,
+      color: s.ink,
+    });
+    boxes.push({
+      x: w / 2 - 0.32,
+      z: d / 2 - 0.002,
+      y: h - top - 0.19,
+      w: 0.11,
+      h: 0.03,
+      d: 0.018,
+      color: s.metal,
+    });
+    // Sage cable tray under the back edge.
+    boxes.push({
+      x: 0,
+      z: -d / 2 + 0.14,
+      y: h - top - 0.12,
+      w: w - 0.3,
+      h: 0.06,
+      d: 0.14,
+      color: s.fabric,
+    });
+  } else if (type.startsWith('ARCADE_')) {
+    boxes.push({ x: 0, z: 0, y: h - top, w, h: top, d, color: s.woodLight });
+    boxes.push({
+      x: 0,
+      z: d / 2 - 0.004,
+      y: h - top,
+      w,
+      h: 0.024,
+      d: 0.012,
+      color: s.accent,
+      glow: true,
+    });
+    boxes.push({
+      x: 0,
+      z: -d / 2 + 0.004,
+      y: h - top,
+      w,
+      h: 0.012,
+      d: 0.008,
+      color: s.glow,
+      glow: true,
+    });
+    boxes.push({
+      x: 0,
+      z: 0,
+      y: h - top - 0.08,
+      w: w - 0.1,
+      h: 0.07,
+      d: d - 0.1,
+      color: s.woodLight,
+    });
+    // Cable tray and a faint under-desk wash.
+    boxes.push({
+      x: 0,
+      z: -d / 2 + 0.16,
+      y: h - top - 0.14,
+      w: w - 0.24,
+      h: 0.05,
+      d: 0.14,
+      color: s.ink,
+    });
+    boxes.push({
+      x: 0,
+      z: 0,
+      y: h - top - 0.075,
+      w: w - 0.24,
+      h: 0.012,
+      d: 0.02,
+      color: s.fabric,
+      glow: true,
+    });
+    for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) {
+      boxes.push({
+        x,
+        z: -d / 2 + 0.08,
+        y: 0,
+        w: 0.06,
+        h: h - top - 0.08,
+        d: 0.06,
+        color: s.metal,
+      });
+      boxes.push({ x, z: d / 2 - 0.08, y: 0, w: 0.06, h: h - top - 0.08, d: 0.06, color: s.metal });
+    }
+    // A controller resting in a little cradle.
+    boxes.push({ x: -w / 4, z: d / 4, y: h, w: 0.22, h: 0.035, d: 0.12, color: s.woodLight });
+    boxes.push({
+      x: -w / 4 - 0.07,
+      z: d / 4,
+      y: h + 0.035,
+      w: 0.05,
+      h: 0.03,
+      d: 0.05,
+      color: s.glow,
+      glow: true,
+    });
+  } else {
+    boxes.push({ x: 0, z: 0, y: h - top, w, h: top, d, color: s.wood });
+    boxes.push({
+      x: 0,
+      z: d / 2 - 0.008,
+      y: h - top - 0.01,
+      w,
+      h: 0.02,
+      d: 0.016,
+      color: s.woodLight,
+    });
+    // Brass caps on the corners and a carved line along the apron.
+    for (const x of [-w / 2 + 0.05, w / 2 - 0.05])
+      for (const z of [-d / 2 + 0.05, d / 2 - 0.05])
+        boxes.push({ x, z, y: h - top + 0.004, w: 0.08, h: 0.014, d: 0.08, color: s.accent });
+    boxes.push({
+      x: 0,
+      z: d / 2 - 0.012,
+      y: h - top - 0.15,
+      w: w - 0.1,
+      h: 0.025,
+      d: 0.02,
+      color: s.accent,
+    });
+    boxes.push({ x: 0, z: 0, y: h - top - 0.08, w: w - 0.14, h: 0.07, d: d - 0.14, color: s.wood });
+    // Two carved drawer fronts with brass pulls.
+    for (const x of [-w / 4, w / 4]) {
+      boxes.push({
+        x,
+        z: d / 2 - 0.035,
+        y: h - top - 0.26,
+        w: w / 2 - 0.08,
+        h: 0.16,
+        d: 0.03,
+        color: s.woodLight,
+      });
+      boxes.push({
+        x,
+        z: d / 2 - 0.015,
+        y: h - top - 0.2,
+        w: 0.1,
+        h: 0.025,
+        d: 0.02,
+        color: s.accent,
+      });
+    }
+    // Heavy carved end panels instead of four thin legs.
+    for (const x of [-w / 2 + 0.07, w / 2 - 0.07])
+      boxes.push({ x, z: 0, y: 0, w: 0.12, h: h - top - 0.08, d: d - 0.14, color: s.wood });
+    // A small candle in a brass dish.
+    boxes.push({ x: w / 4, z: -d / 4, y: h, w: 0.1, h: 0.015, d: 0.1, color: s.accent });
+    boxes.push({ x: w / 4, z: -d / 4, y: h + 0.015, w: 0.045, h: 0.11, d: 0.045, color: s.accent });
+    boxes.push({
+      x: w / 4,
+      z: -d / 4,
+      y: h + 0.125,
+      w: 0.03,
+      h: 0.035,
+      d: 0.03,
+      color: s.glow,
+      glow: true,
+      pool: { radius: 0.7, strength: 0.25, color: s.glow },
+    });
+  }
+  return boxes;
+}
+
+function showroomChair({ type, width, depth }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const size = Math.min(width, depth) * 0.62;
+  const seatY = VOXEL_SEAT_HEIGHT - 0.09;
+  const back = -size / 2 + 0.03;
+  const boxes: ModelBox[] = [];
+  if (type.startsWith('NORDIC_')) {
+    boxes.push(...taperedLegs(size - 0.02, size - 0.02, seatY, s.wood));
+    boxes.push({ x: 0, z: 0, y: seatY, w: size, h: 0.09, d: size, color: s.accent });
+    boxes.push({
+      x: 0,
+      z: size / 2 - 0.03,
+      y: seatY - 0.04,
+      w: size - 0.06,
+      h: 0.03,
+      d: 0.03,
+      color: s.wood,
+    });
+    boxes.push({ x: 0, z: back, y: seatY, w: 0.06, h: 0.5, d: 0.06, color: s.wood });
+    boxes.push({
+      x: 0,
+      z: back,
+      y: seatY + 0.06,
+      w: size - 0.08,
+      h: 0.32,
+      d: 0.05,
+      color: s.fabric,
+    });
+    boxes.push({ x: 0, z: back, y: seatY + 0.4, w: size, h: 0.06, d: 0.07, color: s.woodLight });
+    // A sage seat pad with a seam.
+    boxes.push({
+      x: 0,
+      z: 0.01,
+      y: seatY + 0.09,
+      w: size - 0.1,
+      h: 0.02,
+      d: size - 0.1,
+      color: s.fabric,
+    });
+  } else if (type.startsWith('ARCADE_')) {
+    // Five-star base with casters.
+    boxes.push({ x: 0, z: 0, y: 0.02, w: 0.09, h: 0.22, d: 0.09, color: s.metal });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const x = Math.cos(a) * 0.24;
+      const z = Math.sin(a) * 0.24;
+      boxes.push({
+        x: x / 2,
+        z: z / 2,
+        y: 0.03,
+        w: Math.abs(x) + 0.05,
+        h: 0.04,
+        d: 0.05,
+        color: s.metal,
+      });
+      boxes.push({ x, z, y: 0, w: 0.07, h: 0.05, d: 0.07, color: s.ink });
+    }
+    boxes.push({ x: 0, z: 0, y: seatY - 0.02, w: size, h: 0.11, d: size, color: s.wood });
+    // High racing back with magenta bolsters and cyan stitching.
+    boxes.push({ x: 0, z: back, y: seatY, w: size - 0.04, h: 0.62, d: 0.07, color: s.wood });
+    for (const x of [-size / 2 + 0.04, size / 2 - 0.04])
+      boxes.push({ x, z: back + 0.005, y: seatY + 0.04, w: 0.07, h: 0.54, d: 0.09, color: s.glow });
+    boxes.push({
+      x: 0,
+      z: back + 0.02,
+      y: seatY + 0.5,
+      w: size - 0.18,
+      h: 0.1,
+      d: 0.06,
+      color: s.woodLight,
+    });
+    boxes.push({
+      x: 0,
+      z: back + 0.045,
+      y: seatY + 0.24,
+      w: 0.02,
+      h: 0.3,
+      d: 0.01,
+      color: s.accent,
+      glow: true,
+    });
+    for (const x of [-size / 2 + 0.02, size / 2 - 0.02])
+      boxes.push({
+        x,
+        z: 0.02,
+        y: seatY + 0.02,
+        w: 0.07,
+        h: 0.16,
+        d: size - 0.08,
+        color: s.woodLight,
+      });
+    boxes.push({
+      x: 0,
+      z: 0.03,
+      y: seatY + 0.09,
+      w: size - 0.14,
+      h: 0.025,
+      d: size - 0.12,
+      color: s.fabric,
+    });
+  } else {
+    // Turned legs and a carved high back.
+    for (const [x, z] of [
+      [-size / 2 + 0.04, -size / 2 + 0.04],
+      [size / 2 - 0.04, -size / 2 + 0.04],
+      [-size / 2 + 0.04, size / 2 - 0.04],
+      [size / 2 - 0.04, size / 2 - 0.04],
+    ]) {
+      boxes.push({ x, z, y: 0, w: 0.06, h: seatY * 0.5, d: 0.06, color: s.wood });
+      boxes.push({ x, z, y: seatY * 0.5, w: 0.08, h: 0.03, d: 0.08, color: s.accent });
+      boxes.push({
+        x,
+        z,
+        y: seatY * 0.5 + 0.03,
+        w: 0.05,
+        h: seatY * 0.5 - 0.03,
+        d: 0.05,
+        color: s.woodLight,
+      });
+    }
+    boxes.push({ x: 0, z: 0, y: seatY, w: size, h: 0.09, d: size, color: s.fabric });
+    boxes.push({ x: 0, z: back, y: seatY, w: size - 0.02, h: 0.62, d: 0.08, color: s.wood });
+    boxes.push({
+      x: 0,
+      z: back + 0.045,
+      y: seatY + 0.04,
+      w: size - 0.14,
+      h: 0.44,
+      d: 0.05,
+      color: s.fabric,
+    });
+    boxes.push({
+      x: 0,
+      z: back,
+      y: seatY + 0.56,
+      w: size - 0.12,
+      h: 0.09,
+      d: 0.08,
+      color: s.woodLight,
+    });
+    // Brass studs down both sides of the back.
+    for (let i = 0; i < 4; i++)
+      for (const x of [-size / 2 + 0.07, size / 2 - 0.07])
+        boxes.push({
+          x,
+          z: back + 0.075,
+          y: seatY + 0.12 + i * 0.1,
+          w: 0.025,
+          h: 0.025,
+          d: 0.015,
+          color: s.accent,
+        });
+  }
+  return boxes;
+}
+
+function showroomMonitor({ type }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const arcade = type.startsWith('ARCADE_');
+  const wizard = type.startsWith('WIZARD_');
+  const w = arcade ? 0.78 : wizard ? 0.54 : 0.58;
+  const h = arcade ? 0.34 : 0.36;
+  const body = wizard ? s.accent : arcade ? s.woodLight : s.metal;
+  const screen = arcade
+    ? SHOWROOM_DETAILS.screenOff.arcade
+    : wizard
+      ? SHOWROOM_DETAILS.screenOff.wizard
+      : SHOWROOM_DETAILS.screenOff.nordic;
+  const boxes: ModelBox[] = [
+    { x: 0, z: -0.08, y: 0, w: wizard ? 0.26 : 0.24, h: 0.03, d: 0.2, color: body },
+    { x: 0, z: -0.09, y: 0.03, w: 0.055, h: 0.17, d: 0.045, color: body },
+    { x: 0, z: -0.06, y: 0.18, w: w + 0.05, h: h + 0.05, d: 0.055, color: body },
+    {
+      x: 0,
+      z: -0.02,
+      y: 0.2,
+      w,
+      h,
+      d: 0.012,
+      color: screen,
+      glow: true,
+      pool: { radius: 0.5, strength: 0.22, color: screen },
+    },
+    // Keyboard and mouse on the desk.
+    { x: -0.02, z: 0.22, y: 0, w: 0.4, h: 0.02, d: 0.13, color: s.woodLight },
+    { x: 0.3, z: 0.24, y: 0, w: 0.05, h: 0.02, d: 0.08, color: s.woodLight },
+  ];
+  if (arcade) {
+    boxes.push({
+      x: 0,
+      z: -0.02,
+      y: 0.2,
+      w: w + 0.02,
+      h: 0.02,
+      d: 0.014,
+      color: s.accent,
+      glow: true,
+    });
+    boxes.push({
+      x: 0,
+      z: -0.02,
+      y: 0.2 + h - 0.02,
+      w: w + 0.02,
+      h: 0.02,
+      d: 0.014,
+      color: s.glow,
+      glow: true,
+    });
+    for (let i = 0; i < 4; i++)
+      boxes.push({
+        x: -0.24 + i * 0.16,
+        z: -0.005,
+        y: 0.25 + (i % 2) * 0.05,
+        w: 0.1,
+        h: 0.025,
+        d: 0.006,
+        color: i % 2 ? s.glow : s.accent,
+        glow: true,
+      });
+  } else if (wizard) {
+    // Brass frame and a glowing scrying surface with rune dots.
+    for (const y of [0.2, 0.2 + h - 0.015])
+      boxes.push({ x: 0, z: -0.012, y, w: w + 0.03, h: 0.02, d: 0.018, color: s.metal });
+    for (let i = 0; i < 5; i++)
+      boxes.push({
+        x: -0.16 + i * 0.08,
+        z: -0.006,
+        y: 0.32 + (i % 3) * 0.04,
+        w: 0.025,
+        h: 0.025,
+        d: 0.006,
+        color: s.glow,
+        glow: true,
+      });
+    boxes.push({ x: 0, z: -0.06, y: 0.18, w: 0.16, h: 0.02, d: 0.1, color: s.metal });
+  } else {
+    boxes.push({ x: 0, z: -0.02, y: 0.2, w: 0.03, h: 0.03, d: 0.014, color: s.fabric });
+    boxes.push({ x: 0, z: -0.02, y: 0.2 + h - 0.03, w: 0.03, h: 0.03, d: 0.014, color: s.fabric });
+  }
+  return boxes;
+}
+
+function showroomTable({ type, width, depth }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const w = width - 0.18;
+  const d = depth - 0.2;
+  const h = 0.72;
+  const boxes: ModelBox[] = [];
+  if (type.startsWith('NORDIC_')) {
+    // A soft oval top, approximated with three stacked slabs.
+    boxes.push({ x: 0, z: 0, y: h - 0.05, w: w - 0.2, h: 0.05, d, color: s.woodLight });
+    boxes.push({ x: 0, z: 0, y: h - 0.05, w: w, h: 0.05, d: d - 0.18, color: s.woodLight });
+    boxes.push({ x: 0, z: 0, y: h - 0.1, w: w - 0.16, h: 0.05, d: d - 0.16, color: s.wood });
+    boxes.push(...taperedLegs(w - 0.24, d - 0.24, h - 0.1, s.wood));
+    boxes.push({ x: 0, z: 0, y: h, w: 0.22, h: 0.07, d: 0.22, color: s.fabric });
+    boxes.push({ x: 0, z: 0, y: h + 0.07, w: 0.06, h: 0.05, d: 0.06, color: s.accent });
+  } else if (type.startsWith('ARCADE_')) {
+    boxes.push({ x: 0, z: 0, y: h - 0.05, w, h: 0.05, d, color: s.woodLight });
+    boxes.push({
+      x: 0,
+      z: d / 2 - 0.004,
+      y: h - 0.05,
+      w,
+      h: 0.014,
+      d: 0.008,
+      color: s.accent,
+      glow: true,
+    });
+    boxes.push({
+      x: 0,
+      z: -d / 2 + 0.004,
+      y: h - 0.05,
+      w,
+      h: 0.014,
+      d: 0.008,
+      color: s.glow,
+      glow: true,
+    });
+    // A glowing ring inlaid in the top.
+    for (const [x, z, bw, bd] of [
+      [0, d / 4, w - 0.3, 0.02],
+      [0, -d / 4, w - 0.3, 0.02],
+      [w / 4, 0, 0.02, d - 0.3],
+      [-w / 4, 0, 0.02, d - 0.3],
+    ])
+      boxes.push({ x, z, y: h - 0.002, w: bw, h: 0.008, d: bd, color: s.accent, glow: true });
+    for (const x of [-w / 2 + 0.12, w / 2 - 0.12])
+      for (const z of [-d / 2 + 0.12, d / 2 - 0.12])
+        boxes.push({ x, z, y: 0, w: 0.07, h: h - 0.05, d: 0.07, color: s.metal });
+    boxes.push({ x: 0, z: 0, y: h - 0.05, w: 0.06, h: 0.05, d: 0.06, color: s.ink });
+  } else {
+    boxes.push({ x: 0, z: 0, y: h - 0.07, w, h: 0.07, d, color: s.wood });
+    boxes.push({ x: 0, z: 0, y: h - 0.09, w: w - 0.08, h: 0.02, d: d - 0.08, color: s.woodLight });
+    for (const [x, z] of [
+      [-w / 2 + 0.1, -d / 2 + 0.1],
+      [w / 2 - 0.1, -d / 2 + 0.1],
+      [-w / 2 + 0.1, d / 2 - 0.1],
+      [w / 2 - 0.1, d / 2 - 0.1],
+    ]) {
+      boxes.push({ x, z, y: 0, w: 0.13, h: h - 0.07, d: 0.13, color: s.wood });
+      boxes.push({ x, z, y: 0.02, w: 0.16, h: 0.04, d: 0.16, color: s.accent });
+    }
+    // Brass inlay and a cluster of candles.
+    boxes.push({ x: 0, z: 0, y: h - 0.001, w: w - 0.26, h: 0.006, d: d - 0.26, color: s.accent });
+    for (const [x, z, ch] of [
+      [-0.12, 0.05, 0.14],
+      [0.04, -0.1, 0.2],
+      [0.14, 0.12, 0.1],
+    ]) {
+      boxes.push({ x, z, y: h, w: 0.07, h: 0.02, d: 0.07, color: s.accent });
+      boxes.push({ x, z, y: h + 0.02, w: 0.04, h: ch, d: 0.04, color: s.accent });
+      boxes.push({
+        x,
+        z,
+        y: h + 0.02 + ch,
+        w: 0.028,
+        h: 0.03,
+        d: 0.028,
+        color: s.glow,
+        glow: true,
+        pool: { radius: 0.6, strength: 0.22, color: s.glow },
+      });
+    }
+  }
+  return boxes;
+}
+
+function showroomSofa({ type, width, depth }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const w = width - 0.12;
+  const d = Math.min(depth, 1) - 0.14;
+  const arm = 0.13;
+  const back = 0.17;
+  const baseY = 0.12;
+  const seatTop = VOXEL_SEAT_HEIGHT;
+  const body = type.startsWith('NORDIC_')
+    ? s.woodLight
+    : type.startsWith('ARCADE_')
+      ? s.woodLight
+      : s.wood;
+  const cushion = s.fabric;
+  const boxes: ModelBox[] = [
+    { x: 0, z: 0, y: baseY, w, h: 0.16, d, color: body },
+    { x: 0, z: -d / 2 + back / 2, y: baseY, w, h: 0.72, d: back, color: body },
+    { x: -w / 2 + arm / 2, z: 0.01, y: baseY, w: arm, h: 0.46, d: d - 0.02, color: body },
+    { x: w / 2 - arm / 2, z: 0.01, y: baseY, w: arm, h: 0.46, d: d - 0.02, color: body },
+  ];
+  const inner = w - arm * 2;
+  const seats = Math.max(1, Math.round(inner / 0.75));
+  const each = inner / seats;
+  for (let i = 0; i < seats; i++) {
+    const x = -inner / 2 + each * (i + 0.5);
+    boxes.push({
+      x,
+      z: back / 2 + 0.01,
+      y: baseY + 0.16,
+      w: each - 0.03,
+      h: seatTop - baseY - 0.16,
+      d: d - back - 0.04,
+      color: cushion,
+    });
+    boxes.push({
+      x,
+      z: -d / 2 + back + 0.06,
+      y: seatTop,
+      w: each - 0.05,
+      h: 0.32,
+      d: 0.1,
+      color: cushion,
+    });
+  }
+  if (type.startsWith('NORDIC_')) {
+    boxes.push(...taperedLegs(w - 0.08, d - 0.08, baseY, s.wood));
+    for (let i = 0; i < seats; i++) {
+      const x = -inner / 2 + each * (i + 0.5);
+      boxes.push({
+        x,
+        z: -d / 2 + back + 0.02,
+        y: seatTop + 0.3,
+        w: each - 0.12,
+        h: 0.02,
+        d: 0.11,
+        color: s.wood,
+      });
+    }
+    // A sage throw pillow at one end.
+    boxes.push({
+      x: -inner / 2 + 0.22,
+      z: -d / 2 + back + 0.12,
+      y: seatTop + 0.06,
+      w: 0.3,
+      h: 0.26,
+      d: 0.08,
+      color: s.fabric,
+    });
+    boxes.push({
+      x: w / 2 - arm - 0.02,
+      z: d / 2 - 0.06,
+      y: seatTop,
+      w: 0.03,
+      h: 0.02,
+      d: 0.03,
+      color: s.accent,
+    });
+  } else if (type.startsWith('ARCADE_')) {
+    // Chrome feet, magenta piping and cyan stitching.
+    for (const x of [-w / 2 + 0.08, w / 2 - 0.08])
+      for (const z of [-d / 2 + 0.08, d / 2 - 0.08])
+        boxes.push({ x, z, y: 0, w: 0.05, h: baseY, d: 0.05, color: s.metal });
+    for (let i = 0; i < seats; i++) {
+      const x = -inner / 2 + each * (i + 0.5);
+      boxes.push({
+        x,
+        z: d / 2 - 0.02,
+        y: baseY + 0.17,
+        w: each - 0.06,
+        h: 0.03,
+        d: 0.03,
+        color: s.glow,
+        glow: true,
+      });
+      boxes.push({
+        x,
+        z: -d / 2 + back + 0.11,
+        y: seatTop + 0.05,
+        w: each - 0.1,
+        h: 0.012,
+        d: 0.01,
+        color: s.accent,
+        glow: true,
+      });
+    }
+    boxes.push({
+      x: 0,
+      z: -d / 2 + back / 2,
+      y: baseY + 0.72,
+      w: w - 0.02,
+      h: 0.02,
+      d: 0.02,
+      color: s.glow,
+      glow: true,
+    });
+    // Cup holders in the arms.
+    for (const x of [-w / 2 + arm / 2, w / 2 - arm / 2]) {
+      boxes.push({ x, z: 0.12, y: baseY + 0.46, w: 0.08, h: 0.02, d: 0.08, color: s.metal });
+      boxes.push({ x, z: 0.12, y: baseY + 0.48, w: 0.055, h: 0.012, d: 0.055, color: s.ink });
+    }
+  } else {
+    // Brass feet and a tufted plum back with buttons.
+    for (const x of [-w / 2 + 0.08, w / 2 - 0.08])
+      for (const z of [-d / 2 + 0.08, d / 2 - 0.08])
+        boxes.push({ x, z, y: 0, w: 0.07, h: baseY, d: 0.07, color: s.accent });
+    for (let i = 0; i < seats; i++) {
+      const x = -inner / 2 + each * (i + 0.5);
+      for (let j = 0; j < 3; j++)
+        boxes.push({
+          x,
+          z: -d / 2 + back + 0.115,
+          y: seatTop + 0.08 + j * 0.09,
+          w: 0.025,
+          h: 0.025,
+          d: 0.012,
+          color: s.accent,
+        });
+      boxes.push({
+        x,
+        z: -d / 2 + back + 0.1,
+        y: seatTop + 0.3,
+        w: each - 0.1,
+        h: 0.015,
+        d: 0.01,
+        color: s.woodLight,
+      });
+    }
+    boxes.push({
+      x: 0,
+      z: -d / 2 + back / 2,
+      y: baseY + 0.7,
+      w: w - 0.03,
+      h: 0.025,
+      d: 0.025,
+      color: s.accent,
+    });
+  }
+  return boxes;
+}
+
+function showroomCoffee({ type }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const h = VOXEL_LOW_TABLE_HEIGHT;
+  const boxes: ModelBox[] = [];
+  if (type.startsWith('NORDIC_')) {
+    boxes.push({ x: 0, z: 0, y: h - 0.045, w: 1.1, h: 0.045, d: 0.95, color: s.woodLight });
+    boxes.push({ x: 0, z: 0, y: h - 0.09, w: 0.98, h: 0.045, d: 0.82, color: s.wood });
+    boxes.push({ x: 0, z: 0, y: 0.12, w: 0.9, h: 0.03, d: 0.74, color: s.wood });
+    boxes.push(...taperedLegs(1.0, 0.86, h - 0.09, s.wood));
+    // A book and a little bowl.
+    boxes.push({ x: -0.2, z: 0.05, y: h, w: 0.28, h: 0.035, d: 0.2, color: s.fabric });
+    boxes.push({ x: 0.22, z: -0.05, y: h, w: 0.16, h: 0.05, d: 0.16, color: s.accent });
+  } else if (type.startsWith('ARCADE_')) {
+    boxes.push({
+      x: 0,
+      z: 0,
+      y: h - 0.03,
+      w: 1.12,
+      h: 0.03,
+      d: 0.96,
+      color: SHOWROOM_DETAILS.arcadeInset,
+    });
+    boxes.push({ x: 0, z: 0, y: h - 0.06, w: 1.0, h: 0.03, d: 0.84, color: s.wood });
+    boxes.push({
+      x: 0,
+      z: 0.02,
+      y: h - 0.075,
+      w: 0.98,
+      h: 0.012,
+      d: 0.8,
+      color: s.accent,
+      glow: true,
+      pool: { radius: 1.1, strength: 0.25, color: s.accent },
+    });
+    for (const x of [-0.48, 0.48])
+      for (const z of [-0.38, 0.38])
+        boxes.push({ x, z, y: 0, w: 0.05, h: h - 0.06, d: 0.05, color: s.metal });
+    boxes.push({ x: 0.2, z: 0.12, y: h, w: 0.22, h: 0.02, d: 0.16, color: s.glow, glow: true });
+  } else {
+    boxes.push({ x: 0, z: 0, y: h - 0.055, w: 1.08, h: 0.055, d: 0.94, color: s.wood });
+    boxes.push({ x: 0, z: 0, y: h - 0.075, w: 0.98, h: 0.02, d: 0.84, color: s.accent });
+    boxes.push({ x: 0, z: 0, y: 0.1, w: 0.86, h: 0.03, d: 0.72, color: s.wood });
+    for (const [x, z] of [
+      [-0.44, -0.36],
+      [0.44, -0.36],
+      [-0.44, 0.36],
+      [0.44, 0.36],
+    ]) {
+      boxes.push({ x, z, y: 0, w: 0.08, h: h - 0.055, d: 0.08, color: s.wood });
+      boxes.push({ x, z, y: 0.02, w: 0.1, h: 0.03, d: 0.1, color: s.accent });
+    }
+    // Potion bottles, one glowing.
+    for (const [x, z, c, glow] of [
+      [-0.2, 0.05, s.fabric, false],
+      [0.02, -0.06, SHOWROOM_DETAILS.alchemy, true],
+      [0.24, 0.1, SHOWROOM_DETAILS.potion, false],
+    ] as Array<[number, number, string, boolean]>) {
+      boxes.push({
+        x,
+        z,
+        y: h,
+        w: 0.09,
+        h: 0.12,
+        d: 0.09,
+        color: c,
+        ...(glow ? { glow: true } : {}),
+      });
+      boxes.push({ x, z, y: h + 0.12, w: 0.035, h: 0.04, d: 0.035, color: s.accent });
+    }
+  }
+  return boxes;
+}
+
+function showroomShelf({ type, width, depth, spriteHeight, palette }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const w = width - 0.06;
+  const d = Math.min(depth, 0.5);
+  const z = -depth / 2 + d / 2;
+  const height = Math.max(1.2, Math.min(2.2, spriteHeight));
+  const board = 0.05;
+  const boxes: ModelBox[] = [];
+  if (type.startsWith('NORDIC_')) {
+    boxes.push({ x: -w / 2 + board / 2, z, y: 0, w: board, h: height, d, color: s.wood });
+    boxes.push({ x: w / 2 - board / 2, z, y: 0, w: board, h: height, d, color: s.wood });
+    for (let i = 0; i < 4; i++) {
+      boxes.push({ x: 0, z, y: i * (height / 4), w, h: board, d, color: s.woodLight });
+      if (i < 3) {
+        for (let b = 0; b < 6; b++) {
+          const x = -w / 2 + 0.14 + b * 0.13;
+          const hh = 0.18 + (b % 3) * 0.03;
+          boxes.push({
+            x,
+            z: z + 0.02,
+            y: i * (height / 4) + board,
+            w: 0.08,
+            h: hh,
+            d: 0.12,
+            color: palette.all[b % palette.all.length],
+          });
+        }
+      }
+    }
+    boxes.push({
+      x: w / 2 - 0.22,
+      z: z + 0.04,
+      y: height - 0.28,
+      w: 0.2,
+      h: 0.2,
+      d: 0.16,
+      color: s.fabric,
+    });
+    boxes.push({
+      x: w / 2 - 0.22,
+      z: z + 0.12,
+      y: height - 0.14,
+      w: 0.14,
+      h: 0.08,
+      d: 0.04,
+      color: s.woodLight,
+    });
+  } else if (type.startsWith('ARCADE_')) {
+    boxes.push({ x: 0, z: z - d / 2 + 0.015, y: 0, w, h: height, d: 0.03, color: s.woodLight });
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < 7; j++)
+        boxes.push({
+          x: -w / 2 + 0.14 + j * 0.14,
+          z: z - d / 2 + 0.035,
+          y: 0.14 + i * 0.18,
+          w: 0.02,
+          h: 0.02,
+          d: 0.01,
+          color: s.woodLight,
+        });
+    for (let i = 0; i < 3; i++) {
+      boxes.push({ x: 0, z: z, y: 0.18 + i * 0.55, w: w - 0.06, h: board, d, color: s.wood });
+      for (let b = 0; b < 4; b++)
+        boxes.push({
+          x: -w / 2 + 0.18 + b * 0.2,
+          z: z + 0.02,
+          y: 0.18 + i * 0.55 + board,
+          w: 0.14,
+          h: 0.2,
+          d: 0.13,
+          color: b % 2 ? s.glow : s.accent,
+          ...(b === 0 ? { glow: true } : {}),
+        });
+    }
+    boxes.push({
+      x: w / 2 - 0.16,
+      z: z + 0.04,
+      y: height - 0.12,
+      w: 0.22,
+      h: 0.03,
+      d: 0.03,
+      color: s.accent,
+      glow: true,
+    });
+  } else {
+    boxes.push({ x: -w / 2 + board / 2, z, y: 0, w: board, h: height, d, color: s.wood });
+    boxes.push({ x: w / 2 - board / 2, z, y: 0, w: board, h: height, d, color: s.wood });
+    boxes.push({ x: 0, z: z - d / 2 + 0.015, y: 0, w, h: height, d: 0.03, color: s.ink });
+    for (let i = 0; i < 4; i++) {
+      boxes.push({ x: 0, z, y: i * (height / 4), w, h: board, d, color: s.woodLight });
+      if (i < 3) {
+        // Rolled scrolls and potion bottles.
+        for (let b = 0; b < 4; b++)
+          boxes.push({
+            x: -w / 2 + 0.16 + b * 0.18,
+            z: z + 0.02,
+            y: i * (height / 4) + board,
+            w: 0.07,
+            h: 0.16,
+            d: 0.07,
+            color: s.accent,
+          });
+        for (let b = 0; b < 3; b++)
+          boxes.push({
+            x: w / 2 - 0.26 + b * 0.11,
+            z: z + 0.02,
+            y: i * (height / 4) + board,
+            w: 0.06,
+            h: 0.13,
+            d: 0.06,
+            color: b === 1 ? SHOWROOM_DETAILS.alchemy : s.fabric,
+            ...(b === 1 ? { glow: true } : {}),
+          });
+      }
+    }
+    boxes.push({
+      x: 0,
+      z: z - d / 2 + 0.04,
+      y: height - 0.04,
+      w: w,
+      h: 0.03,
+      d: 0.03,
+      color: s.accent,
+    });
+  }
+  return boxes;
+}
+
+function showroomLamp({ type }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const boxes: ModelBox[] = [];
+  if (type.startsWith('NORDIC_')) {
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const x = Math.cos(a) * 0.12;
+      const z = Math.sin(a) * 0.12;
+      boxes.push({ x, z, y: 0, w: 0.035, h: 1.25, d: 0.035, color: s.wood });
+    }
+    boxes.push({ x: 0, z: 0, y: 1.18, w: 0.38, h: 0.36, d: 0.38, color: s.accent });
+    boxes.push({
+      x: 0,
+      z: 0,
+      y: 1.14,
+      w: 0.3,
+      h: 0.02,
+      d: 0.3,
+      color: s.glow,
+      glow: true,
+      pool: { radius: 1.6, strength: 0.4, color: s.glow },
+    });
+    boxes.push({ x: 0, z: 0, y: 1.54, w: 0.2, h: 0.03, d: 0.2, color: s.wood });
+  } else if (type.startsWith('ARCADE_')) {
+    boxes.push({ x: 0, z: 0, y: 0, w: 0.26, h: 0.04, d: 0.26, color: s.ink });
+    boxes.push({ x: 0, z: 0, y: 0.04, w: 0.045, h: 1.42, d: 0.045, color: s.metal });
+    boxes.push({
+      x: 0,
+      z: 0,
+      y: 1.1,
+      w: 0.05,
+      h: 0.55,
+      d: 0.05,
+      color: s.accent,
+      glow: true,
+      pool: { radius: 1.3, strength: 0.3, color: s.accent },
+    });
+    boxes.push({ x: 0.09, z: 0, y: 1.1, w: 0.03, h: 0.4, d: 0.03, color: s.glow, glow: true });
+    boxes.push({ x: 0, z: 0, y: 1.46, w: 0.3, h: 0.025, d: 0.3, color: s.metal });
+  } else {
+    boxes.push({ x: 0, z: 0, y: 0, w: 0.3, h: 0.04, d: 0.3, color: s.accent });
+    boxes.push({ x: 0, z: 0, y: 0.04, w: 0.05, h: 1.35, d: 0.05, color: s.accent });
+    boxes.push({ x: 0, z: 0, y: 1.32, w: 0.36, h: 0.03, d: 0.12, color: s.accent });
+    for (const [x, z, ch] of [
+      [-0.14, 0, 0.12],
+      [0, 0, 0.2],
+      [0.14, 0, 0.09],
+    ]) {
+      boxes.push({ x, z, y: 1.35, w: 0.05, h: ch, d: 0.05, color: s.accent });
+      boxes.push({
+        x,
+        z,
+        y: 1.35 + ch,
+        w: 0.03,
+        h: 0.035,
+        d: 0.03,
+        color: s.glow,
+        glow: true,
+        pool: { radius: 1.2, strength: 0.3, color: s.glow },
+      });
+    }
+  }
+  return boxes;
+}
+
+function showroomPlant({ type }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const boxes: ModelBox[] = [];
+  const leaf = type.startsWith('ARCADE_')
+    ? s.accent
+    : type.startsWith('WIZARD_')
+      ? SHOWROOM_DETAILS.wizardLeaf
+      : s.fabric;
+  const pot = type.startsWith('WIZARD_')
+    ? s.accent
+    : type.startsWith('ARCADE_')
+      ? s.woodLight
+      : s.woodLight;
+  boxes.push({ x: 0, z: 0, y: 0, w: 0.34, h: 0.3, d: 0.34, color: pot });
+  boxes.push({
+    x: 0,
+    z: 0,
+    y: 0.3,
+    w: 0.38,
+    h: 0.035,
+    d: 0.38,
+    color: type.startsWith('WIZARD_') ? s.metal : s.accent,
+  });
+  boxes.push({ x: 0, z: 0, y: 0.03, w: 0.36, h: 0.05, d: 0.36, color: s.ink });
+  boxes.push({
+    x: 0,
+    z: 0,
+    y: 0.33,
+    w: 0.07,
+    h: 0.8,
+    d: 0.07,
+    color: type.startsWith('WIZARD_') ? s.wood : s.wood,
+  });
+  // A fuller crown: larger leaves reaching out and up.
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.2;
+    const reach = 0.2 + (i % 3) * 0.07;
+    const x = Math.cos(a) * reach;
+    const z = Math.sin(a) * reach;
+    const y = 0.55 + (i % 4) * 0.13;
+    boxes.push({ x, z, y, w: 0.28, h: 0.07, d: 0.18, color: leaf });
+    boxes.push({ x, z, y: y + 0.05, w: 0.19, h: 0.04, d: 0.12, color: shade(leaf, 1.18) });
+  }
+  // A couple of tall leaves at the top.
+  for (const [x, z, y] of [
+    [-0.08, 0.02, 0.95],
+    [0.09, -0.04, 1.06],
+    [0.02, 0.08, 1.02],
+  ])
+    boxes.push({ x, z, y, w: 0.16, h: 0.26, d: 0.1, color: shade(leaf, 1.05) });
+  if (type.startsWith('ARCADE_')) {
+    boxes.push({ x: 0.09, z: 0.06, y: 0.5, w: 0.04, h: 0.04, d: 0.04, color: s.glow, glow: true });
+  }
+  if (type.startsWith('WIZARD_')) {
+    for (const [x, z] of [
+      [-0.1, 0.08],
+      [0.09, -0.07],
+    ])
+      boxes.push({
+        x,
+        z,
+        y: 0.42,
+        w: 0.05,
+        h: 0.06,
+        d: 0.05,
+        color: s.glow,
+        glow: true,
+        pool: { radius: 0.6, strength: 0.22, color: s.glow },
+      });
+  }
+  return boxes;
+}
+
+function showroomSignature({ type, width }: ModelInput): ModelBox[] {
+  const s = showroomStyle(type);
+  const boxes: ModelBox[] = [];
+  if (type.startsWith('NORDIC_')) {
+    // "Paper Moon Arch": an ash arch hung with three glowing paper lanterns.
+    const w = Math.min(1.85, width - 0.15);
+    for (const x of [-w / 2, w / 2])
+      boxes.push({ x, z: 0, y: 0, w: 0.14, h: 2.15, d: 0.14, color: s.wood });
+    boxes.push({ x: 0, z: 0, y: 2.1, w: w + 0.16, h: 0.16, d: 0.16, color: s.woodLight });
+    for (const [x, size] of [
+      [-w / 2.6, 0.34],
+      [0, 0.46],
+      [w / 2.6, 0.3],
+    ]) {
+      boxes.push({ x, z: 0, y: 1.62, w: 0.025, h: 0.5, d: 0.025, color: s.metal });
+      const y = 1.08 + (0.46 - size) * 0.3;
+      boxes.push({ x, z: 0, y, w: size, h: size, d: size, color: s.accent });
+      boxes.push({
+        x,
+        z: 0,
+        y: y + 0.02,
+        w: size * 0.75,
+        h: size * 0.75,
+        d: size * 0.75,
+        color: s.glow,
+        glow: true,
+        pool: { radius: 1.5, strength: 0.32, color: s.glow },
+      });
+    }
+    boxes.push({ x: 0, z: 0.2, y: 0.4, w: 0.95, h: 0.07, d: 0.38, color: s.woodLight });
+    for (const x of [-0.39, 0.39])
+      boxes.push({ x, z: 0.2, y: 0, w: 0.07, h: 0.4, d: 0.07, color: s.wood });
+    boxes.push({ x: 0, z: 0.2, y: 0.47, w: 0.5, h: 0.05, d: 0.22, color: s.fabric });
+  } else if (type.startsWith('ARCADE_')) {
+    // "Claw Machine": black cabinet, neon marquee, glass case and a plush.
+    const w = Math.min(1.6, width - 0.2);
+    boxes.push({ x: 0, z: 0, y: 0, w, h: 1.1, d: 0.9, color: s.woodLight });
+    boxes.push({ x: 0, z: 0.46, y: 0.2, w: w - 0.14, h: 0.5, d: 0.03, color: s.ink });
+    boxes.push({ x: 0, z: 0.48, y: 0.66, w: w - 0.2, h: 0.02, d: 0.02, color: s.glow, glow: true });
+    // Glass case (a dark blue block with bright edges).
+    boxes.push({ x: 0, z: 0, y: 1.1, w, h: 0.7, d: 0.9, color: SHOWROOM_DETAILS.clawGlass });
+    for (const x of [-w / 2, w / 2])
+      for (const z of [-0.45, 0.45])
+        boxes.push({ x, z, y: 1.1, w: 0.04, h: 0.7, d: 0.04, color: s.accent, glow: true });
+    boxes.push({ x: 0, z: -0.45, y: 1.1, w, h: 0.04, d: 0.04, color: s.glow, glow: true });
+    // Marquee and claw.
+    boxes.push({
+      x: 0,
+      z: 0.46,
+      y: 1.8,
+      w: w + 0.1,
+      h: 0.3,
+      d: 0.06,
+      color: s.glow,
+      glow: true,
+      pool: { radius: 1.6, strength: 0.4, color: s.glow },
+    });
+    boxes.push({ x: 0, z: 0, y: 1.62, w: 0.05, h: 0.16, d: 0.05, color: s.metal });
+    for (const x of [-0.07, 0.07])
+      boxes.push({ x, z: 0, y: 1.56, w: 0.03, h: 0.12, d: 0.03, color: s.metal });
+    // Plush toys on the floor of the case.
+    for (const [x, c] of [
+      [-0.24, s.accent],
+      [0.02, SHOWROOM_DETAILS.plushGold],
+      [0.26, s.glow],
+    ] as Array<[number, string]>) {
+      boxes.push({ x, z: 0, y: 1.1, w: 0.18, h: 0.2, d: 0.18, color: c });
+      boxes.push({ x, z: 0, y: 1.3, w: 0.12, h: 0.06, d: 0.12, color: shade(c, 1.2) });
+    }
+    boxes.push({ x: 0, z: 0.47, y: 0.42, w: 0.16, h: 0.05, d: 0.02, color: s.accent, glow: true });
+  } else {
+    // "Alchemy Station": a carved bench, a glowing cauldron, bottles and pipes.
+    const w = Math.min(1.8, width - 0.15);
+    boxes.push({ x: 0, z: 0, y: 0.78, w, h: 0.08, d: 0.9, color: s.wood });
+    boxes.push({ x: 0, z: 0, y: 0.7, w: w - 0.1, h: 0.08, d: 0.82, color: s.woodLight });
+    for (const x of [-w / 2 + 0.1, w / 2 - 0.1])
+      for (const z of [-0.34, 0.34])
+        boxes.push({ x, z, y: 0, w: 0.11, h: 0.7, d: 0.11, color: s.wood });
+    // Cauldron.
+    boxes.push({ x: -0.3, z: 0, y: 0.86, w: 0.52, h: 0.3, d: 0.52, color: s.ink });
+    boxes.push({ x: -0.3, z: 0, y: 0.86, w: 0.58, h: 0.06, d: 0.58, color: s.metal });
+    boxes.push({
+      x: -0.3,
+      z: 0,
+      y: 1.08,
+      w: 0.4,
+      h: 0.04,
+      d: 0.4,
+      color: SHOWROOM_DETAILS.alchemy,
+      glow: true,
+      pool: { radius: 1.2, strength: 0.38, color: SHOWROOM_DETAILS.alchemy },
+    });
+    // Bottles and a brass pipe.
+    for (const [x, z, c] of [
+      [0.2, -0.16, s.fabric],
+      [0.42, 0.02, SHOWROOM_DETAILS.potion],
+      [0.64, -0.1, SHOWROOM_DETAILS.alchemy],
+    ] as Array<[number, number, string]>) {
+      boxes.push({ x, z, y: 0.86, w: 0.11, h: 0.18, d: 0.11, color: c });
+      boxes.push({ x, z, y: 1.04, w: 0.045, h: 0.06, d: 0.045, color: s.accent });
+    }
+    boxes.push({ x: 0.42, z: 0.26, y: 0.86, w: 0.045, h: 0.55, d: 0.045, color: s.accent });
+    boxes.push({ x: 0.26, z: 0.26, y: 1.39, w: 0.36, h: 0.045, d: 0.045, color: s.accent });
+    // A tall brass stand with a glowing orb, so the station reads across the room.
+    boxes.push({ x: 0.62, z: 0.18, y: 0.86, w: 0.05, h: 0.78, d: 0.05, color: s.accent });
+    boxes.push({
+      x: 0.62,
+      z: 0.18,
+      y: 1.64,
+      w: 0.16,
+      h: 0.16,
+      d: 0.16,
+      color: SHOWROOM_DETAILS.alchemy,
+      glow: true,
+      pool: { radius: 1.0, strength: 0.35, color: SHOWROOM_DETAILS.alchemy },
+    });
+    boxes.push({ x: 0.62, z: 0.18, y: 1.8, w: 0.06, h: 0.05, d: 0.06, color: s.accent });
+    // A small hanging herb bundle.
+    boxes.push({ x: -0.5, z: 0.28, y: 1.35, w: 0.03, h: 0.24, d: 0.03, color: s.accent });
+    boxes.push({
+      x: -0.5,
+      z: 0.28,
+      y: 1.15,
+      w: 0.14,
+      h: 0.2,
+      d: 0.1,
+      color: SHOWROOM_DETAILS.wizardLeaf,
+    });
+  }
+  return boxes;
+}
+
+/** The "in use" screen for a showroom monitor, matching that family's model. */
+export function showroomScreenOn(type: string): ModelBox[] {
+  const s = showroomStyle(type);
+  const arcade = type.startsWith('ARCADE_');
+  const wizard = type.startsWith('WIZARD_');
+  const w = arcade ? 0.78 : wizard ? 0.54 : 0.58;
+  const h = arcade ? 0.34 : 0.36;
+  const screen = arcade
+    ? SHOWROOM_DETAILS.screenOn.arcade
+    : wizard
+      ? SHOWROOM_DETAILS.screenOn.wizard
+      : SHOWROOM_DETAILS.screenOn.nordic;
+  const boxes: ModelBox[] = [
+    {
+      x: 0,
+      z: -0.014,
+      y: 0.2,
+      w,
+      h,
+      d: 0.006,
+      color: screen,
+      glow: true,
+    },
+  ];
+  const lines = arcade ? 5 : wizard ? 3 : 4;
+  for (let i = 0; i < lines; i++) {
+    boxes.push({
+      x: -w / 2 + 0.08 + (i % 2) * 0.05,
+      z: -0.008,
+      y: 0.26 + i * 0.05,
+      w: w * (0.3 + (i % 3) * 0.12),
+      h: 0.02,
+      d: 0.004,
+      color: i % 2 ? s.accent : s.glow,
+      glow: true,
+    });
+  }
   return boxes;
 }

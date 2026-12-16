@@ -1,0 +1,14 @@
+{
+  "id": "WIZARD_SIGNATURE",
+  "name": "Wizard Guild Signature Piece",
+  "category": "decor",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 48,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "WIZARD_SIGNATURE_FRONT.png"
+}
