@@ -61,7 +61,12 @@ export interface ComputerScreen {
   boxes: ModelBox[];
 }
 
-type PlacedBox = ModelBox & { uid?: string };
+export interface FurnitureSelection {
+  uid: string;
+  part?: number;
+}
+
+type PlacedBox = ModelBox & { uid?: string; part?: number };
 
 export interface FurnitureScene {
   boxes: PlacedBox[];
@@ -222,6 +227,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       return {
         ...turned,
         uid: item.uid,
+        part: index,
         x: turned.x + centerX,
         y: turned.y + baseY,
         z: turned.z + centerZ,

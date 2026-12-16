@@ -59,7 +59,8 @@ interface GroundsScene {
  * plain boxes in two instanced meshes, so it costs almost nothing to draw.
  */
 export function Grounds({ layout }: { layout: OfficeLayout }) {
-  const grounds = useMemo(() => buildGrounds(layout), [layout]);
+  const { cols, rows, tiles } = layout;
+  const grounds = useMemo(() => buildGrounds({ cols, rows, tiles }), [cols, rows, tiles]);
   const objects = useMemo(() => buildObjects(grounds), [grounds]);
   useEffect(
     () => () => {
@@ -133,7 +134,7 @@ function random(seed: number): () => number {
 }
 
 /** The grounds as boxes, worked out from where the building stands and where its front door is. */
-function buildGrounds(layout: OfficeLayout): GroundsScene {
+function buildGrounds(layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles'>): GroundsScene {
   const { cols, rows, tiles } = layout;
   const solid: ModelBox[] = [];
   const glow: ModelBox[] = [];

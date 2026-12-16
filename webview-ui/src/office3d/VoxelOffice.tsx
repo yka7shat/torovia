@@ -26,6 +26,7 @@ import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
 import { FurnitureInspector } from './FurnitureInspector.js';
+import type { FurnitureSelection } from './furniturePlacement.js';
 import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
 import { RoomLabels } from './RoomLabels.js';
@@ -65,7 +66,13 @@ export function VoxelOffice({
   onLayoutEdit,
 }: VoxelOfficeProps) {
   const [editFurniture, setEditFurniture] = useState(false);
-  const [selectedFurniture, setSelectedFurniture] = useState('');
+  const [selection, setSelection] = useState<FurnitureSelection>();
+  const [dockLeft, setDockLeft] = useState(false);
+  const pickFurniture = useCallback((item: FurnitureSelection, rightOfCenter: boolean) => {
+    setSelection(item);
+    setDockLeft(rightOfCenter);
+    setEditFurniture(true);
+  }, []);
   const mode = useVoxelCameraMode();
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
@@ -114,17 +121,19 @@ export function VoxelOffice({
           zoom={zoom}
           baseZoom={baseZoom}
           focus={focus}
+          focusKey={followId === null ? focusLabel : followId}
           follow={follow}
         />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
-        <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />
+        {!focus && <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />}
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
           <Roof layout={layout} />
           <VoxelRoom
             layout={layout}
             sunDirection={beamSun}
             officeState={officeState}
-            onPickFurniture={editFurniture && onLayoutEdit ? setSelectedFurniture : undefined}
+            onPickFurniture={onLayoutEdit ? pickFurniture : undefined}
+            selection={editFurniture ? selection : undefined}
           />
           <AgentCharacters officeState={officeState} agentTools={agentTools} />
         </group>
@@ -186,17 +195,22 @@ export function VoxelOffice({
             {editFurniture ? 'Close furniture editor' : 'Edit furniture'}
           </Button>
         )}
-        {editFurniture && onLayoutEdit && (
-          <div className="pointer-events-auto max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel">
-            <FurnitureInspector
-              layout={layout}
-              selected={selectedFurniture}
-              onSelect={setSelectedFurniture}
-              onEdit={onLayoutEdit}
-            />
-          </div>
-        )}
       </div>
+      {editFurniture && onLayoutEdit && (
+        <div
+          style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
+          className={`absolute right-8 top-[150px] z-20 ${dockLeft ? 'md:left-8 md:right-auto' : 'md:right-[var(--voxel-office-right)]'} max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel`}
+        >
+          <FurnitureInspector
+            layout={layout}
+            selected={selection?.uid ?? ''}
+            partIndex={selection?.part ?? 0}
+            onSelect={(uid) => setSelection({ uid })}
+            onSelectPart={(part) => setSelection((current) => current && { ...current, part })}
+            onEdit={onLayoutEdit}
+          />
+        </div>
+      )}
     </div>
   );
 }

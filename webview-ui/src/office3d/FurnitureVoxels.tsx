@@ -10,10 +10,19 @@ import {
   PlaneGeometry,
 } from 'three';
 
-import { VOXEL_GLOW_BOOST, VOXEL_POOL_DAY, VOXEL_POOL_NIGHT_BOOST } from '../constants.js';
+import {
+  VOXEL_GLOW_BOOST,
+  VOXEL_POOL_DAY,
+  VOXEL_POOL_NIGHT_BOOST,
+  VOXEL_STATUS_WORKING_COLOR,
+} from '../constants.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout } from '../office/types.js';
-import { buildFurnitureScene, type ComputerScreen } from './furniturePlacement.js';
+import {
+  buildFurnitureScene,
+  type ComputerScreen,
+  type FurnitureSelection,
+} from './furniturePlacement.js';
 import { liveLight } from './liveLight.js';
 import { spriteTexture } from './spriteTexture.js';
 import { boxMesh, POOL_MESH_NAME, poolMesh } from './voxelMeshes.js';
@@ -28,9 +37,11 @@ export function FurnitureVoxels({
   layout,
   officeState,
   onPick,
+  selection,
 }: {
   layout: OfficeLayout;
-  onPick?: (uid: string) => void;
+  onPick?: (selection: FurnitureSelection, rightOfCenter: boolean) => void;
+  selection?: FurnitureSelection;
   /** The live office: which monitors an agent is working at right now. */
   officeState?: OfficeState;
 }) {
@@ -56,8 +67,19 @@ export function FurnitureVoxels({
       showScreens(objects.screens, lit);
     }
   });
+  const selectedPart =
+    selection &&
+    objects.boxes.find((box) => box.uid === selection.uid && box.part === (selection.part ?? 0));
   return (
     <>
+      {selectedPart && (
+        <mesh position={[selectedPart.x, selectedPart.y + selectedPart.h / 2, selectedPart.z]}>
+          <boxGeometry
+            args={[selectedPart.w + 0.05, selectedPart.h + 0.05, selectedPart.d + 0.05]}
+          />
+          <meshBasicMaterial color={VOXEL_STATUS_WORKING_COLOR} wireframe toneMapped={false} />
+        </mesh>
+      )}
       {objects.meshes.map((object) => (
         <primitive
           key={object.uuid}
@@ -65,10 +87,10 @@ export function FurnitureVoxels({
           onClick={
             onPick && objects.pickIds.has(object)
               ? (event: ThreeEvent<MouseEvent>) => {
-                  const uid = objects.pickIds.get(object)?.[event.instanceId ?? 0];
-                  if (uid && event.delta < 5) {
+                  const selection = objects.pickIds.get(object)?.[event.instanceId ?? 0];
+                  if (selection && event.delta < 6) {
                     event.stopPropagation();
-                    onPick(uid);
+                    onPick(selection, event.pointer.x > 0);
                   }
                 }
               : undefined
@@ -90,13 +112,20 @@ interface ScreenSet {
 function buildObjects(layout: OfficeLayout): {
   meshes: Array<InstancedMesh | Mesh>;
   screens: ScreenSet | null;
-  pickIds: Map<Mesh, Array<string | undefined>>;
+  pickIds: Map<Mesh, Array<FurnitureSelection | undefined>>;
+  boxes: ReturnType<typeof buildFurnitureScene>['boxes'];
 } {
   const scene = buildFurnitureScene(layout);
   const objects: Array<InstancedMesh | Mesh> = [];
-  const pickIds = new Map<Mesh, Array<string | undefined>>();
+  const pickIds = new Map<Mesh, Array<FurnitureSelection | undefined>>();
   const screens = screenSet(scene.screens);
-  if (screens) objects.push(screens.mesh);
+  if (screens) {
+    objects.push(screens.mesh);
+    pickIds.set(
+      screens.mesh,
+      scene.screens.flatMap((screen) => screen.boxes.map(() => ({ uid: screen.uid }))),
+    );
+  }
 
   const solid = scene.boxes.filter((box) => !box.glow);
   const glowing = scene.boxes.filter((box) => box.glow);
@@ -106,7 +135,7 @@ function buildObjects(layout: OfficeLayout): {
     mesh.receiveShadow = true;
     pickIds.set(
       mesh,
-      solid.map((box) => box.uid),
+      solid.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
     );
     objects.push(mesh);
   }
@@ -115,7 +144,7 @@ function buildObjects(layout: OfficeLayout): {
     const mesh = boxMesh(glowing, new MeshBasicMaterial(), VOXEL_GLOW_BOOST);
     pickIds.set(
       mesh,
-      glowing.map((box) => box.uid),
+      glowing.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
     );
     objects.push(mesh);
   }
@@ -135,10 +164,10 @@ function buildObjects(layout: OfficeLayout): {
     mesh.rotation.z = picture.rotationZ ?? 0;
     if (picture.mirrored) mesh.scale.x = -1;
     mesh.receiveShadow = true;
-    pickIds.set(mesh, [picture.key]);
+    pickIds.set(mesh, [{ uid: picture.key }]);
     objects.push(mesh);
   }
-  return { meshes: objects, screens, pickIds };
+  return { meshes: objects, screens, pickIds, boxes: scene.boxes };
 }
 
 function screenSet(screens: ComputerScreen[]): ScreenSet | null {
