@@ -43,6 +43,9 @@ import { useKeyboardViewport } from './hooks/useKeyboardViewport.js';
 import { useLaunchActions } from './hooks/useLaunchActions.js';
 import { popClass, usePresence } from './hooks/usePresence.js';
 import { useTerminalDrawer } from './hooks/useTerminalDrawer.js';
+import { LookOverlay } from './LookOverlay.js';
+import { useLook } from './lookSetting.js';
+import { lookCssFilter, lookCssVars, lookTint } from './lookStyle.js';
 import { MobileMenu, MobileMenuButton } from './mobile/MobileMenu.js';
 import { MobileShell } from './mobile/MobileShell.js';
 import { useMobileMenu } from './mobile/useMobileMenu.js';
@@ -89,6 +92,8 @@ function getOfficeState(): OfficeState {
 }
 
 function App() {
+  const look = useLook();
+  const tint = lookTint(look);
   // Browser runtime (dev or static dist): dispatch mock messages after the
   // useExtensionMessages listener has been registered.
   useEffect(() => {
@@ -558,36 +563,48 @@ function App() {
       ref={containerRef}
       className={`relative h-full overflow-hidden ${isMobile ? 'w-full' : 'flex-1 min-w-0'}`}
     >
-      {voxelView ? (
-        <Suspense fallback={null}>
-          <VoxelOffice
-            layout={officeState.layout}
-            zoom={editor.zoom}
+      {/* The look's colour grade wraps only the office itself, so panels,
+          labels and the toolbar keep their own readable colours. */}
+      <div className="absolute inset-0" style={{ filter: lookCssFilter(look) }}>
+        {voxelView ? (
+          <Suspense fallback={null}>
+            <VoxelOffice
+              layout={officeState.layout}
+              zoom={editor.zoom}
+              officeState={officeState}
+              agentTools={agentTools}
+            />
+          </Suspense>
+        ) : (
+          <OfficeCanvas
             officeState={officeState}
-            agentTools={agentTools}
+            onClick={handleClick}
+            isEditMode={editor.isEditMode}
+            editorState={editorState}
+            onEditorTileAction={editor.handleEditorTileAction}
+            onEditorEraseAction={editor.handleEditorEraseAction}
+            onEditorSelectionChange={editor.handleEditorSelectionChange}
+            onDeleteSelected={editor.handleDeleteSelected}
+            onRotateSelected={editor.handleRotateSelected}
+            onDrop={editor.handleDrop}
+            editorTick={editor.editorTick}
+            zoom={editor.zoom}
+            onZoomChange={editor.handleZoomChange}
+            panRef={editor.panRef}
+            showAreas={effectiveShowAreas}
+            activeAreaLabel={activeAreaLabel}
+            tapSelectsFirst={isMobile}
           />
-        </Suspense>
-      ) : (
-        <OfficeCanvas
-          officeState={officeState}
-          onClick={handleClick}
-          isEditMode={editor.isEditMode}
-          editorState={editorState}
-          onEditorTileAction={editor.handleEditorTileAction}
-          onEditorEraseAction={editor.handleEditorEraseAction}
-          onEditorSelectionChange={editor.handleEditorSelectionChange}
-          onDeleteSelected={editor.handleDeleteSelected}
-          onRotateSelected={editor.handleRotateSelected}
-          onDrop={editor.handleDrop}
-          editorTick={editor.editorTick}
-          zoom={editor.zoom}
-          onZoomChange={editor.handleZoomChange}
-          panRef={editor.panRef}
-          showAreas={effectiveShowAreas}
-          activeAreaLabel={activeAreaLabel}
-          tapSelectsFirst={isMobile}
-        />
-      )}
+        )}
+        <LookOverlay />
+        {tint && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            data-look-tint={look.id}
+            style={{ background: tint.color, mixBlendMode: tint.mode, opacity: tint.opacity }}
+          />
+        )}
+      </div>
 
       {!isDebugMode ? (
         <>
@@ -827,9 +844,11 @@ function App() {
     // on top, the agent-card bar pinned along the bottom.
     <div
       className={`w-full h-full relative overflow-hidden flex ${isMobile ? 'flex-col' : ''}`}
-      style={
-        isMobile && keyboard.clampHeight !== null ? { height: keyboard.clampHeight } : undefined
-      }
+      data-look={look.id}
+      style={{
+        ...lookCssVars(look),
+        ...(isMobile && keyboard.clampHeight !== null ? { height: keyboard.clampHeight } : {}),
+      }}
     >
       {isMobile ? (
         <MobileShell

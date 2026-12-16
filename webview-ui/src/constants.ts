@@ -1426,3 +1426,880 @@ export const SHOWROOM_DETAILS = {
   /** The gold plush inside the claw machine. */
   plushGold: '#ffcf6a',
 } as const;
+
+// ── Torovia: office looks (visual styles for the whole office) ────────────────
+/**
+ * A look is one entry in TOROVIA_LOOKS below. Everything that changes with the
+ * look (3D light, sky, textures, tints, labels, panels, the 2D office and the
+ * signature detail) is a field on the entry, so a 5th look is one new entry.
+ * The first entry, Cedar, holds today's exact colours and numbers.
+ */
+/** localStorage key: the chosen look's id (missing = Cedar). */
+export const LOOK_STYLE_KEY = 'torovia.lookStyle';
+/** A colour grade: hue shift (degrees), saturation multiplier, lightness multiplier. */
+export interface LookGrade {
+  hue: number;
+  sat: number;
+  bright: number;
+}
+export interface LookSkyRow {
+  elevation: number;
+  sun: string;
+  sunI: number;
+  fill: string;
+  fillI: number;
+  ground: string;
+  bg: string;
+  tint: string;
+  night: number;
+  shafts: number;
+}
+export interface LookWalls {
+  siding: string;
+  inside: string;
+  skirting: string;
+  trim: string;
+  grass: string;
+}
+export interface LookLight {
+  glass: string;
+  glassNight: string;
+  glassOpacity: number;
+  glassOpacityNight: number;
+  beam: string;
+  beamOpacity: number;
+  spill: string;
+  spillRadius: number;
+  spillStrength: number;
+}
+export interface LookLabels {
+  bg: string;
+  text: string;
+  alert: string;
+  roomBg: string;
+  roomText: string;
+  statusWorking: string;
+  statusWaiting: string;
+  statusApproval: string;
+}
+export interface LookPanel {
+  bg: string;
+  bgDark: string;
+  bgThumb: string;
+  border: string;
+  accent: string;
+  accentBright: string;
+  text: string;
+  textMuted: string;
+  textSolid: string;
+  textMutedSolid: string;
+  btnBg: string;
+  btnHover: string;
+  activeBg: string;
+  shadow: string;
+  panel: string;
+  panelHover: string;
+}
+export interface LookTwoD {
+  /** Added to each tile's h/s/b before colorizing: walls, floors, rugs. */
+  wallShift: readonly [number, number, number];
+  floorShift: readonly [number, number, number];
+  rugShift: readonly [number, number, number];
+  /** Full-map colour wash after the scene, and its strength (0 = none). */
+  wash: string;
+  washAlpha: number;
+  /** Screen-space signature drawn over the 2D office. */
+  overlay: 'none' | 'storybook' | 'neon-rain' | 'retro-handheld';
+}
+export interface LookFog {
+  day: string;
+  night: string;
+  density: number;
+  nightDensity: number;
+}
+export interface LookBloom {
+  strength: number;
+  night: number;
+  threshold: number;
+  radius: number;
+}
+export interface ToroviaLook {
+  id: string;
+  name: string;
+  /** One-line mood + palette. */
+  mood: string;
+  /** The detail only this look has. */
+  signatureDetail: string;
+  signature: 'none' | 'storybook' | 'neon-rain' | 'retro-handheld';
+  skyKeys: readonly LookSkyRow[];
+  moonColor: string;
+  moonIntensity: number;
+  sunScale: number;
+  fillScale: number;
+  bloom: LookBloom;
+  vignette: number;
+  vignetteNight: number;
+  ssao: number;
+  ssaoRadius: number;
+  fog: LookFog;
+  glowBoost: number;
+  walls: LookWalls;
+  floorGrade: LookGrade;
+  rugGrade: LookGrade;
+  furnitureGrade: LookGrade;
+  grounds: { grade: LookGrade; remap: Readonly<Record<string, string>> };
+  light: LookLight;
+  poolDay: number;
+  poolNightBoost: number;
+  labels: LookLabels;
+  panel: LookPanel;
+  twoD: LookTwoD;
+  /** Strict palette for the 3D post-process and 2D pixel pass (null = none). */
+  palette: readonly string[] | null;
+  /** 3D canvas pixel ratio; null keeps [1, VOXEL_MAX_PIXEL_RATIO]. */
+  dpr: number | null;
+  pixelated: boolean;
+}
+
+const IDENTITY_GRADE: LookGrade = { hue: 0, sat: 1, bright: 1 };
+const CEDAR_SKY = VOXEL_SKY_KEYS;
+
+/** Handheld 16-colour palette (greens, paper cream and a few accent inks). */
+export const RETRO_PALETTE: readonly string[] = [
+  '#0b1a0e',
+  '#16290f',
+  '#2b4a17',
+  '#4a6b1f',
+  '#6e8f2a',
+  '#9bbc0f',
+  '#c7d66b',
+  '#f2f0d0',
+  '#a83a24',
+  '#e08a3c',
+  '#f2c84b',
+  '#1d6a8a',
+  '#5fb8d0',
+  '#6a4a9a',
+  '#c85a8a',
+  '#8a9482',
+];
+
+export const TOROVIA_LOOKS: readonly ToroviaLook[] = [
+  // 1. Cedar — the original office, exactly as it was before looks existed.
+  {
+    id: 'cedar',
+    name: 'Cedar',
+    mood: 'Warm late-afternoon cedar office: amber wood, real sunbeams and lamp-lit nights.',
+    signatureDetail:
+      'Original look: dusty sunbeams through the windows and warm pools of lamplight.',
+    signature: 'none',
+    skyKeys: CEDAR_SKY,
+    moonColor: VOXEL_MOON_COLOR,
+    moonIntensity: VOXEL_MOON_INTENSITY,
+    sunScale: 1,
+    fillScale: 1,
+    bloom: {
+      strength: VOXEL_BLOOM_STRENGTH,
+      night: VOXEL_BLOOM_NIGHT_STRENGTH,
+      threshold: VOXEL_BLOOM_THRESHOLD,
+      radius: VOXEL_BLOOM_RADIUS,
+    },
+    vignette: VOXEL_VIGNETTE_DARKNESS,
+    vignetteNight: VOXEL_VIGNETTE_DARKNESS + 0.15,
+    ssao: VOXEL_SSAO_INTENSITY,
+    ssaoRadius: VOXEL_SSAO_RADIUS,
+    fog: { day: '#ffffff', night: '#ffffff', density: 0, nightDensity: 0 },
+    glowBoost: VOXEL_GLOW_BOOST,
+    walls: {
+      siding: VOXEL_SIDING_COLOR,
+      inside: VOXEL_CEDAR_COLOR,
+      skirting: VOXEL_SKIRTING_COLOR,
+      trim: VOXEL_TRIM_COLOR,
+      grass: VOXEL_GRASS_COLOR,
+    },
+    floorGrade: IDENTITY_GRADE,
+    rugGrade: IDENTITY_GRADE,
+    furnitureGrade: IDENTITY_GRADE,
+    grounds: { grade: IDENTITY_GRADE, remap: {} },
+    light: {
+      glass: VOXEL_GLASS_COLOR,
+      glassNight: VOXEL_GLASS_NIGHT_COLOR,
+      glassOpacity: VOXEL_GLASS_OPACITY,
+      glassOpacityNight: 0.75,
+      beam: VOXEL_BEAM_COLOR,
+      beamOpacity: VOXEL_BEAM_OPACITY,
+      spill: VOXEL_WINDOW_SPILL_COLOR,
+      spillRadius: VOXEL_WINDOW_SPILL_RADIUS,
+      spillStrength: VOXEL_WINDOW_SPILL_STRENGTH,
+    },
+    poolDay: VOXEL_POOL_DAY,
+    poolNightBoost: VOXEL_POOL_NIGHT_BOOST,
+    labels: {
+      bg: VOXEL_LABEL_BG,
+      text: VOXEL_LABEL_TEXT,
+      alert: VOXEL_LABEL_ALERT,
+      roomBg: VOXEL_ROOM_LABEL_BG,
+      roomText: VOXEL_ROOM_LABEL_TEXT,
+      statusWorking: VOXEL_STATUS_WORKING_COLOR,
+      statusWaiting: VOXEL_STATUS_WAITING_COLOR,
+      statusApproval: VOXEL_STATUS_APPROVAL_COLOR,
+    },
+    panel: {
+      bg: '#1e1e2e',
+      bgDark: '#181828',
+      bgThumb: '#2a2a3a',
+      border: '#4a4a6a',
+      accent: '#6030ff',
+      accentBright: '#746fff',
+      text: 'rgba(255, 255, 255, 0.9)',
+      textMuted: 'rgba(255, 255, 255, 0.5)',
+      textSolid: '#e6e6ee',
+      textMutedSolid: '#8a8aa6',
+      btnBg: 'rgb(53, 52, 69)',
+      btnHover: 'rgb(78, 75, 104)',
+      activeBg: 'rgb(44, 43, 109)',
+      shadow: '#0a0a14',
+      panel: '#252538',
+      panelHover: '#33334a',
+    },
+    twoD: {
+      wallShift: [0, 0, 0],
+      floorShift: [0, 0, 0],
+      rugShift: [0, 0, 0],
+      wash: '#ffffff',
+      washAlpha: 0,
+      overlay: 'none',
+    },
+    palette: null,
+    dpr: null,
+    pixelated: false,
+  },
+
+  // 2. Storybook — soft pastel paperback.
+  {
+    id: 'storybook',
+    name: 'Storybook',
+    mood: 'Soft pastel storybook afternoon: vanilla wood, mint lawn, berry accents and honey haze.',
+    signatureDetail:
+      'Paper-cut clouds and a storybook sun/moon drift through the sky while blossom petals fall.',
+    signature: 'storybook',
+    skyKeys: [
+      {
+        elevation: -20,
+        sun: '#ffb38a',
+        sunI: 0.0,
+        fill: '#ffd9b8',
+        fillI: 0.63,
+        ground: '#6b5680',
+        bg: '#3e3768',
+        tint: '#c9b8ff',
+        night: 1,
+        shafts: 0,
+      },
+      {
+        elevation: -7,
+        sun: '#ff9e8a',
+        sunI: 0.0,
+        fill: '#ffc9c0',
+        fillI: 0.63,
+        ground: '#705a86',
+        bg: '#6a5a96',
+        tint: '#d8c6ff',
+        night: 0.85,
+        shafts: 0,
+      },
+      {
+        elevation: -1,
+        sun: '#ff8f7a',
+        sunI: 0.0,
+        fill: '#ffc0a8',
+        fillI: 0.66,
+        ground: '#7a5e72',
+        bg: '#f2a6a0',
+        tint: '#ffd6cc',
+        night: 0.5,
+        shafts: 0,
+      },
+      {
+        elevation: 4,
+        sun: '#ffb27a',
+        sunI: 2.85,
+        fill: '#ffe0c2',
+        fillI: 0.77,
+        ground: '#a07a62',
+        bg: '#ffcba8',
+        tint: '#fff0e2',
+        night: 0.18,
+        shafts: 0.8,
+      },
+      {
+        elevation: 12,
+        sun: '#ffd9a6',
+        sunI: 3.9,
+        fill: '#fff0dc',
+        fillI: 0.85,
+        ground: '#a68668',
+        bg: '#ffe2c0',
+        tint: '#fff6ec',
+        night: 0.03,
+        shafts: 0.55,
+      },
+      {
+        elevation: 30,
+        sun: '#ffe8c4',
+        sunI: 4.5,
+        fill: '#fff4e4',
+        fillI: 0.91,
+        ground: '#a88868',
+        bg: '#cfe9f0',
+        tint: '#fffaf2',
+        night: 0,
+        shafts: 0.35,
+      },
+      {
+        elevation: 60,
+        sun: '#fff4de',
+        sunI: 4.65,
+        fill: '#fff8ec',
+        fillI: 0.94,
+        ground: '#b09070',
+        bg: '#bfe3ee',
+        tint: '#fffdf8',
+        night: 0,
+        shafts: 0.25,
+      },
+    ],
+    moonColor: '#fff0c8',
+    moonIntensity: 0.78,
+    sunScale: 0.86,
+    fillScale: 0.92,
+    bloom: { strength: 0.55, night: 0.95, threshold: 0.95, radius: 0.72 },
+    vignette: 0.3,
+    vignetteNight: 0.46,
+    ssao: 1.05,
+    ssaoRadius: 0.85,
+    fog: { day: '#ffe9cf', night: '#6a5f9a', density: 0.0018, nightDensity: 0.003 },
+    glowBoost: 2.0,
+    walls: {
+      siding: '#d9a07a',
+      inside: '#f2d3ae',
+      skirting: '#c98d6b',
+      trim: '#b87a5c',
+      grass: '#9ed189',
+    },
+    floorGrade: { hue: 0, sat: 0.82, bright: 1.18 },
+    rugGrade: { hue: 0, sat: 0.75, bright: 1.25 },
+    furnitureGrade: { hue: 0, sat: 0.72, bright: 1.22 },
+    grounds: {
+      grade: { hue: 0, sat: 0.7, bright: 1.16 },
+      remap: {
+        '#4f8f3a': '#8fcf8a',
+        '#5c9c40': '#a3da9c',
+        '#3f7d34': '#7cc48f',
+        '#6aa848': '#b8e3a8',
+        '#d9892e': '#ffb8c8',
+        '#c45a32': '#f4a6b8',
+        '#5e4330': '#b98368',
+        '#467f34': '#84c98a',
+        '#2c2d31': '#9c94b0',
+        '#3a3b40': '#8c86a4',
+        '#2a2b2f': '#766f92',
+        '#e8c15a': '#ffe08a',
+        '#e8e4da': '#fff4e2',
+        '#b3ada2': '#f0e2d0',
+        '#d0cabe': '#f7ecdc',
+        '#8d8a84': '#e6d2c0',
+        '#9a968e': '#efdcc9',
+        '#7f7c76': '#dcc6b4',
+        '#a5a199': '#f4e2d2',
+        '#8a5e40': '#c08a6a',
+        '#2f3038': '#8a7fa0',
+        '#ffcf7a': '#ffe6b0',
+        '#d8d8dc': '#fff4f0',
+        '#2b2d33': '#6a5a82',
+        '#b8382e': '#f28a94',
+        '#3a6ad6': '#8fb8e8',
+        '#e8b04a': '#ffd98a',
+      },
+    },
+    light: {
+      glass: '#d8f0f8',
+      glassNight: '#ffe9c4',
+      glassOpacity: 0.24,
+      glassOpacityNight: 0.7,
+      beam: '#ffe6c0',
+      beamOpacity: 0.16,
+      spill: '#ffd9a0',
+      spillRadius: 1.9,
+      spillStrength: 0.5,
+    },
+    poolDay: 0.35,
+    poolNightBoost: 1.05,
+    labels: {
+      bg: '#fff4e0',
+      text: '#3a2626',
+      alert: '#a8323e',
+      roomBg: '#fff4e0',
+      roomText: '#3a2626',
+      statusWorking: '#2f6fc4',
+      statusWaiting: '#945600',
+      statusApproval: '#b3262e',
+    },
+    panel: {
+      bg: '#fbf0dc',
+      bgDark: '#f1e2c6',
+      bgThumb: '#ead8b8',
+      border: '#c98d6b',
+      accent: '#9e3f57',
+      accentBright: '#b5566b',
+      text: '#3a2a2a',
+      textMuted: '#6b5548',
+      textSolid: '#2f2320',
+      textMutedSolid: '#6b5548',
+      btnBg: '#f3e3c8',
+      btnHover: '#ead3b0',
+      activeBg: '#f7d6d9',
+      shadow: '#7a5a4a',
+      panel: '#fff6e6',
+      panelHover: '#f1e2c6',
+    },
+    twoD: {
+      wallShift: [0, -14, 72],
+      floorShift: [-6, -6, 24],
+      rugShift: [0, -8, 14],
+      wash: '#ffe9d2',
+      washAlpha: 0.5,
+      overlay: 'storybook',
+    },
+    palette: null,
+    dpr: null,
+    pixelated: false,
+  },
+
+  // 3. Neon Rain — rainy midnight arcade.
+  {
+    id: 'neon-rain',
+    name: 'Neon Rain',
+    mood: 'Rainy midnight arcade: deep indigo town, wet cyan-lit street, hot pink and cyan neon glow.',
+    signatureDetail:
+      'Glowing pink/cyan neon signs and wet-road light trails, with rain streaking across the view.',
+    signature: 'neon-rain',
+    skyKeys: [
+      {
+        elevation: -20,
+        sun: '#ff5fc0',
+        sunI: 0,
+        fill: '#9f8cff',
+        fillI: 1.05,
+        ground: '#1a2248',
+        bg: '#070b22',
+        tint: '#6a78d8',
+        night: 1,
+        shafts: 0,
+      },
+      {
+        elevation: -7,
+        sun: '#ff5fc0',
+        sunI: 0,
+        fill: '#8f8cff',
+        fillI: 1.05,
+        ground: '#1f264e',
+        bg: '#0c1234',
+        tint: '#6f7ad4',
+        night: 0.92,
+        shafts: 0,
+      },
+      {
+        elevation: -1,
+        sun: '#ff5fa8',
+        sunI: 0,
+        fill: '#ff7ac8',
+        fillI: 1.0,
+        ground: '#2c2450',
+        bg: '#3a1d5c',
+        tint: '#a07ac8',
+        night: 0.6,
+        shafts: 0,
+      },
+      {
+        elevation: 4,
+        sun: '#ff6a9a',
+        sunI: 2.2,
+        fill: '#9fb0ff',
+        fillI: 1.0,
+        ground: '#1e2a52',
+        bg: '#2a2f6e',
+        tint: '#a8b2ff',
+        night: 0.35,
+        shafts: 0,
+      },
+      {
+        elevation: 12,
+        sun: '#c8b0ff',
+        sunI: 3.6,
+        fill: '#9fb4ff',
+        fillI: 1.05,
+        ground: '#22305a',
+        bg: '#39468c',
+        tint: '#b8c2ff',
+        night: 0.15,
+        shafts: 0,
+      },
+      {
+        elevation: 30,
+        sun: '#d6c4ff',
+        sunI: 4.6,
+        fill: '#a9bcff',
+        fillI: 1.12,
+        ground: '#263862',
+        bg: '#4a5aa8',
+        tint: '#c4ceff',
+        night: 0.05,
+        shafts: 0,
+      },
+      {
+        elevation: 60,
+        sun: '#e0d0ff',
+        sunI: 5.0,
+        fill: '#b4c4ff',
+        fillI: 1.15,
+        ground: '#2a3c6a',
+        bg: '#5468b8',
+        tint: '#ccd4ff',
+        night: 0,
+        shafts: 0,
+      },
+    ],
+    moonColor: '#8ad8ff',
+    moonIntensity: 0.72,
+    sunScale: 1.05,
+    fillScale: 1.05,
+    bloom: { strength: 1.15, night: 2.0, threshold: 0.72, radius: 0.72 },
+    vignette: 0.64,
+    vignetteNight: 0.86,
+    ssao: 2.7,
+    ssaoRadius: 0.55,
+    fog: { day: '#3a4a9a', night: '#1a2460', density: 0.0035, nightDensity: 0.006 },
+    glowBoost: 3.1,
+    walls: {
+      siding: '#1e2850',
+      inside: '#2a3f6a',
+      skirting: '#141a38',
+      trim: '#3b2a78',
+      grass: '#1f5a5c',
+    },
+    floorGrade: { hue: 0, sat: 0.85, bright: 0.82 },
+    rugGrade: { hue: 0, sat: 1.12, bright: 0.9 },
+    furnitureGrade: { hue: 0, sat: 0.95, bright: 0.86 },
+    grounds: {
+      grade: { hue: 0, sat: 0.95, bright: 0.85 },
+      remap: {
+        '#2c2d31': '#0c1430',
+        '#3a3b40': '#16224a',
+        '#2a2b2f': '#0a1028',
+        '#e8c15a': '#4ff0ff',
+        '#e8e4da': '#ff7ac8',
+        '#b3ada2': '#2c3a6e',
+        '#d0cabe': '#3d4f8e',
+        '#8d8a84': '#2a3566',
+        '#9a968e': '#34427a',
+        '#7f7c76': '#232c58',
+        '#a5a199': '#3c4c8a',
+        '#4f8f3a': '#1f6f6a',
+        '#5c9c40': '#2a8a80',
+        '#3f7d34': '#1a5a66',
+        '#6aa848': '#3aa090',
+        '#d9892e': '#e04aa0',
+        '#c45a32': '#7a4ae0',
+        '#5e4330': '#2a2050',
+        '#467f34': '#1d6a60',
+        '#8a5e40': '#241e4c',
+        '#2f3038': '#1a2044',
+        '#ffcf7a': '#5ff0ff',
+        '#f2d45c': '#ff5fc0',
+        '#f29ac0': '#4ff6ff',
+        '#e06a5a': '#ff8a5c',
+        '#ffffff': '#f4f0ff',
+        '#9a7ad8': '#b78aff',
+        '#d8d8dc': '#e8e4ff',
+        '#2b2d33': '#121838',
+        '#b8382e': '#ff3d8a',
+        '#3a6ad6': '#2f6fe0',
+        '#e8b04a': '#ffd05c',
+        '#25324a': '#101a3c',
+        '#1b1b1f': '#080c1c',
+        '#c9ccd2': '#7f8fd0',
+        '#2a2c31': '#0e1430',
+        '#fff2c8': '#c8fbff',
+        '#ff3a2a': '#ff4fa8',
+      },
+    },
+    light: {
+      glass: '#7fd8ff',
+      glassNight: '#ff7ad8',
+      glassOpacity: 0.26,
+      glassOpacityNight: 0.78,
+      beam: '#7fd0ff',
+      beamOpacity: 0.08,
+      spill: '#4fd8ff',
+      spillRadius: 1.9,
+      spillStrength: 0.62,
+    },
+    poolDay: 0.5,
+    poolNightBoost: 1.6,
+    labels: {
+      bg: '#131a44',
+      text: '#eafcff',
+      alert: '#ff7ac8',
+      roomBg: '#131a44',
+      roomText: '#eafcff',
+      statusWorking: '#4ff0ff',
+      statusWaiting: '#ffe066',
+      statusApproval: '#ff6b9d',
+    },
+    panel: {
+      bg: '#0d1234',
+      bgDark: '#080c24',
+      bgThumb: '#16204a',
+      border: '#2a4a9a',
+      accent: '#a81c78',
+      accentBright: '#c22a8e',
+      text: '#e6f4ff',
+      textMuted: '#93b8e0',
+      textSolid: '#f2fbff',
+      textMutedSolid: '#93b8e0',
+      btnBg: '#1b2a5e',
+      btnHover: '#273b7e',
+      activeBg: '#3a206e',
+      shadow: '#04061a',
+      panel: '#131a44',
+      panelHover: '#1c2858',
+    },
+    twoD: {
+      wallShift: [200, 8, -20],
+      floorShift: [196, 6, -20],
+      rugShift: [0, 10, -6],
+      wash: '#5f6fd8',
+      washAlpha: 0.55,
+      overlay: 'neon-rain',
+    },
+    palette: null,
+    dpr: null,
+    pixelated: false,
+  },
+
+  // 4. Retro Handheld — pocket console.
+  {
+    id: 'retro-handheld',
+    name: 'Retro Handheld',
+    mood: 'Pocket handheld console: chunky pixels, dot-matrix LCD grid and a strict cream/olive 16-colour palette.',
+    signatureDetail:
+      'Everything is rendered at low resolution, snapped to one 16-colour handheld palette and set under an LCD dot grid.',
+    signature: 'retro-handheld',
+    skyKeys: [
+      {
+        elevation: -20,
+        sun: '#e08a3c',
+        sunI: 0,
+        fill: '#6e8f2a',
+        fillI: 1.15,
+        ground: '#16290f',
+        bg: '#0b1a0e',
+        tint: '#6e8f2a',
+        night: 1,
+        shafts: 0,
+      },
+      {
+        elevation: -7,
+        sun: '#e08a3c',
+        sunI: 0,
+        fill: '#6e8f2a',
+        fillI: 1.1,
+        ground: '#16290f',
+        bg: '#16290f',
+        tint: '#7a9a2a',
+        night: 0.9,
+        shafts: 0,
+      },
+      {
+        elevation: -1,
+        sun: '#e08a3c',
+        sunI: 0,
+        fill: '#b0a03a',
+        fillI: 1.1,
+        ground: '#2b4a17',
+        bg: '#4a6b1f',
+        tint: '#c7d66b',
+        night: 0.45,
+        shafts: 0,
+      },
+      {
+        elevation: 4,
+        sun: '#f2c84b',
+        sunI: 4.4,
+        fill: '#c7d66b',
+        fillI: 1.4,
+        ground: '#4a6b1f',
+        bg: '#9bbc0f',
+        tint: '#f2f0d0',
+        night: 0.12,
+        shafts: 0,
+      },
+      {
+        elevation: 12,
+        sun: '#f2f0d0',
+        sunI: 5.6,
+        fill: '#c7d66b',
+        fillI: 1.5,
+        ground: '#6e8f2a',
+        bg: '#c7d66b',
+        tint: '#f2f0d0',
+        night: 0,
+        shafts: 0,
+      },
+      {
+        elevation: 30,
+        sun: '#f2f0d0',
+        sunI: 6.0,
+        fill: '#c7d66b',
+        fillI: 1.55,
+        ground: '#6e8f2a',
+        bg: '#9bbc0f',
+        tint: '#f2f0d0',
+        night: 0,
+        shafts: 0,
+      },
+      {
+        elevation: 60,
+        sun: '#f2f0d0',
+        sunI: 6.2,
+        fill: '#d0dc7a',
+        fillI: 1.6,
+        ground: '#6e8f2a',
+        bg: '#c7d66b',
+        tint: '#f2f0d0',
+        night: 0,
+        shafts: 0,
+      },
+    ],
+    moonColor: '#c7d66b',
+    moonIntensity: 0.5,
+    sunScale: 1,
+    fillScale: 1,
+    bloom: { strength: 0.2, night: 0.45, threshold: 1.0, radius: 0.4 },
+    vignette: 0.35,
+    vignetteNight: 0.55,
+    ssao: 1.4,
+    ssaoRadius: 0.5,
+    fog: { day: '#c7d66b', night: '#16290f', density: 0, nightDensity: 0 },
+    glowBoost: 1.6,
+    walls: {
+      siding: '#4a6b1f',
+      inside: '#c7d66b',
+      skirting: '#2b4a17',
+      trim: '#2b4a17',
+      grass: '#6e8f2a',
+    },
+    floorGrade: { hue: 0, sat: 0.9, bright: 1.05 },
+    rugGrade: { hue: 0, sat: 0.9, bright: 1.05 },
+    furnitureGrade: { hue: 0, sat: 0.88, bright: 1.04 },
+    grounds: {
+      grade: { hue: 0, sat: 0.85, bright: 1.0 },
+      remap: {
+        '#2c2d31': '#2b4a17',
+        '#3a3b40': '#3f7a2e',
+        '#2a2b2f': '#16290f',
+        '#e8c15a': '#f2c84b',
+        '#e8e4da': '#c7d66b',
+        '#b3ada2': '#9bbc0f',
+        '#d0cabe': '#c7d66b',
+        '#8d8a84': '#6e8f2a',
+        '#9a968e': '#4a6b1f',
+        '#7f7c76': '#9bbc0f',
+        '#a5a199': '#c7d66b',
+        '#4f8f3a': '#2b4a17',
+        '#5c9c40': '#3f7a2e',
+        '#3f7d34': '#16290f',
+        '#6aa848': '#569038',
+        '#d9892e': '#e08a3c',
+        '#c45a32': '#a83a24',
+        '#5e4330': '#4a3a1a',
+        '#467f34': '#2b4a17',
+        '#8a5e40': '#6e8f2a',
+        '#2f3038': '#16290f',
+        '#ffcf7a': '#f2c84b',
+        '#f2d45c': '#f2c84b',
+        '#f29ac0': '#c85a8a',
+        '#e06a5a': '#a83a24',
+        '#ffffff': '#f2f0d0',
+        '#9a7ad8': '#6a4a9a',
+        '#d8d8dc': '#f2f0d0',
+        '#2b2d33': '#16290f',
+        '#b8382e': '#a83a24',
+        '#3a6ad6': '#1d6a8a',
+        '#e8b04a': '#f2c84b',
+        '#25324a': '#16290f',
+        '#1b1b1f': '#0b1a0e',
+        '#c9ccd2': '#8a9482',
+        '#2a2c31': '#16290f',
+        '#fff2c8': '#f2c84b',
+        '#ff3a2a': '#a83a24',
+      },
+    },
+    light: {
+      glass: '#c7d66b',
+      glassNight: '#f2c84b',
+      glassOpacity: 0.22,
+      glassOpacityNight: 0.65,
+      beam: '#f2f0d0',
+      beamOpacity: 0,
+      spill: '#f2c84b',
+      spillRadius: 1.4,
+      spillStrength: 0.42,
+    },
+    poolDay: 0.35,
+    poolNightBoost: 0.9,
+    labels: {
+      bg: '#f2f0d0',
+      text: '#0b1a0e',
+      alert: '#a83a24',
+      roomBg: '#f2f0d0',
+      roomText: '#0b1a0e',
+      statusWorking: '#145a86',
+      statusWaiting: '#7a5a00',
+      statusApproval: '#a8241c',
+    },
+    panel: {
+      bg: '#9bbc0f',
+      bgDark: '#8bac0f',
+      bgThumb: '#8bac0f',
+      border: '#0f380f',
+      accent: '#306230',
+      accentBright: '#3f7a2e',
+      text: '#0f2a0f',
+      textMuted: '#25421a',
+      textSolid: '#0b1a0e',
+      textMutedSolid: '#25421a',
+      btnBg: '#8bac0f',
+      btnHover: '#a7c33a',
+      activeBg: '#c7dc6a',
+      shadow: '#0f380f',
+      panel: '#a3c23a',
+      panelHover: '#8bac0f',
+    },
+    twoD: {
+      wallShift: [46, -14, 40],
+      floorShift: [42, -12, 30],
+      rugShift: [0, -10, 10],
+      wash: '#c7d66b',
+      washAlpha: 0.2,
+      overlay: 'retro-handheld',
+    },
+    palette: RETRO_PALETTE,
+    dpr: 0.62,
+    pixelated: true,
+  },
+];
+
+/** The look used when none has been chosen: Cedar, the original office. */
+export const DEFAULT_LOOK_ID = TOROVIA_LOOKS[0].id;

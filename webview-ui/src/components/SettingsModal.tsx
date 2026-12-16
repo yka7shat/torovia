@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 
+import { TOROVIA_LOOKS } from '../constants.js';
+import { setLookId, useLookId } from '../lookSetting.js';
 import { officeRadio } from '../music/musicEngine.js';
 import { useOfficeRadio } from '../music/useOfficeRadio.js';
 import { isSoundEnabled, setSoundEnabled } from '../notificationSound.js';
@@ -76,6 +78,7 @@ export function SettingsModal({
   // The office radio's player is a per-browser setting the radio keeps itself.
   const radio = useOfficeRadio();
   const voxelView = useVoxelViewEnabled();
+  const lookId = useLookId();
   const [soundLocal, setSoundLocal] = useState(isSoundEnabled);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assetDirDraft, setAssetDirDraft] = useState('');
@@ -217,6 +220,27 @@ export function SettingsModal({
           checked={voxelView}
           onChange={() => setVoxelViewEnabled(!voxelView)}
         />
+        <div className="px-10 pb-4">
+          <div className="text-xs text-text-muted pb-2">Office Look</div>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Office look">
+            {TOROVIA_LOOKS.map((entry) => (
+              <Button
+                key={entry.id}
+                size="sm"
+                variant={lookId === entry.id ? 'active' : 'default'}
+                role="radio"
+                aria-checked={lookId === entry.id}
+                title={entry.mood}
+                onClick={() => setLookId(entry.id)}
+              >
+                {entry.name}
+              </Button>
+            ))}
+          </div>
+          <div className="text-xs text-text-muted pt-2">
+            {TOROVIA_LOOKS.find((entry) => entry.id === lookId)?.signatureDetail}
+          </div>
+        </div>
         <Checkbox
           label="Watch All Sessions"
           checked={watchAllSessions}
