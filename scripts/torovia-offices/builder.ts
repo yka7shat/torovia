@@ -219,9 +219,15 @@ export class Office {
     if (col < 0 || col + e.w > this.cols) throw new Error(`${where} sticks out of the grid`);
     if (e.wall) {
       const bottom = row + e.h - 1;
-      for (let dc = 0; dc < e.w; dc++)
+      for (let dc = 0; dc < e.w; dc++) {
         if (this.tile(col + dc, bottom) !== WALL)
           throw new Error(`${where}: a wall piece needs wall under its bottom row`);
+        // Rows above may rise past the wall only into wall or open sky: on
+        // floor they would stand in the room behind (and block it).
+        for (let r = row; r < bottom; r++)
+          if (r >= 0 && this.tile(col + dc, r) !== WALL && this.tile(col + dc, r) !== VOID)
+            throw new Error(`${where} rises into the room behind the wall`);
+      }
     } else {
       if (row < 0 || row + e.h > this.rows) throw new Error(`${where} sticks out of the grid`);
       for (let dr = e.bg; dr < e.h; dr++)

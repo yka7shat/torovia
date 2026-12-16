@@ -1,0 +1,14 @@
+{
+  "id": "TO_FRAME_TRIO",
+  "name": "Three Small Frames",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 48,
+  "height": 16,
+  "footprintW": 3,
+  "footprintH": 1,
+  "file": "TO_FRAME_TRIO.png"
+}

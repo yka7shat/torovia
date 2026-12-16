@@ -24,7 +24,7 @@ import {
 
 function privateOffice(o: Office, c: number, r: number, east: boolean): void {
   // An 8 x 7 room: bookcase and desk on one side, a client's armchair, a plant.
-  o.hang(east ? 'TO_FRAMED_PRINT' : 'LARGE_PAINTING', c + 5, r - 1);
+  o.hang('TO_FRAME_TRIO', c + 4, r - 1);
   execCorner(o, east ? c + 4 : c + 1, r, TINTS.darkWood);
   o.put('TO_ARMCHAIR_FRONT', east ? c + 1 : c + 6, r + 1, TINTS.blueFabric);
   o.put('TO_FIDDLE_FIG', east ? c : c + 7, r + 4);
@@ -93,7 +93,7 @@ function build(): Office {
 
   // ── Lobby ──
   o.hang('TO_WORLD_CLOCKS', 17, 35);
-  o.hang('TO_FRAMED_PRINT', 34, 35);
+  o.hang('TO_FRAME_TRIO', 33, 35);
   o.put('OFFICE_CHAIR_FRONT', 27, 37);
   o.put('RECEPTION_DESK', 25, 38, TINTS.darkWood);
   o.put('TO_MOD_SOFA_FRONT', 17, 39, TINTS.greyFabric);

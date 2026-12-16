@@ -11,6 +11,18 @@
       "title": "Law Chambers",
       "blurb": "A formal, symmetric firm: a marble spine from the lobby to a sixteen-seat boardroom, six walnut partner offices off it, a library, a paralegal floor, an associates’ bullpen and a break room.",
       "minSeats": 60
+    },
+    {
+      "name": "coworking-hub",
+      "title": "Coworking Hub",
+      "blurb": "A members’ workspace built as a ring: an oak corridor loops round a planted courtyard café with a koi pond, with hot-desk halls, phone booths, a team room, dedicated desks, meeting pods and an event space off it.",
+      "minSeats": 70
+    },
+    {
+      "name": "trading-floor",
+      "title": "Trading Floor",
+      "blurb": "One huge hall of forty dual-screen desks in long rows, all facing a wall of market tickers and dashboards, with offices, a server room and research at the ends and a café, lift lobby and wellness room along the south.",
+      "minSeats": 60
     }
   ]
 }

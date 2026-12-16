@@ -1,0 +1,14 @@
+{
+  "id": "TO_SLIM_TV",
+  "name": "Slim Wall Screen",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 16,
+  "footprintW": 2,
+  "footprintH": 1,
+  "file": "TO_SLIM_TV.png"
+}

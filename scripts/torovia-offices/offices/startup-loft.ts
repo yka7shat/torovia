@@ -79,7 +79,7 @@ function build(): Office {
   plantRow(o, 41, 22, 1);
 
   // ── War room ──
-  o.hang('TO_PROJECTOR_SCREEN', 8, 28);
+  o.hang('TO_SLIM_TV', 8, 28);
   boardroom(o, 3, 31, TINTS.redFabric);
   o.put('TO_WHITEBOARD', 2, 37);
   o.put('TO_FIDDLE_FIG', 11, 37);
@@ -101,8 +101,8 @@ function build(): Office {
   o.put('TO_FIDDLE_FIG', 26, 29);
 
   // ── Founders' office ──
-  o.hang('TO_BLUEPRINT', 41, 28);
-  o.hang('TO_FRAMED_PRINT', 53, 28);
+  o.hang('TO_FRAME_TRIO', 41, 28);
+  o.hang('TO_EXIT_SIGN', 53, 28);
   execCorner(o, 41, 30);
   execCorner(o, 46, 30);
   lounge(o, 51, 30, TINTS.blueFabric, RUGS.navy);

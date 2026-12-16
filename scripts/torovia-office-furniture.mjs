@@ -819,6 +819,49 @@ item('TICKER', 'Stock Ticker', 'wall', 48, 16, { fw: 3, fh: 1, bg: 0, wall: true
   c.outline(P.ink);
 });
 
+// One tile tall, for walls between rooms (a taller piece would stand in the
+// room behind the wall).
+item(
+  'FRAME_TRIO',
+  'Three Small Frames',
+  'wall',
+  48,
+  16,
+  { fw: 3, fh: 1, bg: 0, wall: true },
+  (c) => {
+    for (const [i, col] of [P.sageLight, P.terracottaLight, P.navyLight].entries()) {
+      const x = 3 + i * 15;
+      c.rect(x, 3, 12, 10, P.black);
+      c.rect(x + 1, 4, 10, 8, P.offWhite);
+      c.oval(x + 6, 8, 3, 2, col);
+    }
+    c.outline(P.ink);
+  },
+);
+
+item('SLIM_TV', 'Slim Wall Screen', 'wall', 32, 16, { fw: 2, fh: 1, bg: 0, wall: true }, (c) => {
+  c.rect(1, 2, 30, 12, P.black);
+  c.rect(2, 3, 28, 10, P.screen);
+  for (const [i, h] of [3, 5, 4, 7, 8].entries())
+    c.rect(5 + i * 5, 11 - h, 3, h, i === 4 ? P.green : P.screenLight);
+  c.outline(P.ink);
+});
+
+item('EXIT_SIGN', 'Exit Sign', 'wall', 16, 16, { fw: 1, fh: 1, bg: 0, wall: true }, (c) => {
+  c.rect(1, 4, 14, 8, P.green);
+  c.rect(2, 5, 12, 6, mix(P.green, P.white, 0.15));
+  // A running figure and an arrow, in white.
+  c.oval(5, 6, 1, 1, P.white);
+  c.line(5, 7, 4, 9, P.white);
+  c.line(4, 9, 3, 10, P.white);
+  c.line(4, 9, 6, 10, P.white);
+  c.line(4, 8, 7, 7, P.white);
+  c.h(9, 8, 4, P.white);
+  c.set(12, 7, P.white);
+  c.set(12, 9, P.white);
+  c.outline(P.ink);
+});
+
 item('NOTICE_BOARD', 'Notice Board', 'wall', 32, 32, { fw: 2, fh: 2, bg: 0, wall: true }, (c) => {
   c.rect(1, 6, 30, 20, P.oak);
   c.rect(2, 7, 28, 18, P.cognacLight);

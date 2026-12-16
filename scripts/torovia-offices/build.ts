@@ -13,9 +13,11 @@ import { join } from 'node:path';
 
 import { type OfficePlan, ROOT } from './builder.js';
 import { lawChambers } from './offices/law-chambers.js';
+import { coworkingHub } from './offices/coworking-hub.js';
+import { tradingFloor } from './offices/trading-floor.js';
 import { startupLoft } from './offices/startup-loft.js';
 
-export const OFFICES: OfficePlan[] = [startupLoft, lawChambers];
+export const OFFICES: OfficePlan[] = [startupLoft, lawChambers, coworkingHub, tradingFloor];
 
 const only = process.argv[2];
 for (const plan of OFFICES) {

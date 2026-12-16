@@ -1,0 +1,14 @@
+{
+  "id": "TO_EXIT_SIGN",
+  "name": "Exit Sign",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 16,
+  "height": 16,
+  "footprintW": 1,
+  "footprintH": 1,
+  "file": "TO_EXIT_SIGN.png"
+}

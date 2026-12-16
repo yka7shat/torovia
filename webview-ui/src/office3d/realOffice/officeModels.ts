@@ -380,6 +380,9 @@ const WALL_PIECES = new Set([
   'BLUEPRINT',
   'TICKER',
   'NOTICE_BOARD',
+  'FRAME_TRIO',
+  'SLIM_TV',
+  'EXIT_SIGN',
 ]);
 
 /** Seats use the office's own seat models (sitting height must match). */

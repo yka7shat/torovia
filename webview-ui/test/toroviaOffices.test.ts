@@ -53,7 +53,7 @@ beforeAll(() => {
 
 describe('Torovia offices', () => {
   test('the offices are all listed', () => {
-    assert.ok(LIST.offices.length >= 2, `only ${LIST.offices.length} offices`);
+    assert.ok(LIST.offices.length >= 4, `only ${LIST.offices.length} offices`);
     assert.equal(new Set(LIST.offices.map((o) => o.name)).size, LIST.offices.length);
   });
 
@@ -92,12 +92,22 @@ describe('Torovia offices', () => {
           const where = `${f.type} at (${f.col},${f.row})`;
           assert.ok(f.col >= 0 && f.col + e.footprintW <= layout.cols, `${where} is outside`);
           if (e.canPlaceOnWalls) {
-            for (let dc = 0; dc < e.footprintW; dc++)
+            for (let dc = 0; dc < e.footprintW; dc++) {
               assert.equal(
                 tileAt(f.col + dc, f.row + e.footprintH - 1),
                 TileType.WALL,
                 `${where} isn't on a wall`,
               );
+              // Taller pieces may only rise into wall or open sky: on floor they
+              // would stand in (and block) the room behind the wall.
+              for (let dr = 0; dr < e.footprintH - 1; dr++) {
+                const t = tileAt(f.col + dc, f.row + dr);
+                assert.ok(
+                  t === TileType.WALL || t === TileType.VOID,
+                  `${where} rises into the room behind`,
+                );
+              }
+            }
             continue;
           }
           assert.ok(f.row >= 0 && f.row + e.footprintH <= layout.rows, `${where} is outside`);
