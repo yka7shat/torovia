@@ -1,0 +1,14 @@
+{
+  "id": "ARCADE_SIGNATURE",
+  "name": "Midnight Arcade Signature Piece",
+  "category": "decor",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 48,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "ARCADE_SIGNATURE_FRONT.png"
+}

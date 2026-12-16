@@ -1,0 +1,14 @@
+{
+  "id": "ARCADE_COFFEE",
+  "name": "Midnight Arcade Coffee Table",
+  "category": "desks",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "ARCADE_COFFEE_FRONT.png"
+}

@@ -17,6 +17,7 @@ import {
   type FurnitureKind,
   furnitureKind,
   type ModelBox,
+  showroomScreenOn,
   spritePalette,
   surfaceHeight,
 } from './furnitureModels.js';
@@ -165,12 +166,14 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       if (box.pool) pools.push({ x: placed.x, y: baseY, z: placed.z, ...box.pool });
     }
     if (item.kind === 'desk') addClutter(item, layout, taken, boxes);
-    if (item.kind === 'computer' && !/_ON/.test(item.entry.type)) {
+    if ((item.kind === 'computer' || item.kind === 'showMonitor') && !/_ON/.test(item.entry.type)) {
       const place = (box: ModelBox): ModelBox => {
         const turned = turn(box, turns);
         return { ...turned, x: turned.x + centerX, y: turned.y + baseY, z: turned.z + centerZ };
       };
-      screens.push({ uid: item.uid, boxes: computerScreenOn().map(place) });
+      const screen =
+        item.kind === 'showMonitor' ? showroomScreenOn(item.entry.type) : computerScreenOn();
+      screens.push({ uid: item.uid, boxes: screen.map(place) });
     }
   }
   return { boxes, pictures, pools, screens };

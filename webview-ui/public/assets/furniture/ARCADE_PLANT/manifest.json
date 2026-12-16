@@ -1,0 +1,14 @@
+{
+  "id": "ARCADE_PLANT",
+  "name": "Midnight Arcade Plant",
+  "category": "decor",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 1,
+  "width": 16,
+  "height": 32,
+  "footprintW": 1,
+  "footprintH": 2,
+  "file": "ARCADE_PLANT_FRONT.png"
+}

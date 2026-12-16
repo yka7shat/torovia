@@ -1350,3 +1350,79 @@ export const VOXEL_HEADLIGHT_POOL_RADIUS = 2.6;
 
 /** How much of the office the camera frames while following an agent (blocks). */
 export const VOXEL_FOLLOW_FRAME = { width: 12, depth: 9 };
+
+// ── Torovia: showroom furniture styles ────────────────────────────
+// Three original furniture families for the furniture showroom. Each palette is
+// the single source of colour for both its 2D sprites and its 3D models, so the
+// pieces read as one family. See scripts/torovia-showroom-furniture.mjs.
+export interface ShowroomStyle {
+  /** Outline / darkest structural colour. */
+  ink: string;
+  /** Main wood or body material. */
+  wood: string;
+  /** Lighter face of the main material. */
+  woodLight: string;
+  /** Upholstery or secondary material. */
+  fabric: string;
+  /** Highlight / trim material. */
+  accent: string;
+  /** Small metal or detail colour. */
+  metal: string;
+  /** Soft glow colour (lamps, screens, neon). */
+  glow: string;
+}
+
+export const SHOWROOM_NORDIC: ShowroomStyle = {
+  ink: '#3a3f3c',
+  wood: '#e3d6c0',
+  woodLight: '#f4ecdc',
+  fabric: '#9db39a',
+  accent: '#f1ead9',
+  metal: '#7c8a86',
+  glow: '#ffe9bd',
+};
+
+export const SHOWROOM_ARCADE: ShowroomStyle = {
+  ink: '#0b0d13',
+  wood: '#232833',
+  woodLight: '#48526a',
+  fabric: '#8b6dff',
+  accent: '#33e0ff',
+  metal: '#aab4c4',
+  glow: '#ff3d9a',
+};
+
+export const SHOWROOM_WIZARD: ShowroomStyle = {
+  ink: '#2a1c14',
+  wood: '#6a4530',
+  woodLight: '#8f6242',
+  fabric: '#6b2d4a',
+  accent: '#c9a24a',
+  metal: '#d8b96a',
+  glow: '#ffcf7a',
+};
+
+export const SHOWROOM_STYLES: Record<string, ShowroomStyle> = {
+  nordic: SHOWROOM_NORDIC,
+  arcade: SHOWROOM_ARCADE,
+  wizard: SHOWROOM_WIZARD,
+};
+
+/** Shared accents for showroom details that are not part of a family palette. */
+export const SHOWROOM_DETAILS = {
+  /** Monitor screens, off and on, per family. */
+  screenOff: { nordic: '#cfe6ee', arcade: '#101a2e', wizard: '#274a3c' },
+  screenOn: { nordic: '#7fb7d9', arcade: '#2b6cff', wizard: '#4f9f7a' },
+  /** Alchemy green: cauldron, orbs and glowing potion bottles. */
+  alchemy: '#6fbf8a',
+  /** A second potion colour so a shelf of bottles reads at a glance. */
+  potion: '#b05a7a',
+  /** Wizard foliage, a deeper green than the potion glow. */
+  wizardLeaf: '#6f8f5a',
+  /** Dark inset on the arcade meeting table. */
+  arcadeInset: '#1a2438',
+  /** Dark blue glass of the claw machine case. */
+  clawGlass: '#182a44',
+  /** The gold plush inside the claw machine. */
+  plushGold: '#ffcf6a',
+} as const;

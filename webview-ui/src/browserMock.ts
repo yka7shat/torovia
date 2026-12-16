@@ -184,9 +184,45 @@ export async function initBrowserMock(): Promise<void> {
         decodeFurnitureFromPng(base, catalog),
       ]);
 
-  const layout = assetIndex.defaultLayout
-    ? await fetch(`${base}assets/${assetIndex.defaultLayout}`).then((r) => r.json())
-    : null;
+  // Optional showroom: ?office=showroom-furniture loads that layout from
+  // assets/layouts/ instead of the default office. Without the option nothing
+  // changes. Unknown or malformed names fall back to the default layout.
+  const office = new URLSearchParams(window.location.search).get('office');
+  const showroomLayout =
+    office && /^[a-z0-9-]+$/.test(office)
+      ? await fetchJsonOptional<unknown>(`${base}assets/layouts/${office}.json`)
+      : null;
+  const isUsableLayout = (
+    value: unknown,
+  ): value is { version: number; cols: number; rows: number; tiles: unknown[] } => {
+    const l = value as {
+      version?: unknown;
+      cols?: unknown;
+      rows?: unknown;
+      tiles?: unknown;
+    } | null;
+    return (
+      !!l &&
+      l.version === 1 &&
+      typeof l.cols === 'number' &&
+      typeof l.rows === 'number' &&
+      Array.isArray(l.tiles) &&
+      l.tiles.length === l.cols * l.rows
+    );
+  };
+  if (office) {
+    console.log(
+      isUsableLayout(showroomLayout)
+        ? `[BrowserMock] Loading office "${office}" from assets/layouts/${office}.json`
+        : `[BrowserMock] Office "${office}" not found or invalid, using the default layout`,
+    );
+  }
+
+  const layout = isUsableLayout(showroomLayout)
+    ? showroomLayout
+    : assetIndex.defaultLayout
+      ? await fetch(`${base}assets/${assetIndex.defaultLayout}`).then((r) => r.json())
+      : null;
 
   // Carpets only have a decoded-JSON endpoint (no PNG fallback / asset-index
   // entry); empty array is fine — the carpet tab just won't render variants.
