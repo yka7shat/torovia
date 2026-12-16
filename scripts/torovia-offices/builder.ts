@@ -248,9 +248,13 @@ export class Office {
         if (catalogInfo(f.type).wall) continue;
         for (const k of this.solidTiles(f.type, f.col, f.row)) taken.set(k, f.type);
       }
-      for (const k of this.solidTiles(type, col, row))
-        if (taken.has(k) && !desks.has(k))
-          throw new Error(`${where} overlaps ${taken.get(k)} at ${k}`);
+      for (const k of this.solidTiles(type, col, row)) {
+        const other = taken.get(k);
+        if (!other || desks.has(k)) continue;
+        // A desk may also go down under something already standing on its top.
+        if (e.isDesk && catalogInfo(other).surface) continue;
+        throw new Error(`${where} overlaps ${other} at ${k}`);
+      }
     }
     const placed: Placed = {
       uid: `${this.name}-${String(++this.uid).padStart(3, '0')}`,

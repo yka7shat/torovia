@@ -53,7 +53,7 @@ beforeAll(() => {
 
 describe('Torovia offices', () => {
   test('the offices are all listed', () => {
-    assert.ok(LIST.offices.length >= 4, `only ${LIST.offices.length} offices`);
+    assert.ok(LIST.offices.length >= 6, `only ${LIST.offices.length} offices`);
     assert.equal(new Set(LIST.offices.map((o) => o.name)).size, LIST.offices.length);
   });
 

@@ -23,6 +23,18 @@
       "title": "Trading Floor",
       "blurb": "One huge hall of forty dual-screen desks in long rows, all facing a wall of market tickers and dashboards, with offices, a server room and research at the ends and a café, lift lobby and wellness room along the south.",
       "minSeats": 60
+    },
+    {
+      "name": "newsroom",
+      "title": "Newsroom",
+      "blurb": "A newsroom shaped like a plus sign: reporters’ pods in the long bar, editors back to back where the bars cross, sports and world desks in the arms, and a TV studio, edit suites, photo archive and editor-in-chief in the corners.",
+      "minSeats": 80
+    },
+    {
+      "name": "architecture-studio",
+      "title": "Architecture Studio",
+      "blurb": "A C-shaped drafting studio round a central model shop: drafting tables along the windows, CAD benches, project pods, a crit room, a material library, and an open roof terrace with a koi pond.",
+      "minSeats": 70
     }
   ]
 }
