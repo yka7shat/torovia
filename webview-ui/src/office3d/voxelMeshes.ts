@@ -27,8 +27,10 @@ export function boxMesh(
   boxes: ModelBox[],
   material: MeshStandardMaterial | MeshBasicMaterial,
   brightness = 1,
+  beveled = false,
 ) {
-  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), material, boxes.length);
+  const geometry = beveled ? beveledBox() : new BoxGeometry(1, 1, 1);
+  const mesh = new InstancedMesh(geometry, material, boxes.length);
   const placer = new Object3D();
   const color = new Color();
   boxes.forEach((box, i) => {
@@ -39,6 +41,31 @@ export function boxMesh(
     mesh.setColorAt(i, color.set(box.color).multiplyScalar(brightness));
   });
   return mesh;
+}
+
+/** Shared small bevels catch the light along model edges without extra meshes. */
+function beveledBox(): BoxGeometry {
+  const geometry = new BoxGeometry(1, 1, 1, 3, 3, 3);
+  const positions = geometry.getAttribute('position');
+  const normals = geometry.getAttribute('normal');
+  const inner = 0.46;
+  const radius = 0.5 - inner;
+  for (let i = 0; i < positions.count; i++) {
+    const remap = (value: number) => Math.sign(value) * (Math.abs(value) > 0.4 ? 0.5 : inner);
+    const x = remap(positions.getX(i));
+    const y = remap(positions.getY(i));
+    const z = remap(positions.getZ(i));
+    const cx = Math.min(inner, Math.max(-inner, x));
+    const cy = Math.min(inner, Math.max(-inner, y));
+    const cz = Math.min(inner, Math.max(-inner, z));
+    const length = Math.hypot(x - cx, y - cy, z - cz);
+    const nx = (x - cx) / length;
+    const ny = (y - cy) / length;
+    const nz = (z - cz) / length;
+    positions.setXYZ(i, cx + nx * radius, cy + ny * radius, cz + nz * radius);
+    normals.setXYZ(i, nx, ny, nz);
+  }
+  return geometry;
 }
 
 /**

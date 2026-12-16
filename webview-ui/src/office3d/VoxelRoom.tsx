@@ -22,7 +22,7 @@ import {
 } from '../constants.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { getColorizedFloorSprite } from '../office/floorTiles.js';
-import type { OfficeLayout, SpriteData } from '../office/types.js';
+import { type OfficeLayout, type SpriteData, TileType } from '../office/types.js';
 import type { Vec3 } from './cameraFit.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
@@ -57,8 +57,10 @@ export function VoxelRoom({
   layout,
   sunDirection,
   officeState,
+  onPickFurniture,
 }: {
   layout: OfficeLayout;
+  onPickFurniture?: (uid: string) => void;
   sunDirection: Vec3;
   /** The live office, so monitors light up while agents work at them. */
   officeState?: OfficeState;
@@ -82,7 +84,7 @@ export function VoxelRoom({
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
       <Rugs layout={layout} />
-      <FurnitureVoxels layout={layout} officeState={officeState} />
+      <FurnitureVoxels layout={layout} officeState={officeState} onPick={onPickFurniture} />
       <Grounds layout={layout} />
       <FloorOcclusion layout={layout} room={room} />
     </>
@@ -177,9 +179,9 @@ function buildMeshes(
   grass.repeat.set(lawnWidth, lawnDepth);
   const lawnMaterial = new MeshStandardMaterial({ map: grass, roughness: 1, vertexColors: true });
   untint.push(tintOutdoors(lawnMaterial));
-  const lawn = new Mesh(lawnGeometry(lawnWidth, lawnDepth), lawnMaterial);
+  const lawn = new Mesh(lawnGeometry(lawnWidth, lawnDepth, room, tiles), lawnMaterial);
   lawn.rotation.x = -Math.PI / 2;
-  lawn.position.y = -0.02;
+  lawn.position.y = -0.1;
   lawn.receiveShadow = true;
   meshes.push(lawn);
   return { meshes, untint };
@@ -189,9 +191,33 @@ function buildMeshes(
  * The lawn: a flat sheet with soft lighter and darker patches (colours on its
  * corners, blended across), so from far away it isn't one flat green.
  */
-function lawnGeometry(width: number, depth: number): PlaneGeometry {
-  const geometry = new PlaneGeometry(width, depth, Math.ceil(width / 2), Math.ceil(depth / 2));
+function lawnGeometry(
+  width: number,
+  depth: number,
+  room: RoomBlocks,
+  tiles: readonly number[],
+): PlaneGeometry {
+  const geometry = new PlaneGeometry(width, depth, width, depth);
   const position = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  if (index) {
+    const visible: number[] = [];
+    // Each grass square has two triangles. Only render outside the building
+    // and in voids such as courtyards, never under an interior tile.
+    for (let i = 0; i < index.count; i += 6) {
+      const a = index.getX(i);
+      const b = index.getX(i + 2);
+      const c = index.getX(i + 1);
+      const x = Math.min(position.getX(a), position.getX(b), position.getX(c));
+      const z = -Math.max(position.getY(a), position.getY(b), position.getY(c));
+      const col = Math.round(x + room.cols / 2);
+      const row = Math.round(z + room.rows / 2);
+      const inside = col >= 0 && row >= 0 && col < room.cols && row < room.rows;
+      if (inside && tiles[row * room.cols + col] !== TileType.VOID) continue;
+      for (let j = 0; j < 6; j++) visible.push(index.getX(i + j));
+    }
+    geometry.setIndex(visible);
+  }
   const colors = new Float32Array(position.count * 3);
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i);

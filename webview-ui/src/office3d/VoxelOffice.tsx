@@ -24,6 +24,7 @@ import { AgentCharacters } from './AgentCharacters.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
+import { FurnitureInspector } from './FurnitureInspector.js';
 import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
 import { RoomLabels } from './RoomLabels.js';
@@ -40,6 +41,7 @@ interface VoxelOfficeProps {
   layout: OfficeLayout;
   /** The office's zoom level (the + / − buttons), 1-10. */
   zoom: number;
+  onLayoutEdit?: (layout: OfficeLayout) => void;
   /** The live office (agents, seats), shared with the 2D view. */
   officeState: OfficeState;
   /** Each agent's tool calls, for the labels above their heads. */
@@ -54,7 +56,15 @@ interface VoxelOfficeProps {
  * shining in through the side windows, and shader post-processing for a
  * Minecraft-with-shaders look.
  */
-export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOfficeProps) {
+export function VoxelOffice({
+  layout,
+  zoom,
+  officeState,
+  agentTools,
+  onLayoutEdit,
+}: VoxelOfficeProps) {
+  const [editFurniture, setEditFurniture] = useState(false);
+  const [selectedFurniture, setSelectedFurniture] = useState('');
   const mode = useVoxelCameraMode();
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
@@ -109,7 +119,12 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
         <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
           <Roof layout={layout} />
-          <VoxelRoom layout={layout} sunDirection={beamSun} officeState={officeState} />
+          <VoxelRoom
+            layout={layout}
+            sunDirection={beamSun}
+            officeState={officeState}
+            onPickFurniture={editFurniture && onLayoutEdit ? setSelectedFurniture : undefined}
+          />
           <AgentCharacters officeState={officeState} agentTools={agentTools} />
         </group>
         {/* The "shaders": soft contact shadows in every corner (ambient
@@ -160,6 +175,26 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           </div>
         </div>
         <TimePanel />
+        {onLayoutEdit && (
+          <Button
+            size="sm"
+            className="pointer-events-auto"
+            aria-expanded={editFurniture}
+            onClick={() => setEditFurniture(!editFurniture)}
+          >
+            {editFurniture ? 'Close furniture editor' : 'Edit furniture'}
+          </Button>
+        )}
+        {editFurniture && onLayoutEdit && (
+          <div className="pointer-events-auto max-h-[55vh] w-[252px] max-w-[65vw] overflow-auto border-2 border-border bg-btn-bg p-8 text-sm text-text-solid shadow-pixel">
+            <FurnitureInspector
+              layout={layout}
+              selected={selectedFurniture}
+              onSelect={setSelectedFurniture}
+              onEdit={onLayoutEdit}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

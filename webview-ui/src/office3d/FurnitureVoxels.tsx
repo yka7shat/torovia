@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   DoubleSide,
@@ -27,8 +27,10 @@ import { boxMesh, POOL_MESH_NAME, poolMesh } from './voxelMeshes.js';
 export function FurnitureVoxels({
   layout,
   officeState,
+  onPick,
 }: {
   layout: OfficeLayout;
+  onPick?: (uid: string) => void;
   /** The live office: which monitors an agent is working at right now. */
   officeState?: OfficeState;
 }) {
@@ -41,19 +43,37 @@ export function FurnitureVoxels({
     [objects],
   );
   // Monitors switch to their "in use" screen while an agent types at them.
-  const shownFor = useRef<ReadonlySet<string> | null>(null);
+  const shownFor = useRef<{ screens: ScreenSet; lit: ReadonlySet<string> } | null>(null);
   useFrame(() => {
     pools?.color.setScalar(VOXEL_POOL_DAY + VOXEL_POOL_NIGHT_BOOST * liveLight.night);
     const lit = officeState?.litComputers;
-    if (objects.screens && lit && lit !== shownFor.current) {
-      shownFor.current = lit;
+    if (
+      objects.screens &&
+      lit &&
+      (lit !== shownFor.current?.lit || objects.screens !== shownFor.current.screens)
+    ) {
+      shownFor.current = { screens: objects.screens, lit };
       showScreens(objects.screens, lit);
     }
   });
   return (
     <>
       {objects.meshes.map((object) => (
-        <primitive key={object.uuid} object={object} />
+        <primitive
+          key={object.uuid}
+          object={object}
+          onClick={
+            onPick && objects.pickIds.has(object)
+              ? (event: ThreeEvent<MouseEvent>) => {
+                  const uid = objects.pickIds.get(object)?.[event.instanceId ?? 0];
+                  if (uid && event.delta < 5) {
+                    event.stopPropagation();
+                    onPick(uid);
+                  }
+                }
+              : undefined
+          }
+        />
       ))}
     </>
   );
@@ -70,23 +90,34 @@ interface ScreenSet {
 function buildObjects(layout: OfficeLayout): {
   meshes: Array<InstancedMesh | Mesh>;
   screens: ScreenSet | null;
+  pickIds: Map<Mesh, Array<string | undefined>>;
 } {
   const scene = buildFurnitureScene(layout);
   const objects: Array<InstancedMesh | Mesh> = [];
+  const pickIds = new Map<Mesh, Array<string | undefined>>();
   const screens = screenSet(scene.screens);
   if (screens) objects.push(screens.mesh);
 
   const solid = scene.boxes.filter((box) => !box.glow);
   const glowing = scene.boxes.filter((box) => box.glow);
   if (solid.length > 0) {
-    const mesh = boxMesh(solid, new MeshStandardMaterial());
+    const mesh = boxMesh(solid, new MeshStandardMaterial({ roughness: 0.73 }), 1, true);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    pickIds.set(
+      mesh,
+      solid.map((box) => box.uid),
+    );
     objects.push(mesh);
   }
   // Glowing parts are brighter than white, so the bloom shader picks out only them.
   if (glowing.length > 0) {
-    objects.push(boxMesh(glowing, new MeshBasicMaterial(), VOXEL_GLOW_BOOST));
+    const mesh = boxMesh(glowing, new MeshBasicMaterial(), VOXEL_GLOW_BOOST);
+    pickIds.set(
+      mesh,
+      glowing.map((box) => box.uid),
+    );
+    objects.push(mesh);
   }
 
   if (scene.pools.length > 0) objects.push(poolMesh(scene.pools));
@@ -103,9 +134,10 @@ function buildObjects(layout: OfficeLayout): {
     mesh.rotation.y = picture.rotationY;
     if (picture.mirrored) mesh.scale.x = -1;
     mesh.receiveShadow = true;
+    pickIds.set(mesh, [picture.key]);
     objects.push(mesh);
   }
-  return { meshes: objects, screens };
+  return { meshes: objects, screens, pickIds };
 }
 
 function screenSet(screens: ComputerScreen[]): ScreenSet | null {
