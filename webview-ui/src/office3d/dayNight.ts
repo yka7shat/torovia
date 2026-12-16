@@ -1,5 +1,6 @@
 import { Color } from 'three';
 
+import type { ToroviaLook } from '../constants.js';
 import {
   VOXEL_MOON_COLOR,
   VOXEL_MOON_DIRECTION,
@@ -100,14 +101,57 @@ const MOON_COLOR = new Color(VOXEL_MOON_COLOR);
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
-/** The whole sky at an hour of the day (0-24). */
-export function skyAt(hour: number): SkyState {
+/** A look's sky, prepared once: its rows as Colors, moon, and light scales. */
+interface SkySetup {
+  rows: typeof KEYS;
+  moon: Color;
+  moonIntensity: number;
+  sunScale: number;
+  fillScale: number;
+}
+
+const CEDAR_SETUP: SkySetup = {
+  rows: KEYS,
+  moon: MOON_COLOR,
+  moonIntensity: VOXEL_MOON_INTENSITY,
+  sunScale: 1,
+  fillScale: 1,
+};
+const lookSetups = new Map<string, SkySetup>();
+
+function setupFor(look: ToroviaLook | undefined): SkySetup {
+  if (!look) return CEDAR_SETUP;
+  let setup = lookSetups.get(look.id);
+  if (!setup) {
+    setup = {
+      rows: look.skyKeys.map((key) => ({
+        ...key,
+        sunColor: new Color(key.sun),
+        fillColor: new Color(key.fill),
+        groundColor: new Color(key.ground),
+        bgColor: new Color(key.bg),
+        tintColor: new Color(key.tint),
+      })),
+      moon: new Color(look.moonColor),
+      moonIntensity: look.moonIntensity,
+      sunScale: look.sunScale,
+      fillScale: look.fillScale,
+    };
+    lookSetups.set(look.id, setup);
+  }
+  return setup;
+}
+
+/** The whole sky at an hour of the day (0-24), optionally in a look's own light. */
+export function skyAt(hour: number, look?: ToroviaLook): SkyState {
+  const setup = setupFor(look);
+  const rows = setup.rows;
   const elevation = sunElevation(hour);
   // The two sky rows the sun's height falls between, and how far between.
-  let upper = KEYS.findIndex((key) => key.elevation >= elevation);
-  if (upper <= 0) upper = upper === 0 ? 1 : KEYS.length - 1;
-  const a = KEYS[upper - 1];
-  const b = KEYS[upper];
+  let upper = rows.findIndex((key) => key.elevation >= elevation);
+  if (upper <= 0) upper = upper === 0 ? 1 : rows.length - 1;
+  const a = rows[upper - 1];
+  const b = rows[upper];
   const t = smooth(
     Math.min(1, Math.max(0, (elevation - a.elevation) / (b.elevation - a.elevation))),
   );
@@ -117,15 +161,15 @@ export function skyAt(hour: number): SkyState {
   const sunIntensity = lerp(a.sunI, b.sunI);
   // The moon fades in once the sun is well down.
   const moonIntensity =
-    VOXEL_MOON_INTENSITY * smooth(Math.min(1, Math.max(0, (-elevation - 2) / 10)));
+    setup.moonIntensity * smooth(Math.min(1, Math.max(0, (-elevation - 2) / 10)));
   const sunUp = sunIntensity >= moonIntensity;
   return {
     lightDirection: sunUp ? sunDirection(hour) : MOON,
-    lightColor: sunUp ? mix(a.sunColor, b.sunColor) : MOON_COLOR.clone(),
-    lightIntensity: sunUp ? sunIntensity : moonIntensity,
+    lightColor: sunUp ? mix(a.sunColor, b.sunColor) : setup.moon.clone(),
+    lightIntensity: sunUp ? sunIntensity * setup.sunScale : moonIntensity,
     fillSky: mix(a.fillColor, b.fillColor),
     fillGround: mix(a.groundColor, b.groundColor),
-    fillIntensity: lerp(a.fillI, b.fillI),
+    fillIntensity: lerp(a.fillI, b.fillI) * setup.fillScale,
     background: mix(a.bgColor, b.bgColor),
     outdoorTint: mix(a.tintColor, b.tintColor),
     night: lerp(a.night, b.night),
