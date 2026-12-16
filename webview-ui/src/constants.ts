@@ -936,7 +936,7 @@ export const VOXEL_WINDOW_SILL = 0.55;
 export const VOXEL_WINDOW_TOP = 2.05;
 /** Sunbeams: a faint warm shaft of light in dusty air from each sunlit window. */
 export const VOXEL_BEAM_COLOR = '#ffd59a';
-export const VOXEL_BEAM_OPACITY = 0.12;
+export const VOXEL_BEAM_OPACITY = 0.045;
 /** The invisible roof that keeps the sun out except through the windows (blocks thick). */
 export const VOXEL_ROOF_THICKNESS = 0.2;
 /** Window glass, and the thickness of the window's wooden cross frame (blocks). */
@@ -974,11 +974,11 @@ export const VOXEL_FLOOR_TINT_BOOST = 1.12;
 /** Shader post-processing: ambient occlusion radius (blocks) and strength,
  *  bloom on glowing things only, and a soft dark vignette at the edges. */
 export const VOXEL_SSAO_RADIUS = 0.6;
-export const VOXEL_SSAO_INTENSITY = 2.2;
+export const VOXEL_SSAO_INTENSITY = 1.55;
 export const VOXEL_BLOOM_THRESHOLD = 0.92;
-export const VOXEL_BLOOM_STRENGTH = 0.65;
+export const VOXEL_BLOOM_STRENGTH = 0.28;
 export const VOXEL_BLOOM_RADIUS = 0.55;
-export const VOXEL_VIGNETTE_DARKNESS = 0.38;
+export const VOXEL_VIGNETTE_DARKNESS = 0.15;
 /** Glowing things (screens, lamps, LEDs) are drawn this much brighter than white, so only they bloom. */
 export const VOXEL_GLOW_BOOST = 2.4;
 
@@ -1228,7 +1228,7 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
   },
 ];
 /** Bloom and vignette by day and at night (the glow of lamps carries further in the dark). */
-export const VOXEL_BLOOM_NIGHT_STRENGTH = 0.95;
+export const VOXEL_BLOOM_NIGHT_STRENGTH = 0.43;
 /** How brightly lamp and screen light pools show by day, and the extra at night. */
 export const VOXEL_POOL_DAY = 0.45;
 export const VOXEL_POOL_NIGHT_BOOST = 1.25;

@@ -13,11 +13,20 @@ const button =
 interface Props {
   layout: OfficeLayout;
   selected: string;
+  partIndex: number;
+  onSelectPart: (part: number) => void;
   onSelect: (uid: string) => void;
   onEdit: (layout: OfficeLayout) => void;
 }
 
-export function FurnitureInspector({ layout, selected, onSelect, onEdit }: Props) {
+export function FurnitureInspector({
+  layout,
+  selected,
+  partIndex,
+  onSelectPart,
+  onSelect,
+  onEdit,
+}: Props) {
   const item = layout.furniture.find((piece) => piece.uid === selected);
   const scene = useMemo(() => buildFurnitureScene(layout), [layout]);
 
@@ -71,6 +80,8 @@ export function FurnitureInspector({ layout, selected, onSelect, onEdit }: Props
         <PieceEditor
           key={item.uid}
           item={item}
+          partIndex={partIndex}
+          onSelectPart={onSelectPart}
           colors={scene.parts.get(item.uid) ?? []}
           flat={scene.pictures.some((picture) => picture.key === item.uid)}
           onRotate={(direction) => rotate(item, direction)}
@@ -91,6 +102,8 @@ export function FurnitureInspector({ layout, selected, onSelect, onEdit }: Props
 
 function PieceEditor({
   item,
+  partIndex,
+  onSelectPart,
   colors,
   flat,
   onRotate,
@@ -98,13 +111,14 @@ function PieceEditor({
   onSave,
 }: {
   item: PlacedFurniture;
+  partIndex: number;
+  onSelectPart: (part: number) => void;
   colors: string[];
   flat: boolean;
   onRotate: (direction: 'cw' | 'ccw') => boolean;
   onMove: (x: number, z: number) => boolean;
   onSave: (appearance?: FurnitureAppearance) => void;
 }) {
-  const [partIndex, setPartIndex] = useState(0);
   const [status, setStatus] = useState('');
   const appearance = item.appearance ?? {};
   const part = String(Math.min(partIndex, Math.max(0, colors.length - 1)));
@@ -192,7 +206,7 @@ function PieceEditor({
             aria-label={flat ? 'Palette shade' : 'Furniture part'}
             className={field}
             value={part}
-            onChange={(event) => setPartIndex(Number(event.target.value))}
+            onChange={(event) => onSelectPart(Number(event.target.value))}
           >
             {colors.map((color, index) => (
               <option key={index} value={index}>

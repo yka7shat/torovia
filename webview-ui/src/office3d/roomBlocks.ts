@@ -63,7 +63,9 @@ function isFloor(tile: number | undefined): boolean {
   return tile !== undefined && tile !== TileType.WALL && tile !== TileType.VOID;
 }
 
-export function buildRoomBlocks(layout: OfficeLayout): RoomBlocks {
+export function buildRoomBlocks(
+  layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles' | 'tileColors'>,
+): RoomBlocks {
   const { cols, rows, tiles, tileColors } = layout;
   const at = (col: number, row: number): number | undefined =>
     col < 0 || row < 0 || col >= cols || row >= rows ? undefined : tiles[row * cols + col];

@@ -29,6 +29,7 @@ interface CameraRigProps {
   baseZoom: number;
   /** A room to frame instead of the whole office (null: the whole office). */
   focus: FocusRegion | null;
+  focusKey: string | number | null;
   /** Someone to follow: where they are now in the world, or null (follow no one). */
   follow?: () => { x: number; z: number } | null;
 }
@@ -45,7 +46,16 @@ const WHEEL_RATE = 0.0016;
  * then glides there a little each frame instead of jumping. The + / − buttons
  * and the mouse wheel zoom; dragging moves the camera around the office.
  */
-export function CameraRig({ mode, width, depth, zoom, baseZoom, focus, follow }: CameraRigProps) {
+export function CameraRig({
+  mode,
+  width,
+  depth,
+  zoom,
+  baseZoom,
+  focus,
+  focusKey,
+  follow,
+}: CameraRigProps) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
   const aspect = useThree((state) => state.size.width / Math.max(state.size.height, 1));
@@ -87,7 +97,7 @@ export function CameraRig({ mode, width, depth, zoom, baseZoom, focus, follow }:
   useEffect(() => {
     pan.current.set(0, 0, 0);
     wheel.current = 1;
-  }, [focus, mode]);
+  }, [focusKey, mode]);
 
   // Drag to move around, wheel to zoom.
   useEffect(() => {

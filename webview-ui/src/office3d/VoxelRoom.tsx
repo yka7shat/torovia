@@ -25,6 +25,7 @@ import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import { type OfficeLayout, type SpriteData, TileType } from '../office/types.js';
 import type { Vec3 } from './cameraFit.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
+import type { FurnitureSelection } from './furniturePlacement.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
 import { Grounds } from './Grounds.js';
 import { tintOutdoors } from './liveLight.js';
@@ -58,14 +59,20 @@ export function VoxelRoom({
   sunDirection,
   officeState,
   onPickFurniture,
+  selection,
 }: {
   layout: OfficeLayout;
-  onPickFurniture?: (uid: string) => void;
+  onPickFurniture?: (selection: FurnitureSelection, rightOfCenter: boolean) => void;
+  selection?: FurnitureSelection;
   sunDirection: Vec3;
   /** The live office, so monitors light up while agents work at them. */
   officeState?: OfficeState;
 }) {
-  const room = useMemo(() => buildRoomBlocks(layout), [layout]);
+  const { cols, rows, tiles, tileColors } = layout;
+  const room = useMemo(
+    () => buildRoomBlocks({ cols, rows, tiles, tileColors }),
+    [cols, rows, tiles, tileColors],
+  );
   const { meshes, untint } = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
 
   // Textures, materials and geometry are made by hand here, so free them by hand.
@@ -84,7 +91,12 @@ export function VoxelRoom({
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
       <Rugs layout={layout} />
-      <FurnitureVoxels layout={layout} officeState={officeState} onPick={onPickFurniture} />
+      <FurnitureVoxels
+        layout={layout}
+        officeState={officeState}
+        onPick={onPickFurniture}
+        selection={selection}
+      />
       <Grounds layout={layout} />
       <FloorOcclusion layout={layout} room={room} />
     </>
