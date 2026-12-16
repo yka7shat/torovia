@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import type { HookProvider } from '../../../core/src/provider.js';
+import { findAgentRole } from '../../../core/src/roles.js';
 import type { PersistedAgent } from '../../../core/src/schemas.js';
 import { restoredAgentInit } from '../agentPersistence.js';
 import type { AgentRuntime } from '../agentRuntime.js';
@@ -52,6 +53,9 @@ export interface LaunchStandaloneAgentOptions {
    *  id, same transcript (read from its end), and the seat its agent sat in
    *  when that one is free. */
   resume?: { sessionId: string; transcript: string; seatId?: string };
+  /** Role id from core/src/roles.ts (e.g. "content-agent"), for a fresh launch
+   *  or a resumed one. Absent or unknown = a plain agent. */
+  role?: string;
   cols?: number;
   rows?: number;
 }
@@ -73,10 +77,14 @@ export function launchStandaloneAgent(
 
   const cwd = options.directoryPath ?? process.cwd();
   const sessionId = options.resume?.sessionId ?? crypto.randomUUID();
+  // Resolved only from the server's own list: an unknown id is ignored (a
+  // plain agent), so nothing a client sends can become instructions.
+  const role = findAgentRole(options.role);
 
   const launch = provider.buildLaunchCommand?.(sessionId, cwd, {
     bypassPermissions: options.bypassPermissions,
     resume: options.resume !== undefined,
+    instructions: role?.instructions,
   });
   if (!launch) {
     console.error('[Pixel Agents] Terminal: provider.buildLaunchCommand is not implemented');
@@ -114,6 +122,7 @@ export function launchStandaloneAgent(
     directoryName: directory?.name ?? directoryNameFor(cwd),
     providerId: provider.id,
     seatId: options.resume?.seatId,
+    role: role?.id,
   });
   if (options.resume) {
     // Its history is the past: replaying it would resurrect finished tools.

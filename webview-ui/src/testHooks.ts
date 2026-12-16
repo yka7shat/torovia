@@ -322,25 +322,9 @@ export function installTestHooks(officeStateRef: { current: OfficeState | null }
   };
 
   const origAddAgent = OfficeState.prototype.addAgent;
-  OfficeState.prototype.addAgent = function (
-    id,
-    preferredPalette,
-    preferredRepeat,
-    preferredSeatId,
-    skipSpawnEffect,
-    directoryName,
-    nearAgentId,
-  ) {
-    origAddAgent.call(
-      this,
-      id,
-      preferredPalette,
-      preferredRepeat,
-      preferredSeatId,
-      skipSpawnEffect,
-      directoryName,
-      nearAgentId,
-    );
+  OfficeState.prototype.addAgent = function (...args) {
+    const [id, , , , skipSpawnEffect] = args;
+    origAddAgent.apply(this, args);
     const ch = this.characters.get(id);
     hooks.addAgentLog?.push({
       id,

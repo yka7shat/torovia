@@ -19,8 +19,12 @@ interface MobileAgentBarProps {
   onSelectAgent: (agentId: number) => void;
   onCloseAgent: (agentId: number) => void;
   /** Launch into a Directory picked from the + card's drawer, wearing
-   *  `palette` when the launch started from the roster. */
-  onLaunchDirectory: (directory: Directory, palette?: number) => void;
+   *  `palette` when the launch started from the roster, with `role` when a
+   *  role is chosen (undefined = Plain agent). */
+  onLaunchDirectory: (directory: Directory, palette?: number, role?: string) => void;
+  /** The role the next launch uses (role id, or undefined for Plain agent). */
+  role?: string;
+  onRoleChange: (role: string | undefined) => void;
   /** Directories offered by the launch drawer (tap on the + card). */
   directories: Directory[];
   /** Drawer's pinned `+ Directory` row — opens the Directory modal empty. */
@@ -56,6 +60,8 @@ export function MobileAgentBar({
   onSelectAgent,
   onCloseAgent,
   onLaunchDirectory,
+  role,
+  onRoleChange,
   directories,
   onAddDirectory,
   onEditDirectory,
@@ -161,9 +167,11 @@ export function MobileAgentBar({
             isOpen={menus.isDrawerOpen}
             directories={directories}
             pick={menus.pendingPick}
+            role={role}
+            onRoleChange={onRoleChange}
             onSelect={(directory, palette) => {
               closeDrawer();
-              onLaunchDirectory(directory, palette);
+              onLaunchDirectory(directory, palette, role);
             }}
             onAddDirectory={() => {
               closeDrawer();
