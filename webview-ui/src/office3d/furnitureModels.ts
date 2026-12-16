@@ -65,6 +65,7 @@ import {
   VOXEL_WORKTOP_COLOR,
 } from '../constants.js';
 import type { SpriteData } from '../office/types.js';
+import { realOfficeKind, realOfficeModel } from './realOffice/officeModels.js';
 import { isWonderModel, isWonderWallPiece, wonderModel } from './wonders/wonderModels.js';
 
 /**
@@ -151,6 +152,8 @@ export type FurnitureKind =
   | 'showSignature'
   // Torovia Wonders pack (TW_*): one kind, each piece has its own recipe.
   | 'wonder'
+  | 'realDesk'
+  | 'realOffice'
   | 'unknown';
 
 /** Match the furniture's asset id to a kind. Unknown items are shown as a flat picture. */
@@ -221,6 +224,8 @@ export function furnitureKind(type: string): FurnitureKind {
     type,
   );
   if (showroom && SHOWROOM_KINDS[showroom[1]]) return SHOWROOM_KINDS[showroom[1]];
+  const realOffice = realOfficeKind(type);
+  if (realOffice) return realOffice;
   if (isWonderWallPiece(type)) return 'wallPicture';
   if (isWonderModel(type)) return 'wonder';
   for (const [pattern, kind] of KIND_RULES) if (pattern.test(type)) return kind;
@@ -236,7 +241,8 @@ export function showroomStyle(type: string): ShowroomStyle {
 
 /** Height of the top of a desk-like kind, or null if things can't sit on it. */
 export function surfaceHeight(kind: FurnitureKind): number | null {
-  if (kind === 'desk' || kind === 'reception' || kind === 'showDesk') return VOXEL_DESK_HEIGHT;
+  if (kind === 'desk' || kind === 'reception' || kind === 'showDesk' || kind === 'realDesk')
+    return VOXEL_DESK_HEIGHT;
   if (kind === 'lowTable' || kind === 'showCoffee') return VOXEL_LOW_TABLE_HEIGHT;
   return null;
 }
@@ -442,6 +448,9 @@ export function buildModel(input: ModelInput): ModelBox[] {
       return showroomSignature(input);
     case 'wonder':
       return wonderModel(input.type, input.width, input.depth);
+    case 'realDesk':
+    case 'realOffice':
+      return realOfficeModel(input.type, input.width, input.depth);
     default:
       return [];
   }

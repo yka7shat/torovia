@@ -1,0 +1,44 @@
+{
+  "id": "TO_MOD_SOFA",
+  "name": "Modular Sofa",
+  "category": "chairs",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "group",
+  "groupType": "rotation",
+  "rotationScheme": "3-way-mirror",
+  "backgroundTiles": 0,
+  "members": [
+    {
+      "type": "asset",
+      "id": "TO_MOD_SOFA_FRONT",
+      "file": "TO_MOD_SOFA_FRONT.png",
+      "width": 32,
+      "height": 16,
+      "footprintW": 2,
+      "footprintH": 1,
+      "orientation": "front"
+    },
+    {
+      "type": "asset",
+      "id": "TO_MOD_SOFA_BACK",
+      "file": "TO_MOD_SOFA_BACK.png",
+      "width": 32,
+      "height": 16,
+      "footprintW": 2,
+      "footprintH": 1,
+      "orientation": "back"
+    },
+    {
+      "type": "asset",
+      "id": "TO_MOD_SOFA_SIDE",
+      "file": "TO_MOD_SOFA_SIDE.png",
+      "width": 16,
+      "height": 32,
+      "footprintW": 1,
+      "footprintH": 2,
+      "orientation": "side",
+      "mirrorSide": true
+    }
+  ]
+}

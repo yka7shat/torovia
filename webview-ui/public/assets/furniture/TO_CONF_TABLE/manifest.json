@@ -1,0 +1,14 @@
+{
+  "id": "TO_CONF_TABLE",
+  "name": "Conference Table",
+  "category": "desks",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 64,
+  "height": 32,
+  "footprintW": 4,
+  "footprintH": 2,
+  "file": "TO_CONF_TABLE.png"
+}

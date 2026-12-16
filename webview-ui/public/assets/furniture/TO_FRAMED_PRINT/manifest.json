@@ -1,0 +1,14 @@
+{
+  "id": "TO_FRAMED_PRINT",
+  "name": "Framed Print",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 16,
+  "height": 32,
+  "footprintW": 1,
+  "footprintH": 2,
+  "file": "TO_FRAMED_PRINT.png"
+}

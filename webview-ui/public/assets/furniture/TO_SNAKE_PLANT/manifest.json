@@ -1,0 +1,14 @@
+{
+  "id": "TO_SNAKE_PLANT",
+  "name": "Snake Plant",
+  "category": "decor",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 16,
+  "height": 16,
+  "footprintW": 1,
+  "footprintH": 1,
+  "file": "TO_SNAKE_PLANT.png"
+}

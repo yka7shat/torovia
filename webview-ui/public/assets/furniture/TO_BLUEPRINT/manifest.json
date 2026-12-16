@@ -1,0 +1,14 @@
+{
+  "id": "TO_BLUEPRINT",
+  "name": "Framed Blueprint",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "TO_BLUEPRINT.png"
+}

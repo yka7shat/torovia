@@ -1,0 +1,14 @@
+{
+  "id": "TO_PHONE_BOOTH",
+  "name": "Focus Phone Booth",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 2,
+  "width": 32,
+  "height": 48,
+  "footprintW": 2,
+  "footprintH": 3,
+  "file": "TO_PHONE_BOOTH.png"
+}

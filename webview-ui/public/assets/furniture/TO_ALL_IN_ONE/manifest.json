@@ -1,0 +1,14 @@
+{
+  "id": "TO_ALL_IN_ONE",
+  "name": "All-in-One Computer",
+  "category": "electronics",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": true,
+  "type": "asset",
+  "backgroundTiles": 1,
+  "width": 16,
+  "height": 32,
+  "footprintW": 1,
+  "footprintH": 2,
+  "file": "TO_ALL_IN_ONE.png"
+}

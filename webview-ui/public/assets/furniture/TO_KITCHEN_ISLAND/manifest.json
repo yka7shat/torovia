@@ -1,0 +1,14 @@
+{
+  "id": "TO_KITCHEN_ISLAND",
+  "name": "Kitchen Island",
+  "category": "desks",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 48,
+  "height": 32,
+  "footprintW": 3,
+  "footprintH": 2,
+  "file": "TO_KITCHEN_ISLAND.png"
+}

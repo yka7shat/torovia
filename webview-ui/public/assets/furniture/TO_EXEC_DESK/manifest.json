@@ -1,0 +1,14 @@
+{
+  "id": "TO_EXEC_DESK",
+  "name": "Executive Desk",
+  "category": "desks",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 1,
+  "width": 48,
+  "height": 32,
+  "footprintW": 3,
+  "footprintH": 2,
+  "file": "TO_EXEC_DESK.png"
+}

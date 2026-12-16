@@ -1,0 +1,14 @@
+{
+  "id": "TO_WHITEBOARD",
+  "name": "Rolling Whiteboard",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 1,
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "TO_WHITEBOARD.png"
+}

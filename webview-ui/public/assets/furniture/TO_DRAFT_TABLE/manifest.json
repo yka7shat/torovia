@@ -1,0 +1,14 @@
+{
+  "id": "TO_DRAFT_TABLE",
+  "name": "Drafting Table",
+  "category": "desks",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 1,
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "TO_DRAFT_TABLE.png"
+}

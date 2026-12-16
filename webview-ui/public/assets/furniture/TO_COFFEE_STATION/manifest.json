@@ -1,0 +1,14 @@
+{
+  "id": "TO_COFFEE_STATION",
+  "name": "Coffee Station",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 1,
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "TO_COFFEE_STATION.png"
+}

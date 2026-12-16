@@ -1,0 +1,14 @@
+{
+  "id": "TO_NOTICE_BOARD",
+  "name": "Notice Board",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2,
+  "file": "TO_NOTICE_BOARD.png"
+}

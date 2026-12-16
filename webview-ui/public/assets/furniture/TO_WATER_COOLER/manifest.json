@@ -1,0 +1,14 @@
+{
+  "id": "TO_WATER_COOLER",
+  "name": "Water Cooler",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 1,
+  "width": 16,
+  "height": 32,
+  "footprintW": 1,
+  "footprintH": 2,
+  "file": "TO_WATER_COOLER.png"
+}

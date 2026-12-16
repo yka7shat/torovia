@@ -1,0 +1,44 @@
+{
+  "id": "TO_ARMCHAIR",
+  "name": "Lounge Armchair",
+  "category": "chairs",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "group",
+  "groupType": "rotation",
+  "rotationScheme": "3-way-mirror",
+  "backgroundTiles": 0,
+  "members": [
+    {
+      "type": "asset",
+      "id": "TO_ARMCHAIR_FRONT",
+      "file": "TO_ARMCHAIR_FRONT.png",
+      "width": 16,
+      "height": 16,
+      "footprintW": 1,
+      "footprintH": 1,
+      "orientation": "front"
+    },
+    {
+      "type": "asset",
+      "id": "TO_ARMCHAIR_BACK",
+      "file": "TO_ARMCHAIR_BACK.png",
+      "width": 16,
+      "height": 16,
+      "footprintW": 1,
+      "footprintH": 1,
+      "orientation": "back"
+    },
+    {
+      "type": "asset",
+      "id": "TO_ARMCHAIR_SIDE",
+      "file": "TO_ARMCHAIR_SIDE.png",
+      "width": 16,
+      "height": 16,
+      "footprintW": 1,
+      "footprintH": 1,
+      "orientation": "side",
+      "mirrorSide": true
+    }
+  ]
+}

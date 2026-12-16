@@ -1,0 +1,14 @@
+{
+  "id": "TO_FIDDLE_FIG",
+  "name": "Fiddle-Leaf Fig",
+  "category": "decor",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 1,
+  "width": 16,
+  "height": 32,
+  "footprintW": 1,
+  "footprintH": 2,
+  "file": "TO_FIDDLE_FIG.png"
+}

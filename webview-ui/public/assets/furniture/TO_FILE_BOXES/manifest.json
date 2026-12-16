@@ -1,0 +1,14 @@
+{
+  "id": "TO_FILE_BOXES",
+  "name": "Archive Boxes",
+  "category": "storage",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 16,
+  "height": 16,
+  "footprintW": 1,
+  "footprintH": 1,
+  "file": "TO_FILE_BOXES.png"
+}
