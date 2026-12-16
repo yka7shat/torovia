@@ -838,6 +838,54 @@ item('NOTICE_BOARD', 'Notice Board', 'wall', 32, 32, { fw: 2, fh: 2, bg: 0, wall
   c.outline(P.ink);
 });
 
+// ── Desk clutter (stands on desks) ─────────────────────────────────
+
+item(
+  'DESK_PLANT',
+  'Desk Succulent',
+  'decor',
+  16,
+  16,
+  { fw: 1, fh: 1, bg: 0, surface: true },
+  (c) => {
+    c.oval(8, 7, 3, 2, P.leafDark);
+    c.oval(6, 6, 1.5, 2, P.leaf);
+    c.oval(10, 6, 1.5, 2, P.leaf);
+    c.oval(8, 5, 1.5, 2, P.leafLight);
+    pot(c, 8, 13, 6, 4, P.terracotta);
+    c.outline(P.ink);
+  },
+);
+
+item('PAPER_TRAY', 'Paper Tray', 'misc', 16, 16, { fw: 1, fh: 1, bg: 0, surface: true }, (c) => {
+  for (const y of [5, 9]) {
+    c.rect(2, y, 12, 3, P.charcoal);
+    c.rect(3, y - 1, 10, 2, P.paper);
+    c.h(3, y - 1, 10, P.white);
+  }
+  c.rect(11, 2, 3, 2, P.yellow);
+  c.outline(P.ink);
+});
+
+item('PEN_CUP', 'Pens & Mug', 'misc', 16, 16, { fw: 1, fh: 1, bg: 0, surface: true }, (c) => {
+  c.rect(3, 7, 4, 6, P.charcoal);
+  c.v(4, 4, 3, P.red);
+  c.v(5, 3, 4, P.blue);
+  c.v(6, 5, 2, P.yellow);
+  c.rect(9, 8, 4, 5, P.white);
+  c.v(13, 9, 2, P.white);
+  c.h(9, 8, 4, P.coffee);
+  c.outline(P.ink);
+});
+
+item('PHOTO_FRAME', 'Photo Frame', 'decor', 16, 16, { fw: 1, fh: 1, bg: 0, surface: true }, (c) => {
+  c.rect(4, 4, 8, 9, P.oak);
+  c.rect(5, 5, 6, 7, mix(P.blue, P.white, 0.6));
+  c.oval(8, 10, 3, 2, P.leaf);
+  c.oval(8, 7, 1, 1, P.cognacLight);
+  c.outline(P.ink);
+});
+
 // ── Write everything ───────────────────────────────────────────────
 
 const base = (it) => ({

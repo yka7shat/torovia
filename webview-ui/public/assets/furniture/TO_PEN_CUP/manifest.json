@@ -1,0 +1,14 @@
+{
+  "id": "TO_PEN_CUP",
+  "name": "Pens & Mug",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": true,
+  "type": "asset",
+  "backgroundTiles": 0,
+  "width": 16,
+  "height": 16,
+  "footprintW": 1,
+  "footprintH": 1,
+  "file": "TO_PEN_CUP.png"
+}

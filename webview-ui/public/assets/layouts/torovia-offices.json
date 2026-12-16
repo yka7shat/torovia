@@ -1,0 +1,16 @@
+{
+  "offices": [
+    {
+      "name": "startup-loft",
+      "title": "Startup Loft",
+      "blurb": "A converted brick warehouse in an L shape: one big concrete hall of standing-desk pods, a canteen with kitchen islands, and a war room, focus rooms, lobby and founders’ office along the street.",
+      "minSeats": 40
+    },
+    {
+      "name": "law-chambers",
+      "title": "Law Chambers",
+      "blurb": "A formal, symmetric firm: a marble spine from the lobby to a sixteen-seat boardroom, six walnut partner offices off it, a library, a paralegal floor, an associates’ bullpen and a break room.",
+      "minSeats": 60
+    }
+  ]
+}
