@@ -45,7 +45,11 @@ export function FurnitureVoxels({
   /** The live office: which monitors an agent is working at right now. */
   officeState?: OfficeState;
 }) {
-  const objects = useMemo(() => buildObjects(layout), [layout]);
+  const objects = useMemo(() => {
+    const built = buildObjects(layout);
+    for (const [mesh, selections] of built.pickIds) mesh.userData.toroviaFurniture = selections;
+    return built;
+  }, [layout]);
   useEffect(() => () => disposeObjects(objects.meshes), [objects]);
   const pools = useMemo(
     () =>

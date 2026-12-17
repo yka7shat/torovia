@@ -49,6 +49,7 @@ import { setVoxelCameraMode, useVoxelCameraMode } from './voxelViewSetting.js';
 interface VoxelOfficeProps {
   layout: OfficeLayout;
   editMode: boolean;
+  onEnterEditMode?: () => void;
   /** The office's zoom level (the + / − buttons), 1-10. */
   zoom: number;
   onLayoutEdit?: (layout: OfficeLayout) => void;
@@ -69,6 +70,7 @@ interface VoxelOfficeProps {
 export function VoxelOffice({
   layout,
   editMode,
+  onEnterEditMode,
   zoom,
   officeState,
   agentTools,
@@ -243,8 +245,22 @@ export function VoxelOffice({
                 const col = Math.floor(point.x + layout.cols / 2);
                 const row = Math.floor(point.z + layout.rows / 2);
                 if (col < 0 || row < 0 || col >= layout.cols || row >= layout.rows) return;
+                const hit =
+                  worldLayer === 'furniture'
+                    ? event.intersections
+                        .map((intersection) => {
+                          const selections = intersection.object.userData.toroviaFurniture as
+                            Array<FurnitureSelection | undefined> | undefined;
+                          return selections?.[intersection.instanceId ?? 0];
+                        })
+                        .find(Boolean)
+                    : undefined;
                 const piece =
-                  worldLayer === 'furniture' ? furnitureAt(layout, col, row) : undefined;
+                  worldLayer === 'furniture'
+                    ? hit
+                      ? layout.furniture.find((item) => item.uid === hit.uid)
+                      : furnitureAt(layout, col, row)
+                    : undefined;
                 if (worldLayer === 'furniture' && !piece) {
                   setWorldNotice('Grab a piece of furniture.');
                   return;
@@ -449,6 +465,18 @@ export function VoxelOffice({
           style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
           className={`hq-furniture-panel absolute right-8 top-[150px] z-20 ${dockLeft ? 'md:left-8 md:right-auto' : 'md:right-[var(--voxel-office-right)]'} max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel`}
         >
+          {!editMode && onEnterEditMode && (
+            <button
+              className="world-move-entry"
+              onClick={() => {
+                setEditFurniture(false);
+                setWorldLayer('furniture');
+                onEnterEditMode();
+              }}
+            >
+              Move furniture in the office
+            </button>
+          )}
           <FurnitureInspector
             layout={layout}
             selected={selection?.uid ?? ''}

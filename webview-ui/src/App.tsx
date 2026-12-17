@@ -577,6 +577,7 @@ function App() {
           <VoxelOffice
             layout={officeState.layout}
             editMode={editor.isEditMode}
+            onEnterEditMode={officeReadOnly ? undefined : editor.handleToggleEditMode}
             onLayoutEdit={officeReadOnly ? undefined : editor.applyEdit}
             zoom={editor.zoom}
             officeState={officeState}

@@ -150,3 +150,14 @@
   margin: 8px 0 0;
   color: #c7d1c2;
 }
+
+.world-move-entry {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid #7a9274;
+  border-radius: 6px;
+  background: #394c38;
+  color: #fff;
+  cursor: pointer;
+}
