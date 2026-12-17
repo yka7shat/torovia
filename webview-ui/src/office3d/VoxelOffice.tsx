@@ -19,6 +19,7 @@ import {
   VOXEL_MAX_PIXEL_RATIO,
   VOXEL_SSAO_INTENSITY,
   VOXEL_SSAO_RADIUS,
+  VOXEL_STATUS_APPROVAL_COLOR,
   VOXEL_STATUS_WORKING_COLOR,
   VOXEL_VIGNETTE_DARKNESS,
 } from '../constants.js';
@@ -47,6 +48,7 @@ import { setVoxelCameraMode, useVoxelCameraMode } from './voxelViewSetting.js';
 
 interface VoxelOfficeProps {
   layout: OfficeLayout;
+  editMode: boolean;
   /** The office's zoom level (the + / − buttons), 1-10. */
   zoom: number;
   onLayoutEdit?: (layout: OfficeLayout) => void;
@@ -66,6 +68,7 @@ interface VoxelOfficeProps {
  */
 export function VoxelOffice({
   layout,
+  editMode,
   zoom,
   officeState,
   agentTools,
@@ -73,7 +76,7 @@ export function VoxelOffice({
 }: VoxelOfficeProps) {
   const [editFurniture, setEditFurniture] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
-  const [tileEditorOpen, setTileEditorOpen] = useState(false);
+  const tileEditorOpen = editMode && !!onLayoutEdit;
   const [worldLayer, setWorldLayer] = useState<'furniture' | 'tile' | 'office'>('furniture');
   const dragRef = useRef<{
     col: number;
@@ -82,11 +85,34 @@ export function VoxelOffice({
     originCol?: number;
     originRow?: number;
     pointerId: number;
+    x: number;
+    z: number;
   } | null>(null);
-  const [dragTarget, setDragTarget] = useState<{ col: number; row: number } | null>(null);
+  const [dragTarget, setDragTarget] = useState<{
+    col: number;
+    row: number;
+    x: number;
+    z: number;
+  } | null>(null);
   const [worldNotice, setWorldNotice] = useState(
     'Grab and drag a piece of furniture in the office.',
   );
+  const drag = tileEditorOpen ? dragRef.current : null;
+  const previewLayout = useMemo(() => {
+    if (!drag || !dragTarget || worldLayer !== 'furniture' || !drag.uid) return layout;
+    return moveFurniture(
+      layout,
+      drag.uid,
+      drag.originCol! + dragTarget.col - drag.col,
+      drag.originRow! + dragTarget.row - drag.row,
+    );
+  }, [layout, drag, dragTarget, worldLayer]);
+  const blocked =
+    !!drag &&
+    !!dragTarget &&
+    worldLayer === 'furniture' &&
+    (dragTarget.col !== drag.col || dragTarget.row !== drag.row) &&
+    previewLayout === layout;
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [selection, setSelection] = useState<FurnitureSelection>();
   const [dockLeft, setDockLeft] = useState(false);
@@ -163,13 +189,13 @@ export function VoxelOffice({
           <group
             position={
               tileEditorOpen && worldLayer === 'office' && dragTarget && dragRef.current
-                ? [dragTarget.col - dragRef.current.col, 0, dragTarget.row - dragRef.current.row]
+                ? [dragTarget.x - dragRef.current.x, 0, dragTarget.z - dragRef.current.z]
                 : [0, 0, 0]
             }
           >
             <Roof layout={layout} />
             <VoxelRoom
-              layout={layout}
+              layout={previewLayout}
               sunDirection={beamSun}
               officeState={officeState}
               onPickFurniture={onLayoutEdit ? pickFurniture : undefined}
@@ -199,7 +225,7 @@ export function VoxelOffice({
             >
               <planeGeometry args={[1, 1]} />
               <meshBasicMaterial
-                color={VOXEL_STATUS_WORKING_COLOR}
+                color={blocked ? VOXEL_STATUS_APPROVAL_COLOR : VOXEL_STATUS_WORKING_COLOR}
                 transparent
                 opacity={0.6}
                 depthWrite={false}
@@ -234,9 +260,11 @@ export function VoxelOffice({
                   originCol: piece?.col,
                   originRow: piece?.row,
                   pointerId: event.pointerId,
+                  x: point.x,
+                  z: point.z,
                 };
-                setDragTarget({ col, row });
-                setWorldNotice('Drag to a square and release.');
+                setDragTarget({ col, row, x: point.x, z: point.z });
+                setWorldNotice('Drag to position. Blue means available; orange means blocked.');
                 (event.target as Element).setPointerCapture(event.pointerId);
               }}
               onPointerMove={(event) => {
@@ -246,6 +274,8 @@ export function VoxelOffice({
                 setDragTarget({
                   col: Math.floor(point.x + layout.cols / 2),
                   row: Math.floor(point.z + layout.rows / 2),
+                  x: point.x,
+                  z: point.z,
                 });
               }}
               onPointerUp={(event) => {
@@ -315,22 +345,6 @@ export function VoxelOffice({
           <Vignette ref={vignette} offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
         </EffectComposer>
       </Canvas>
-      {onLayoutEdit && (
-        <button
-          className="hq-map-toggle"
-          style={{ top: 96 }}
-          onClick={() => {
-            setTileEditorOpen(!tileEditorOpen);
-            setSelection(undefined);
-            dragRef.current = null;
-            setDragTarget(null);
-            setEditFurniture(false);
-          }}
-        >
-          {' '}
-          {tileEditorOpen ? 'Done editing' : 'Edit world'}{' '}
-        </button>
-      )}
       {tileEditorOpen && (
         <div className="world-edit-controls">
           <strong>World editor</strong>
