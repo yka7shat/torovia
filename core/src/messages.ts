@@ -100,6 +100,8 @@ export interface ProviderCapabilities {
 export interface AgentCreated {
   type: 'agentCreated';
   id: number;
+  sessionKey?: string;
+  providerId?: string;
   directoryName?: string;
   isExternal?: boolean;
   palette?: number;
@@ -121,6 +123,7 @@ export interface ExistingAgents {
   type: 'existingAgents';
   agents: number[];
   agentMeta: Record<string, AgentSeatMeta>;
+  agentDetails?: Record<string, AnonymousSchema_27>;
   directoryNames: Record<string, string>;
   externalAgents: Record<string, boolean>;
 }
@@ -129,6 +132,11 @@ export interface AgentSeatMeta {
   palette?: number;
   repeat?: number;
   seatId?: string;
+}
+
+export interface AnonymousSchema_27 {
+  sessionKey?: string;
+  providerId?: string;
 }
 
 export interface AgentStatus {

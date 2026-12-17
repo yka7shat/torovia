@@ -44,3 +44,27 @@ Use the private URL printed by the CLI for editing and terminal access. Never co
 ## Beyond this baseline
 
 Cross-provider collaboration, AI-controlled furniture, real-time multiplayer, hosted design sharing, billing, and provider bundles require additional integration work. Exporting an office shares its design, not live terminal access, files, or credentials.
+
+## Minimal interface pass
+
+The company shell is branded Torovia; Tara HQ remains the office name. A shared neutral palette now covers navigation, chat, popovers, dialogs, terminals, activity, and office tool surfaces. The office retains its pixel font and the 3D scene is unchanged.
+
+- Office navigation is collapsible. Lighting, furniture, and room customization remain at the scene edges.
+- Import, export, sharing, and the companion terminal tab are grouped in the office menu.
+- The composer plus opens Files and tools. Skills are visibly disabled and labeled Coming later.
+- Model selection uses a compact menu with selected and connection states.
+- Code fences in existing messages are inert, separately styled blocks with Copy code. No code execution or provider behavior was added.
+- Menus support Escape, outside clicks, and keyboard focus return.
+- Public ChatGPT interface references and three optional GitHub projects informed the design; no new dependency was installed.
+
+## Torovia identity and live agents
+
+The chat now says “Message Torovia…” with “Make your next move.” and a small room-inspired motif. Restrained moss and cedar accents tie it to the office while preserving the dark shell and office font.
+
+- The Agents tab and office corner shortcut show actual working, idle, waiting, and approval states, provider identity, and terminal links. Helpers appear alongside main sessions.
+- Provider/session identity is included in creation and reconnect snapshots. Unknown live model names remain explicitly unreported.
+- Groups, memberships, and provider/model/effort preferences persist on this device. Membership follows stable provider/session identity rather than reusable numeric agent IDs.
+- Preferences are labeled as saved but not applied. Provider controls and model connections remain future integration work.
+- Search, status filters, group removal with Undo, and a mobile agent overlay are included.
+
+Validation: production build, 434 webview tests, and 1,058 server tests passed. Browser checks covered a real terminal launch, live Claude identity and Working→Idle transition, group and membership persistence after reload, terminal navigation, test-terminal closure, and the mobile agent overlay. Prior composer/menu, attachment, settings, and office-font checks also passed. Existing chunk-size and editor dependency warnings remain.

@@ -1,0 +1,513 @@
+/* A single neutral shell. The office keeps its pixel type and colored scene. */
+.torovia-app {
+  --color-bg: #212121;
+  --color-bg-dark: #181818;
+  --color-bg-thumb: #3d3d3d;
+  --color-border: #3b3b3b;
+  --color-accent: #565656;
+  --color-accent-bright: #707070;
+  --color-panel: #292929;
+  --color-panel-hover: #343434;
+  --color-btn-bg: #2c2c2c;
+  --color-btn-hover: #3b3b3b;
+  --color-active-bg: #3a3a3a;
+  --color-text: #ececec;
+  --color-text-solid: #ececec;
+  --color-text-muted: #a0a0a0;
+  --color-text-muted-solid: #a0a0a0;
+  --shadow-pixel: none;
+  --shadow-ledge-up: none;
+  --color-shadow: transparent;
+  --vignette: none;
+}
+.torovia-app .pixel-panel {
+  border: 1px solid #414141;
+  border-radius: 10px;
+  box-shadow: 0 4px 18px #0002;
+  background: #252525ed;
+}
+.torovia-app button:focus-visible {
+  outline: 2px solid #bcbcbc;
+  outline-offset: 2px;
+}
+.torovia-app .app-modal {
+  background: #212121;
+  border: 1px solid #444;
+  border-radius: 15px;
+  box-shadow: 0 16px 60px #0007;
+  padding: 8px 10px;
+  max-height: calc(100dvh - 32px);
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
+.torovia-app .app-modal * {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.torovia-app .app-modal .text-2xl {
+  font-size: 20px;
+}
+.torovia-app .app-modal .text-xl,
+.torovia-app .app-modal .text-lg {
+  font-size: 16px;
+}
+.torovia-app .app-modal .text-base {
+  font-size: 14px;
+}
+.torovia-app .app-modal .text-sm {
+  font-size: 13px;
+}
+.torovia-app .app-modal .text-xs,
+.torovia-app .app-modal .text-2xs {
+  font-size: 12px;
+}
+.torovia-app .app-modal button {
+  border-width: 1px;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.torovia-app .app-modal :is(input, select, textarea) {
+  border-width: 1px;
+  border-radius: 7px;
+  font-size: 13px;
+  background: #2b2b2b;
+  color: #eee;
+}
+.torovia-app .app-modal input[type='checkbox'],
+.torovia-app .app-modal input[type='range'] {
+  accent-color: #d0d0d0;
+}
+.torovia-app .app-modal .sticky {
+  border-color: #373737;
+  padding: 10px 8px 12px;
+  margin-bottom: 8px;
+}
+.torovia-app .chv-panel {
+  background: #212121;
+  border: 1px solid #444;
+  border-radius: 15px;
+  box-shadow: 0 16px 60px #0007;
+}
+.torovia-app .chv-root {
+  --color-panel: #292929;
+  --color-panel-hover: #363636;
+}
+/* Existing office controls, now tucked to the edges. */
+.torovia-office
+  [data-testid='voxel-office']
+  :is(button, span, label, input, select, legend, p, h2, option, header, strong, small) {
+  font-family: 'FS Pixel Sans', sans-serif;
+}
+.torovia-office [data-testid='voxel-office'] :is(button, input, select) {
+  font-size: 20px;
+}
+.torovia-office [data-testid='voxel-office'] button {
+  border-width: 1px !important;
+  border-radius: 7px;
+  box-shadow: none !important;
+  min-height: 30px;
+}
+.torovia-office [data-testid='voxel-office'] button:hover {
+  background: #ffffff13;
+}
+.torovia-office [data-testid='voxel-office'] .shadow-pixel {
+  box-shadow: none !important;
+}
+.torovia-office [data-testid='voxel-office'] :is(.border-2) {
+  border-width: 1px;
+}
+.torovia-office .hq-map-toggle,
+.torovia-office .hq-studio-toggle {
+  position: absolute;
+  top: 12px;
+  z-index: 25;
+  background: #212121ed;
+  border: 1px solid #454545 !important;
+  color: #e4e4e4;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font:
+    20px/1.2 'FS Pixel Sans',
+    sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.torovia-office .hq-map-toggle {
+  left: 12px;
+  display: block;
+}
+.torovia-office .hq-studio-toggle {
+  left: 115px;
+}
+.torovia-office .hq-voxel-left {
+  display: none;
+  left: 12px;
+  top: 52px;
+  bottom: 90px;
+  width: 177px;
+  z-index: 24;
+}
+.torovia-office .hq-voxel-left.hq-rooms-open {
+  display: flex;
+}
+.torovia-office [data-testid='voxel-room-list'],
+.torovia-office [data-testid='voxel-team-panel'] {
+  border: 1px solid #414141 !important;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px #0003 !important;
+  background: #212121f0 !important;
+  padding: 6px;
+  font-size: 20px;
+  gap: 2px;
+}
+.torovia-office [data-testid='voxel-room-list'] button {
+  padding: 5px 8px;
+  border-color: transparent !important;
+  border-radius: 6px;
+}
+.torovia-office [data-testid='voxel-room-list'] button.bg-active-bg {
+  background: #3b3b3b;
+}
+.torovia-office .hq-voxel-controls {
+  position: absolute;
+  right: 12px !important;
+  top: 12px !important;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+  z-index: 25;
+}
+.torovia-office .hq-voxel-controls > div:first-child {
+  gap: 0;
+}
+.torovia-office .hq-voxel-controls > div:first-child > button {
+  background: #212121ed !important;
+  border-color: #454545 !important;
+  color: #eee;
+}
+.torovia-office .hq-voxel-controls > button {
+  background: #212121ed;
+  border: 1px solid #454545 !important;
+  padding: 5px 10px;
+}
+.torovia-office [data-testid='voxel-time-panel'] {
+  background: #212121ed !important;
+  border: 1px solid #454545 !important;
+  border-radius: 8px;
+  padding: 4px 9px;
+  gap: 5px;
+  max-width: 220px;
+  box-shadow: none !important;
+}
+.torovia-office [data-testid='voxel-time-panel'] > button {
+  gap: 6px;
+  padding: 0;
+  min-height: 25px;
+}
+.torovia-office [data-testid='voxel-time-panel'] > button > span:first-child {
+  font-size: 20px;
+}
+.torovia-office [data-testid='voxel-time-panel'] > button > span:last-child {
+  font-size: 18px;
+  color: #999;
+}
+.torovia-office #voxel-lighting-controls {
+  max-width: 200px;
+}
+.torovia-office #voxel-lighting-controls button {
+  padding: 4px 6px;
+}
+.torovia-office .office-zoom {
+  left: auto;
+  top: auto;
+  right: 12px;
+  bottom: 50px;
+  gap: 4px;
+}
+.torovia-office .office-zoom > div {
+  gap: 2px;
+  background: #212121e6;
+  border: 1px solid #454545;
+  border-radius: 9px;
+  padding: 2px;
+}
+.torovia-office .office-zoom button {
+  width: 32px;
+  height: 32px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 6px;
+  box-shadow: none !important;
+}
+.torovia-office .office-bottom-toolbar .pixel-panel {
+  border: 1px solid #454545;
+  border-radius: 9px;
+  background: #212121eb;
+  padding: 4px;
+  gap: 3px;
+}
+.torovia-office .office-bottom-toolbar button {
+  border-width: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.torovia-office .office-bottom-toolbar .pixel-panel > button {
+  font-size: 18px;
+}
+.torovia-office .hq-studio-panel,
+.torovia-office .hq-furniture-panel {
+  position: absolute;
+  right: 12px !important;
+  left: auto !important;
+  top: 56px !important;
+  bottom: 65px;
+  max-height: none;
+  width: 310px;
+  max-width: calc(100% - 24px);
+  z-index: 35;
+  background: #212121f7 !important;
+  color: #eee;
+  border: 1px solid #454545 !important;
+  border-radius: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 10px 35px #0005 !important;
+  font:
+    20px/1.35 'FS Pixel Sans',
+    sans-serif;
+}
+.torovia-office .hq-studio-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: #212121;
+  padding: 10px 14px;
+  border-bottom: 1px solid #3a3a3a;
+  z-index: 1;
+}
+.torovia-office .hq-studio-panel > header > strong {
+  font-size: 22px;
+  font-weight: 400;
+}
+.torovia-office .hq-studio-panel > header > button {
+  background: none;
+  color: #aaa;
+  padding: 3px 8px;
+}
+.torovia-office .hq-furniture-panel {
+  padding: 12px;
+}
+.torovia-office .hq-room-studio {
+  padding: 14px;
+  display: grid;
+  gap: 14px;
+}
+.torovia-office .hq-room-studio h2 {
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0;
+}
+.torovia-office .hq-room-studio p {
+  font-size: 18px;
+  color: #999;
+  line-height: 1.4;
+  margin: 0;
+}
+.torovia-office .hq-room-studio label {
+  display: grid;
+  gap: 5px;
+  color: #c5c5c5;
+  font-size: 20px;
+}
+.torovia-office .hq-room-studio :is(input, select) {
+  font:
+    20px/1.25 'FS Pixel Sans',
+    sans-serif;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #4a4a4a;
+  border-radius: 7px;
+  background: #2c2c2c;
+  color: #eee;
+  min-width: 0;
+}
+.torovia-office .hq-room-studio .hq-room-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.torovia-office .hq-room-studio input[type='color'] {
+  width: 42px;
+  height: 30px;
+  padding: 2px;
+}
+.torovia-office .hq-room-studio form {
+  display: grid;
+  gap: 6px;
+}
+.torovia-office .hq-room-studio form > button {
+  background: #303030;
+  border: 1px solid #454545 !important;
+}
+.torovia-office .hq-room-studio fieldset {
+  margin: 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid #393939;
+  min-width: 0;
+}
+.torovia-office .hq-room-studio legend {
+  padding-right: 8px;
+  font-size: 20px;
+}
+.torovia-office .hq-room-presets,
+.torovia-office .hq-room-palettes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.torovia-office .hq-room-presets button {
+  font-size: 18px !important;
+  border: 1px solid #404040 !important;
+  padding: 5px 7px;
+  text-align: left;
+}
+.torovia-office .hq-room-palettes {
+  margin-bottom: 8px;
+}
+.torovia-office .hq-room-palettes button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #404040 !important;
+  padding: 5px;
+  font-size: 18px !important;
+}
+.torovia-office .hq-room-palettes i {
+  display: block;
+  width: 13px;
+  height: 20px;
+  border-radius: 3px;
+}
+.torovia-office .hq-room-palettes span {
+  margin-left: 2px;
+}
+.torovia-office .hq-room-catalog {
+  max-height: 170px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.torovia-office .hq-room-catalog button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid #353535 !important;
+  border-radius: 0 !important;
+  font-size: 18px !important;
+  padding: 4px;
+}
+.torovia-office .hq-room-status {
+  border-top: 1px solid #393939;
+  padding-top: 10px;
+  color: #bbb !important;
+}
+@container (max-width:680px) {
+  .torovia-office .hq-voxel-controls {
+    top: 55px !important;
+  }
+  .torovia-office .hq-studio-panel,
+  .torovia-office .hq-furniture-panel {
+    top: 101px !important;
+  }
+  .torovia-office .hq-voxel-controls > div:first-child button {
+    padding-inline: 8px;
+    font-size: 18px;
+  }
+  .torovia-office [data-testid='voxel-time-panel'] > button > span:last-child {
+    display: none;
+  }
+  .torovia-office .hq-voxel-left {
+    top: 101px;
+  }
+}
+@media (min-width: 769px) {
+  .torovia-office [aria-label*=' usage.'] {
+    top: auto !important;
+    left: 12px !important;
+    bottom: 64px;
+    opacity: 0.8;
+  }
+  .torovia-office [aria-label*=' usage.'] > svg {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  .torovia-office .hq-map-toggle {
+    top: 55px;
+    left: 10px;
+  }
+  .torovia-office .hq-studio-toggle {
+    top: 55px;
+    left: 110px;
+  }
+  .torovia-office .hq-voxel-left {
+    top: 98px;
+    bottom: 90px;
+  }
+  .torovia-office .hq-voxel-controls {
+    top: 98px !important;
+    right: 10px !important;
+    gap: 4px;
+  }
+  .torovia-office .hq-voxel-controls > div:first-child button {
+    font-size: 18px;
+  }
+  .torovia-office .hq-voxel-controls > button {
+    font-size: 18px;
+  }
+  .torovia-office [data-testid='voxel-time-panel'] > button > span:last-child {
+    display: none;
+  }
+  .torovia-office .hq-studio-panel,
+  .torovia-office .hq-furniture-panel {
+    top: 140px !important;
+    bottom: 80px;
+  }
+  .torovia-office .hq-room-studio {
+    gap: 12px;
+  }
+  .torovia-office .office-zoom {
+    bottom: 82px;
+  }
+}
+
+.torovia-app .app-modal :is(.text-accent-bright, .text-accent) {
+  color: #ededed;
+}
+.torovia-app .app-modal .ui-check-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #777;
+  border-radius: 4px;
+  padding: 0;
+  font:
+    12px/1 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: #222;
+}
+.torovia-app .app-modal [aria-pressed='true'] > .ui-check-box {
+  background: #ddd;
+  border-color: #ddd;
+}

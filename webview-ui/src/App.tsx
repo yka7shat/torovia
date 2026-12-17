@@ -1,3 +1,5 @@
+import './hq/appTheme.css';
+
 import {
   lazy,
   Suspense,
@@ -9,6 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 
+import { MobileAgents } from './agents/AgentsPanel.js';
 import { toMajorMinor } from './changelogData.js';
 import { CharactersView } from './characters/ui/CharactersView.js';
 import { MobileChat } from './chat/ChatPanel.js';
@@ -109,6 +112,7 @@ function App() {
     selectedAgent,
     agentTools,
     agentStatuses,
+    agentInfo,
     agentSeenActivity,
     subagentTools,
     subagentCharacters,
@@ -553,9 +557,21 @@ function App() {
   const officeRegion = (
     <div
       ref={containerRef}
-      className={`relative h-full overflow-hidden ${isMobile ? 'w-full' : 'flex-1 min-w-0'}`}
+      className={`torovia-office relative h-full overflow-hidden ${isMobile ? 'w-full' : 'flex-1 min-w-0'}`}
     >
-      {isMobile && <MobileChat />}
+      {isMobile && (
+        <>
+          <MobileChat />
+          <MobileAgents
+            officeState={officeState}
+            info={agentInfo}
+            tools={agentTools}
+            terminalIds={terminalAgentIds}
+            onSelect={handleSelectAgent}
+            onOpenTerminal={mobileShell.openAgent}
+          />
+        </>
+      )}
       {voxelView ? (
         <Suspense fallback={null}>
           <VoxelOffice
@@ -603,7 +619,7 @@ function App() {
           )}
 
           {/* The provider's plan usage, top-left (Settings → Usage Bars). */}
-          {usage.status?.installed && (
+          {usage.status?.installed && usage.limits && (
             <UsageBars
               limits={usage.limits}
               providerName={usage.status.providerName}
@@ -822,7 +838,7 @@ function App() {
     // the terminal panel. Mobile: a column — the sliding office/terminal track
     // on top, the agent-card bar pinned along the bottom.
     <div
-      className={`w-full h-full relative overflow-hidden flex ${isMobile ? 'flex-col' : ''}`}
+      className={`torovia-app w-full h-full relative overflow-hidden flex ${isMobile ? 'flex-col' : ''}`}
       style={
         isMobile && keyboard.clampHeight !== null ? { height: keyboard.clampHeight } : undefined
       }
@@ -854,6 +870,7 @@ function App() {
           agentIds={cardAgents}
           selectedId={terminalDrawer.shownAgentId}
           tools={agentTools}
+          agentInfo={agentInfo}
           terminalAvailable={terminalAvailable}
           unavailableReason={terminalUnavailableReason}
           directories={directories}

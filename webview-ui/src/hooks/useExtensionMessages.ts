@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Directory, HooksConsentRequest } from '../../../core/src/messages.js';
+import type { LiveAgentInfo } from '../agents/agentGroups.js';
 import { handleCastMessage } from '../characters/castMessages.js';
 import { castStore } from '../characters/castStore.js';
 import { startOfficeSync } from '../characters/officeSprites.js';
@@ -97,6 +98,7 @@ interface ExtensionMessageState {
   selectedAgent: number | null;
   agentTools: Record<number, ToolActivity[]>;
   agentStatuses: Record<number, string>;
+  agentInfo: Record<number, LiveAgentInfo>;
   /** Latch: true once an agent has had any activity (first tool or status). */
   agentSeenActivity: Record<number, boolean>;
   subagentTools: Record<number, Record<string, ToolActivity[]>>;
@@ -189,6 +191,7 @@ export function useExtensionMessages(
   const [agents, setAgents] = useState<number[]>([]);
   const [selectedAgent, setSelectedAgent] = useState<number | null>(null);
   const [agentTools, setAgentTools] = useState<Record<number, ToolActivity[]>>({});
+  const [agentInfo, setAgentInfo] = useState<Record<number, LiveAgentInfo>>({});
   const [agentStatuses, setAgentStatuses] = useState<Record<number, string>>({});
   const [agentSeenActivity, setAgentSeenActivity] = useState<Record<number, boolean>>({});
   const markSeenActivity = (id: number) =>
@@ -414,6 +417,13 @@ export function useExtensionMessages(
         }
       } else if (msg.type === 'agentCreated') {
         const id = msg.id as number;
+        setAgentInfo((current) => ({
+          ...current,
+          [id]: {
+            sessionKey: typeof msg.sessionKey === 'string' ? msg.sessionKey : undefined,
+            providerId: typeof msg.providerId === 'string' ? msg.providerId : undefined,
+          },
+        }));
         const directoryName = msg.directoryName as string | undefined;
         const isTeammate = msg.isTeammate as boolean | undefined;
         const teammateName = msg.teammateName as string | undefined;
@@ -465,9 +475,15 @@ export function useExtensionMessages(
         }
         saveAgentSeats(os);
       } else if (msg.type === 'agentClosed') {
+        setAgentInfo((current) => {
+          const next = { ...current };
+          delete next[msg.id as number];
+          return next;
+        });
         closeAgent(os, msg.id as number);
       } else if (msg.type === 'existingAgents') {
         const incoming = msg.agents as number[];
+        setAgentInfo((msg.agentDetails ?? {}) as Record<number, LiveAgentInfo>);
         if (resyncPending) {
           resyncPending = false;
           resyncFromSnapshot(os, incoming);
@@ -944,6 +960,7 @@ export function useExtensionMessages(
     selectedAgent,
     agentTools,
     agentStatuses,
+    agentInfo,
     agentSeenActivity,
     subagentTools,
     subagentCharacters,

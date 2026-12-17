@@ -186,7 +186,6 @@ export function VoxelOffice({
       >
         <div className="flex items-center gap-8 pointer-events-auto">
           <Button
-            variant="accent"
             size="sm"
             data-testid="voxel-camera-toggle"
             title="Switch between the overhead dollhouse view and the side view"
@@ -194,9 +193,6 @@ export function VoxelOffice({
           >
             {mode === 'side' ? 'Dollhouse view' : 'Side view'}
           </Button>
-          <div className="bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
-            Tara HQ
-          </div>
         </div>
         <TimePanel />
         {onLayoutEdit && (
@@ -209,7 +205,7 @@ export function VoxelOffice({
               setEditFurniture(!editFurniture);
             }}
           >
-            {editFurniture ? 'Close furniture editor' : 'Edit furniture'}
+            {editFurniture ? 'Close furniture editor' : 'Furniture'}
           </Button>
         )}
       </div>
@@ -222,7 +218,7 @@ export function VoxelOffice({
             setStudioOpen(!studioOpen);
           }}
         >
-          {studioOpen ? 'Close room studio' : 'Rooms & style'}
+          {studioOpen ? 'Close customize' : 'Customize'}
         </button>
       )}
       {studioOpen && onLayoutEdit && (
@@ -239,7 +235,7 @@ export function VoxelOffice({
       {editFurniture && onLayoutEdit && (
         <div
           style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
-          className={`absolute right-8 top-[150px] z-20 ${dockLeft ? 'md:left-8 md:right-auto' : 'md:right-[var(--voxel-office-right)]'} max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel`}
+          className={`hq-furniture-panel absolute right-8 top-[150px] z-20 ${dockLeft ? 'md:left-8 md:right-auto' : 'md:right-[var(--voxel-office-right)]'} max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel`}
         >
           <FurnitureInspector
             layout={layout}

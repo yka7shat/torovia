@@ -2,13 +2,14 @@ import './chat.css';
 
 import { useEffect, useRef, useState } from 'react';
 
+import { UiIcon } from '../hq/UiIcon.js';
+import { usePopoverDismiss } from '../hq/usePopoverDismiss.js';
 import {
   CHAT_FILE_COUNT,
   CHAT_FILE_LIMIT,
   CHAT_MESSAGE_LIMIT,
   CHAT_STORAGE_KEY,
   type ChatFile,
-  type ChatProvider,
   type ChatState,
   type ChatThread,
   initialChatState,
@@ -16,13 +17,9 @@ import {
   parseChatState,
   saveOutgoing,
 } from './chatState.js';
+import { MessageText } from './MessageText.js';
 
 const providerName = { chatgpt: 'ChatGPT', claude: 'Claude' };
-const ideas = [
-  ['Plan a project', 'Help me turn this project idea into a clear, practical plan:\n'],
-  ['Think it through', 'Help me think through this idea and its tradeoffs:\n'],
-  ['Write a first draft', 'Help me write a first draft of:\n'],
-] as const;
 
 function readState(): ChatState {
   try {
@@ -68,6 +65,27 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const [state, setState] = useState<ChatState>(readState);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [connectionOpen, setConnectionOpen] = useState(false);
+  const [popup, setPopup] = useState<'tools' | 'models' | null>(null);
+  const popupRoot = useRef<HTMLDivElement>(null);
+  const toolsTrigger = useRef<HTMLButtonElement>(null);
+  const modelTrigger = useRef<HTMLButtonElement>(null);
+  usePopoverDismiss(
+    popup !== null,
+    popupRoot,
+    () => setPopup(null),
+    popup === 'tools' ? toolsTrigger : modelTrigger,
+  );
+  const historyPanel = useRef<HTMLDivElement>(null);
+  const historyTrigger = useRef<HTMLButtonElement>(null);
+  const connectionPanel = useRef<HTMLElement>(null);
+  const connectionTrigger = useRef<HTMLButtonElement>(null);
+  usePopoverDismiss(historyOpen, historyPanel, () => setHistoryOpen(false), historyTrigger);
+  usePopoverDismiss(
+    connectionOpen,
+    connectionPanel,
+    () => setConnectionOpen(false),
+    connectionTrigger,
+  );
   const [error, setError] = useState('');
   const [storageError, setStorageError] = useState('');
   const [notice, setNotice] = useState('');
@@ -194,28 +212,29 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
     <section className="chat-panel" aria-label="AI chat">
       <header className="chat-toolbar">
         <button
+          ref={historyTrigger}
           className="chat-history-button"
           aria-label="Conversation history"
           aria-expanded={historyOpen}
           onClick={() => setHistoryOpen(!historyOpen)}
         >
-          <span aria-hidden="true">☷</span>
+          <UiIcon name="history" />
         </button>
         <div>
           <strong>{thread.title}</strong>
-          <span>{providerName[thread.provider]} · local preview</span>
+          <span>Saved on this device</span>
         </div>
         <button onClick={startChat} aria-label="New chat" title="New chat">
-          ＋
+          <UiIcon name="newChat" />
         </button>
         {onClose && (
           <button aria-label="Close chat" onClick={onClose}>
-            ×
+            <UiIcon name="close" />
           </button>
         )}
       </header>
       {historyOpen && (
-        <div className="chat-history" aria-label="Saved conversations">
+        <div ref={historyPanel} className="chat-history" aria-label="Saved conversations">
           <header>
             <strong>Your conversations</strong>
             <button onClick={exportChat}>Export current chat</button>
@@ -243,32 +262,14 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
       <div ref={transcript} className="chat-transcript" role="log" aria-label="Chat messages">
         {!thread.messages.length ? (
           <div className="chat-welcome">
-            <span className="chat-emblem" aria-hidden="true">
-              ✳
-            </span>
-            <h2>
-              What are we
-              <br />
-              working on?
-            </h2>
-            <p>
-              One conversation. Your choice of model.
-              <br />A little room to think, right beside your office.
-            </p>
-            <div className="chat-starters">
-              {ideas.map(([label, draft]) => (
-                <button
-                  key={label}
-                  onClick={() => {
-                    patch({ draft });
-                    input.current?.focus();
-                  }}
-                >
-                  {label}
-                  <span aria-hidden="true">↗</span>
-                </button>
-              ))}
+            <div className="torovia-chat-map" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
             </div>
+            <span className="torovia-chat-location">Tara HQ</span>
+            <h2>Make your next move.</h2>
           </div>
         ) : (
           <div className="chat-messages">
@@ -278,7 +279,9 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
                   <span>You</span>
                   <small>{providerName[message.provider]}</small>
                 </header>
-                {message.text && <p>{message.text}</p>}
+                {message.text && (
+                  <MessageText text={message.text} onCopy={(text) => void copy(text)} />
+                )}
                 {message.files.map((file) => (
                   <FileChip key={file.id} file={file} />
                 ))}
@@ -303,26 +306,17 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
                 </footer>
               </article>
             ))}
-            <div className="chat-connect-prompt">
-              <span aria-hidden="true">◇</span>
-              <div>
-                <strong>Ready for a model connection</strong>
-                <p>
-                  Your messages are here. AI replies will appear in this conversation once a
-                  provider is connected.
-                </p>
-              </div>
-            </div>
+            <p className="chat-connect-prompt">Connect a model to receive replies.</p>
           </div>
         )}
         <div ref={end} />
       </div>
       {connectionOpen && (
-        <aside className="chat-connection" aria-label="Model connections">
+        <aside ref={connectionPanel} className="chat-connection" aria-label="Model connections">
           <header>
             <strong>Model connections</strong>
             <button aria-label="Close model connections" onClick={() => setConnectionOpen(false)}>
-              ×
+              <UiIcon name="close" />
             </button>
           </header>
           <p>
@@ -341,9 +335,9 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
       )}
       <div className="chat-bottom">
         <div className="chat-preview-note">
-          <span className="chat-hollow-dot" />
-          <span>Local preview</span>
-          <button onClick={() => setConnectionOpen(!connectionOpen)}>Model connections</button>
+          <button ref={connectionTrigger} onClick={() => setConnectionOpen(!connectionOpen)}>
+            Model connections
+          </button>
         </div>
         {(error || storageError) && (
           <p className="chat-error" role="alert">
@@ -386,7 +380,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
             ref={input}
             value={thread.draft}
             maxLength={CHAT_MESSAGE_LIMIT}
-            placeholder={`Message ${providerName[thread.provider]}…`}
+            placeholder="Message Torovia…"
             onChange={(event) => patch({ draft: event.target.value })}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -395,7 +389,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
               }
             }}
           />
-          <div className="chat-composer-actions">
+          <div ref={popupRoot} className="chat-composer-actions">
             <input
               ref={fileInput}
               type="file"
@@ -408,32 +402,92 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
               }}
             />
             <button
+              ref={toolsTrigger}
               type="button"
               className="chat-attach"
-              onClick={() => fileInput.current?.click()}
+              onClick={() => setPopup(popup === 'tools' ? null : 'tools')}
               disabled={attaching}
-              aria-label="Add files"
-              title="Add up to 4 files, 500 KB each"
+              aria-label="Add files and tools"
+              aria-haspopup="dialog"
+              aria-expanded={popup === 'tools'}
             >
-              {attaching ? '…' : '+'}
+              <UiIcon name="plus" size={21} />
             </button>
-            <label className="chat-model">
-              <span className="chat-sr-only">Chat model</span>
-              <span
-                className={`chat-provider-mark chat-provider-${thread.provider}`}
-                aria-hidden="true"
+            {popup === 'tools' && (
+              <div
+                className="chat-tools-menu ui-popover"
+                role="dialog"
+                aria-label="Files and tools"
               >
-                {thread.provider === 'chatgpt' ? '◉' : '✳'}
-              </span>
-              <select
-                aria-label="Chat model"
-                value={thread.provider}
-                onChange={(event) => patch({ provider: event.target.value as ChatProvider })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPopup(null);
+                    fileInput.current?.click();
+                  }}
+                >
+                  <UiIcon name="file" />
+                  <span>
+                    Add files<small>Up to 4 files, 500 KB each</small>
+                  </span>
+                </button>
+                <button type="button" disabled>
+                  <UiIcon name="skills" />
+                  <span>Skills</span>
+                  <small>Coming later</small>
+                </button>
+                <div className="ui-menu-separator" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPopup(null);
+                    setConnectionOpen(true);
+                  }}
+                >
+                  <UiIcon name="dots" />
+                  <span>Model connections</span>
+                </button>
+              </div>
+            )}
+            <button
+              ref={modelTrigger}
+              type="button"
+              className="chat-model-button"
+              aria-label="Choose model"
+              aria-haspopup="dialog"
+              aria-expanded={popup === 'models'}
+              onClick={() => setPopup(popup === 'models' ? null : 'models')}
+            >
+              {providerName[thread.provider]}
+              <UiIcon name="chevron" size={15} />
+            </button>
+            {popup === 'models' && (
+              <div
+                className="chat-model-menu ui-popover"
+                role="dialog"
+                aria-label="Choose chat model"
               >
-                <option value="chatgpt">ChatGPT</option>
-                <option value="claude">Claude</option>
-              </select>
-            </label>
+                <p>Model</p>
+                {(['chatgpt', 'claude'] as const).map((id) => (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={thread.provider === id}
+                    onClick={() => {
+                      patch({ provider: id });
+                      setPopup(null);
+                      modelTrigger.current?.focus();
+                    }}
+                  >
+                    <span>
+                      {providerName[id]}
+                      <small>Not connected</small>
+                    </span>
+                    {thread.provider === id && <UiIcon name="check" size={17} />}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               className="chat-send"
               type="submit"
@@ -441,13 +495,12 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
               title="Save message in this local preview"
               disabled={attaching || (!thread.draft.trim() && !thread.files.length)}
             >
-              <span aria-hidden="true">↑</span>
+              <UiIcon name="arrow" size={19} />
             </button>
           </div>
         </form>
         <div className="chat-composer-hint">
-          <span>Enter to send · Shift + Enter for a new line</span>
-          <span>Not connected</span>
+          <span>Local preview. Models are not connected.</span>
         </div>
       </div>
     </section>

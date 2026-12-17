@@ -209,6 +209,12 @@ components:
           const: agentCreated
         id:
           type: integer
+        sessionKey:
+          type: string
+          description: Stable session identity for local agent grouping; not an access credential.
+        providerId:
+          type: string
+          description: Provider reported by the runtime, when known.
         directoryName:
           type: string
         isExternal:
@@ -267,6 +273,17 @@ components:
           description: Map of agent ID (string) to seat metadata.
           additionalProperties:
             $ref: '#/components/schemas/AgentSeatMeta'
+        agentDetails:
+          type: object
+          description: Runtime identities and providers for each connected agent.
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            properties:
+              sessionKey:
+                type: string
+              providerId:
+                type: string
         directoryNames:
           type: object
           description: Map of agent ID (string) to Directory name.

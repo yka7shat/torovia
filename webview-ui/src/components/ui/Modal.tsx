@@ -73,7 +73,10 @@ export function Modal({
         style={{ zIndex: zIndex + 1 }}
       >
         <div
-          className={`pointer-events-auto bg-bg border-2 border-border rounded-none shadow-pixel p-4 min-w-[min(320px,100%)] max-w-full max-h-full overflow-y-auto overflow-x-hidden ${closing ? 'modal-pop-out' : 'modal-pop-in'} ${className}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={typeof title === 'string' ? title : 'Dialog'}
+          className={`app-modal pointer-events-auto bg-bg border-2 border-border rounded-none shadow-pixel p-4 min-w-[min(320px,100%)] max-w-full max-h-full overflow-y-auto overflow-x-hidden ${closing ? 'modal-pop-out' : 'modal-pop-in'} ${className}`}
         >
           {/* Sticky so the close button stays reachable while long content
               (changelog, settings) scrolls under it. */}

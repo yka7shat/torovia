@@ -114,6 +114,8 @@ export function UsageBars({ limits, providerName, mobile }: UsageBarsProps) {
   const fiveHour = usageBarView(limits?.fiveHour, now);
   // Reset times: right of each bar on a desktop, below the bars on a phone.
   const showResetBeside = active && !mobile;
+  // Empty meters add noise before a provider has reported any usage.
+  if (weekly.level === 'unknown' && fiveHour.level === 'unknown') return null;
 
   return (
     <div

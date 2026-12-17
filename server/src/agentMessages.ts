@@ -9,6 +9,8 @@ export function agentCreatedMessage(id: number, agent: AgentState): Record<strin
   return {
     type: 'agentCreated',
     id,
+    sessionKey: agent.sessionId,
+    providerId: agent.providerId,
     directoryName: agent.directoryName,
     isExternal: agent.isExternal || undefined,
     isTeammate: agent.leadAgentId !== undefined || undefined,

@@ -2,15 +2,20 @@ import './hq.css';
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
+import type { LiveAgentInfo } from '../agents/agentGroups.js';
+import { AgentsPanel } from '../agents/AgentsPanel.js';
+import { useLiveAgents } from '../agents/useLiveAgents.js';
 import { ChatPanel } from '../chat/ChatPanel.js';
 import { TerminalPane } from '../components/TerminalPane.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
 import type { TerminalConnectionStatus } from '../terminal/terminalClient.js';
+import { UiIcon } from './UiIcon.js';
+import { usePopoverDismiss } from './usePopoverDismiss.js';
 
 type View = 'office' | 'split' | 'terminals';
-type Dock = 'chat' | 'activity' | number;
+type Dock = 'chat' | 'activity' | 'agents' | number;
 
 interface Props {
   office: ReactNode;
@@ -19,6 +24,7 @@ interface Props {
   agentIds: number[];
   selectedId: number | null;
   tools: Record<number, ToolActivity[]>;
+  agentInfo: Record<number, LiveAgentInfo>;
   terminalAvailable: boolean;
   unavailableReason?: string | null;
   directories: Directory[];
@@ -45,11 +51,16 @@ function initialView(): View {
 }
 
 export function HqWorkspace(props: Props) {
+  const liveAgents = useLiveAgents(props.officeState);
   const importInput = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<View>(initialView);
   const [dock, setDock] = useState<Dock>(() => (initialView() === 'terminals' ? -1 : 'chat'));
   const [grid, setGrid] = useState(false);
   const [launchOpen, setLaunchOpen] = useState(false);
+  const [officeMenuOpen, setOfficeMenuOpen] = useState(false);
+  const officeMenu = useRef<HTMLDivElement>(null);
+  const officeMenuTrigger = useRef<HTMLButtonElement>(null);
+  usePopoverDismiss(officeMenuOpen, officeMenu, () => setOfficeMenuOpen(false), officeMenuTrigger);
   const [width, setWidth] = useState(390);
   const [resizeStart, setResizeStart] = useState<{ x: number; width: number } | null>(null);
   const [notice, setNotice] = useState('');
@@ -131,13 +142,63 @@ export function HqWorkspace(props: Props) {
       <header className="hq-titlebar">
         <div className="hq-brand">
           <span className="hq-logo" aria-hidden="true">
-            t
+            <UiIcon name="office" size={19} />
           </span>
-          <strong>Tara HQ</strong>
+          <strong>Torovia</strong>
           <span className="hq-beta">3D beta</span>
         </div>
         <div className="hq-titlebar-end">
-          <span className="hq-private">{props.readOnly ? 'View only' : 'Your workspace'}</span>
+          <span className="hq-private">{props.readOnly ? 'View only' : 'Tara HQ'}</span>
+          <div ref={officeMenu} className="hq-office-menu-root">
+            <button
+              ref={officeMenuTrigger}
+              aria-label="Office menu"
+              aria-expanded={officeMenuOpen}
+              aria-haspopup="dialog"
+              onClick={() => setOfficeMenuOpen(!officeMenuOpen)}
+            >
+              <UiIcon name="dots" />
+            </button>
+            {officeMenuOpen && (
+              <div className="hq-office-menu ui-popover" role="dialog" aria-label="Office actions">
+                <button
+                  onClick={() => {
+                    props.onExport();
+                    setOfficeMenuOpen(false);
+                  }}
+                >
+                  Export office
+                </button>
+                {!props.readOnly && (
+                  <button
+                    onClick={() => {
+                      importInput.current?.click();
+                      setOfficeMenuOpen(false);
+                    }}
+                  >
+                    Import office
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    openCompanion();
+                    setOfficeMenuOpen(false);
+                  }}
+                >
+                  Open terminals in a new tab <UiIcon name="expand" size={15} />
+                </button>
+                <button
+                  onClick={() => {
+                    props.onExport();
+                    setNotice('Office design exported');
+                    setOfficeMenuOpen(false);
+                  }}
+                >
+                  Share office design
+                </button>
+              </div>
+            )}
+          </div>
           <button onClick={props.onSettings} aria-label="Open settings">
             Settings
           </button>
@@ -148,7 +209,7 @@ export function HqWorkspace(props: Props) {
           className={view !== 'terminals' ? 'hq-tab active' : 'hq-tab'}
           onClick={() => setView(view === 'terminals' ? 'split' : 'office')}
         >
-          <span aria-hidden="true">▧</span> Office
+          <UiIcon name="office" size={16} /> Office
         </button>
         <button
           className={view === 'terminals' ? 'hq-tab active' : 'hq-tab'}
@@ -157,7 +218,7 @@ export function HqWorkspace(props: Props) {
             setView('terminals');
           }}
         >
-          <span aria-hidden="true">⌘</span> Terminals{' '}
+          <UiIcon name="terminal" size={16} /> Terminals{' '}
           <span className="hq-count">{props.terminalIds.length}</span>
         </button>
         {props.terminalIds.map((id) => (
@@ -193,22 +254,6 @@ export function HqWorkspace(props: Props) {
           ))}
         </div>
       </nav>
-      <div className="hq-workbar">
-        <div className="hq-breadcrumb">
-          My workspace <span>/</span>{' '}
-          <strong>{view === 'terminals' ? 'Agent terminals' : 'Main office'}</strong>
-        </div>
-        <div className="hq-work-actions">
-          <button onClick={props.onExport}>Export office</button>
-          {!props.readOnly && <button onClick={() => importInput.current?.click()}>Import</button>}
-          <button
-            onClick={openCompanion}
-            title="Open terminals in a separate browser tab and keep this tab on the office"
-          >
-            Open terminals ↗
-          </button>
-        </div>
-      </div>
       {launchOpen && (
         <section className="hq-launch-menu" aria-label="New terminal">
           <div className="hq-menu-title">
@@ -257,6 +302,18 @@ export function HqWorkspace(props: Props) {
       <div className="hq-main">
         <section className="hq-office-stage" aria-label="3D office" hidden={view === 'terminals'}>
           {props.office}
+          <button
+            className="hq-agent-corner"
+            onClick={() => {
+              setDock('agents');
+              if (view === 'office') setView('split');
+            }}
+            aria-label="Show all agents"
+          >
+            <UiIcon name="agents" size={17} />
+            <span>Agents</span>
+            <span className="hq-agent-corner-count">{liveAgents.length}</span>
+          </button>
         </section>
         <aside className="hq-dock" aria-label="Agent workspace" hidden={view === 'office'}>
           {view === 'split' && (
@@ -277,16 +334,13 @@ export function HqWorkspace(props: Props) {
               }}
             />
           )}
-          <header className="hq-dock-header">
-            <div>
-              <span className="hq-status-dot" />
-              <strong>{view === 'terminals' ? 'Terminal workspace' : 'Workspace'}</strong>
-            </div>
+          <header className="hq-dock-header" hidden={typeof dock !== 'number'}>
             <div>
               <button
                 onClick={() => {
                   setGrid(!grid);
-                  if (dock === 'chat' || dock === 'activity') setDock(currentTerminal ?? -1);
+                  if (dock === 'chat' || dock === 'activity' || dock === 'agents')
+                    setDock(currentTerminal ?? -1);
                 }}
                 aria-pressed={grid}
                 className="hq-terminal-control"
@@ -300,7 +354,10 @@ export function HqWorkspace(props: Props) {
               </button>
             </div>
           </header>
-          <nav className="hq-dock-tabs" aria-label="Agent workspace panels">
+          <nav
+            className={`hq-dock-tabs ${typeof dock !== 'number' ? 'hq-tabs-roomy' : ''}`}
+            aria-label="Agent workspace panels"
+          >
             <button aria-pressed={dock === 'chat'} onClick={() => setDock('chat')}>
               Chat
             </button>
@@ -310,6 +367,9 @@ export function HqWorkspace(props: Props) {
             >
               Terminals <span>{props.terminalIds.length}</span>
             </button>
+            <button aria-pressed={dock === 'agents'} onClick={() => setDock('agents')}>
+              Agents <span>{liveAgents.length}</span>
+            </button>
             <button aria-pressed={dock === 'activity'} onClick={() => setDock('activity')}>
               Activity
             </button>
@@ -317,6 +377,16 @@ export function HqWorkspace(props: Props) {
           <div className="hq-dock-content">
             <div className="hq-chat-slot" hidden={dock !== 'chat'}>
               <ChatPanel />
+            </div>
+            <div className="hq-agents-slot" hidden={dock !== 'agents'}>
+              <AgentsPanel
+                agents={liveAgents}
+                info={props.agentInfo}
+                tools={props.tools}
+                terminalIds={props.terminalIds}
+                onSelect={props.onSelect}
+                onOpenTerminal={openTerminal}
+              />
             </div>
             <div
               className={`hq-terminals ${grid ? 'hq-terminal-grid' : ''}`}
@@ -429,9 +499,9 @@ export function HqWorkspace(props: Props) {
       <footer className="hq-statusbar">
         <span>
           <span className="hq-status-dot" />
-          Tara HQ <span className="hq-status-muted">/ 3D beta</span>
+          Torovia <span className="hq-status-muted">/ 3D beta</span>
         </span>
-        <span>{notice || 'Click furniture to customize · Drag the scene to explore'}</span>
+        <span>{notice}</span>
         <button
           onClick={() => {
             props.onExport();
