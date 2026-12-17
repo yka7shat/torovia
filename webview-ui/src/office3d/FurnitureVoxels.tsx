@@ -24,6 +24,7 @@ import {
   type FurnitureSelection,
 } from './furniturePlacement.js';
 import { liveLight } from './liveLight.js';
+import { finishedMeshes } from './realMaterials.js';
 import { spriteTexture } from './spriteTexture.js';
 import { boxMesh, POOL_MESH_NAME, poolMesh } from './voxelMeshes.js';
 
@@ -133,15 +134,17 @@ function buildObjects(layout: OfficeLayout): {
 
   const solid = scene.boxes.filter((box) => !box.glow);
   const glowing = scene.boxes.filter((box) => box.glow);
+  // Tara HQ2: real materials and shapes, one instanced mesh per (shape, finish).
+  // Each mesh keeps its parts in instance order, so a click still finds the item.
   if (solid.length > 0) {
-    const mesh = boxMesh(solid, new MeshStandardMaterial({ roughness: 0.73 }), 1, true);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    pickIds.set(
-      mesh,
-      solid.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
-    );
-    objects.push(mesh);
+    for (const mesh of finishedMeshes(solid)) {
+      const parts = mesh.userData.boxes as typeof solid;
+      pickIds.set(
+        mesh,
+        parts.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
+      );
+      objects.push(mesh);
+    }
   }
   // Glowing parts are brighter than white, so the bloom shader picks out only them.
   if (glowing.length > 0) {

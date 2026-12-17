@@ -12,16 +12,11 @@ import {
   TILE_SIZE,
   VOXEL_BG_COLOR,
   VOXEL_BLOOM_RADIUS,
-  VOXEL_BLOOM_STRENGTH,
-  VOXEL_BLOOM_THRESHOLD,
   VOXEL_CAMERA_FOV,
   VOXEL_FOLLOW_FRAME,
   VOXEL_MAX_PIXEL_RATIO,
-  VOXEL_SSAO_INTENSITY,
-  VOXEL_SSAO_RADIUS,
   VOXEL_STATUS_APPROVAL_COLOR,
   VOXEL_STATUS_WORKING_COLOR,
-  VOXEL_VIGNETTE_DARKNESS,
 } from '../constants.js';
 import { furnitureAt, moveFurniture } from '../office/editor/editorActions.js';
 import type { OfficeState } from '../office/engine/officeState.js';
@@ -32,6 +27,9 @@ import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
 import { FurnitureInspector } from './FurnitureInspector.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
+import { OfficeStylePicker } from './OfficeStylePicker.js';
+import { useOfficeStyle } from './officeStyleSetting.js';
+import { RealEnvironment } from './RealEnvironment.js';
 import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
 import { RoomLabels } from './RoomLabels.js';
@@ -39,6 +37,7 @@ import { RoomList } from './RoomList.js';
 import { officeRooms } from './rooms.js';
 import { RoomStudio } from './RoomStudio.js';
 import { Sky } from './Sky.js';
+import { getStyleTheme } from './styleTheme.js';
 import { TeamPanel } from './TeamPanel.js';
 import { moveOfficeTile, shiftOffice } from './tileOperations.js';
 import { TimePanel } from './TimePanel.js';
@@ -131,6 +130,9 @@ export function VoxelOffice({
     [tileEditorOpen, onToggleEditMode],
   );
   const mode = useVoxelCameraMode();
+  // Tara HQ2: the office's look. Changing it rebuilds the whole scene.
+  const style = useOfficeStyle();
+  const post = getStyleTheme().post;
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
 
@@ -171,7 +173,12 @@ export function VoxelOffice({
 
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
-      <Canvas shadows="soft" dpr={[1, VOXEL_MAX_PIXEL_RATIO]} camera={{ fov: VOXEL_CAMERA_FOV }}>
+      <Canvas
+        key={style}
+        shadows="soft"
+        dpr={[1, VOXEL_MAX_PIXEL_RATIO]}
+        camera={{ fov: VOXEL_CAMERA_FOV }}
+      >
         <color attach="background" args={[VOXEL_BG_COLOR]} />
         <CameraRig
           mode={mode}
@@ -184,6 +191,7 @@ export function VoxelOffice({
           focusKey={followId === null ? focusLabel : followId}
           follow={follow}
         />
+        <RealEnvironment />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
         {!focus && <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />}
         <group position={[-worldOrigin.x, 0, -worldOrigin.z]}>
@@ -344,20 +352,21 @@ export function VoxelOffice({
         <EffectComposer multisampling={0}>
           <N8AO
             halfRes
-            aoRadius={VOXEL_SSAO_RADIUS}
-            intensity={VOXEL_SSAO_INTENSITY}
-            distanceFalloff={0.5}
+            aoRadius={post.aoRadius}
+            intensity={post.aoIntensity}
+            distanceFalloff={0.35}
+            quality="high"
           />
           <Bloom
             ref={bloom}
             mipmapBlur
-            luminanceThreshold={VOXEL_BLOOM_THRESHOLD}
+            luminanceThreshold={post.bloomThreshold}
             luminanceSmoothing={0.1}
-            intensity={VOXEL_BLOOM_STRENGTH}
+            intensity={post.bloomStrength}
             radius={VOXEL_BLOOM_RADIUS}
           />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          <Vignette ref={vignette} offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
+          <Vignette ref={vignette} offset={0.3} darkness={post.vignette} />
         </EffectComposer>
       </Canvas>
       {onLayoutEdit && onToggleEditMode && (
@@ -441,6 +450,7 @@ export function VoxelOffice({
             {mode === 'side' ? 'Dollhouse view' : 'Side view'}
           </Button>
         </div>
+        <OfficeStylePicker />
         <TimePanel />
         {onLayoutEdit && (
           <Button

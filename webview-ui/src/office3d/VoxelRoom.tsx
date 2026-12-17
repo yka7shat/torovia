@@ -6,12 +6,14 @@ import {
   InstancedMesh,
   type Material,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
 } from 'three';
 
 import {
+  HQ2_WALL_CAP_COLOR,
   VOXEL_FLOOR_FALLBACK_COLOR,
   VOXEL_FLOOR_SIDE_SHADE,
   VOXEL_FLOOR_THICKNESS,
@@ -27,14 +29,17 @@ import type { Vec3 } from './cameraFit.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
+import { GlassPartitions } from './GlassPartitions.js';
 import { Grounds } from './Grounds.js';
 import { tintOutdoors } from './liveLight.js';
 import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
 import { RoomLights } from './RoomLights.js';
 import { Rugs } from './Rugs.js';
-import { spriteTexture } from './spriteTexture.js';
+import { getStyleTheme } from './styleTheme.js';
 import {
+  concreteTexture,
   fabricTexture,
+  FLOOR_TEXTURE_METRES,
   grassTexture,
   interiorWallTexture,
   plankTexture,
@@ -42,6 +47,7 @@ import {
   tileTexture,
 } from './voxelTextures.js';
 import { buildWallGeometry } from './wallGeometry.js';
+import { mapByWorldPosition } from './worldUv.js';
 
 /**
  * Torovia: the office's floors and walls as voxel blocks, built from the same
@@ -90,6 +96,7 @@ export function VoxelRoom({
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
+      <GlassPartitions room={room} />
       <Rugs layout={layout} />
       <FurnitureVoxels
         layout={layout}
@@ -121,7 +128,13 @@ function buildMeshes(
   const meshes: Mesh[] = [];
   const untint: Untint = [];
   const placer = new Object3D();
-  const textures = { planks: plankTexture(), fabric: fabricTexture(), tile: tileTexture() };
+  const theme = getStyleTheme();
+  const textures = {
+    planks: plankTexture(),
+    fabric: fabricTexture(),
+    tile: tileTexture(),
+    concrete: concreteTexture(),
+  };
 
   // Floors: group squares that look the same, so each look is one draw.
   const groups = new Map<string, FloorBlock[]>();
@@ -137,19 +150,39 @@ function buildMeshes(
     const sprite = getColorizedFloorSprite(group[0].pattern, group[0].color);
     const look = floorLook(group[0].pattern);
     const tint = averageColor(sprite).multiplyScalar(VOXEL_FLOOR_TINT_BOOST);
+    // Tara HQ2: real floor surfaces, mapped by world position so they run on
+    // across the room. Still tinted by the floor's 2D colour.
     let top: MeshStandardMaterial;
-    let checker: [Color, Color] | null = null;
+    const checker: [Color, Color] | null = null;
     if (look === 'planks') {
-      top = new MeshStandardMaterial({ map: textures.planks, color: tint, roughness: 0.72 });
+      top = new MeshPhysicalMaterial({
+        map: textures.planks,
+        color: tint,
+        roughness: 0.42,
+        clearcoat: 0.3,
+        clearcoatRoughness: 0.28,
+      });
     } else if (look === 'fabric') {
       top = new MeshStandardMaterial({ map: textures.fabric, color: tint, roughness: 1 });
     } else if (look === 'checker') {
-      // Big Minecraft-style tiles: one per block, light and dark taken from the 2D pattern.
-      checker = lightAndDark(sprite);
-      top = new MeshStandardMaterial({ map: textures.tile, roughness: 0.45 });
+      const [light, dark] = lightAndDark(sprite);
+      top = new MeshPhysicalMaterial({
+        map: textures.tile,
+        color: light.lerp(dark, 0.25),
+        roughness: 0.22,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.15,
+      });
     } else {
-      top = new MeshStandardMaterial({ map: spriteTexture(sprite, VOXEL_FLOOR_FALLBACK_COLOR) });
+      top = new MeshPhysicalMaterial({
+        map: textures.concrete ?? undefined,
+        color: tint,
+        roughness: 0.4,
+        clearcoat: 0.25,
+      });
     }
+    if (top.map) mapByWorldPosition(top, FLOOR_TEXTURE_METRES);
+    theme.surface(top); // The style's look; the floor keeps its colour.
     const side = new MeshStandardMaterial({
       color: tint.clone().multiplyScalar(VOXEL_FLOOR_SIDE_SHADE),
     });
@@ -173,13 +206,18 @@ function buildMeshes(
   // Walls: cedar siding outside, cedar slats inside, trim on sills and low walls.
   // The outside (and the lawn) take the sky's tint, so they darken at night
   // while the lamp-lit inside stays warm.
-  const outside = new MeshStandardMaterial({ map: sidingTexture(), roughness: 0.9 });
+  const outside = new MeshStandardMaterial({
+    map: sidingTexture(),
+    roughness: 0.88,
+  });
   untint.push(tintOutdoors(outside));
   const walls = new Mesh(buildWallGeometry(room, tiles), [
     outside,
-    new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.9 }),
-    new MeshStandardMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.8 }),
+    new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.82 }),
+    new MeshPhysicalMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.4, metalness: 0.4 }),
+    new MeshStandardMaterial({ color: HQ2_WALL_CAP_COLOR, roughness: 0.7 }),
   ]);
+  for (const m of walls.material as Material[]) theme.surface(m);
   walls.castShadow = true;
   walls.receiveShadow = true;
   meshes.push(walls);
@@ -188,8 +226,9 @@ function buildMeshes(
   const lawnWidth = room.cols + VOXEL_GRASS_MARGIN * 2;
   const lawnDepth = room.rows + VOXEL_GRASS_MARGIN * 2;
   const grass = grassTexture();
-  grass.repeat.set(lawnWidth, lawnDepth);
+  grass.repeat.set(lawnWidth / 4, lawnDepth / 4);
   const lawnMaterial = new MeshStandardMaterial({ map: grass, roughness: 1, vertexColors: true });
+  theme.surface(lawnMaterial);
   untint.push(tintOutdoors(lawnMaterial));
   const lawn = new Mesh(lawnGeometry(lawnWidth, lawnDepth, room, tiles), lawnMaterial);
   lawn.rotation.x = -Math.PI / 2;

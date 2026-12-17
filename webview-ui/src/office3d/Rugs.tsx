@@ -12,6 +12,7 @@ import {
 import { flatColorizeSprite } from '../office/colorize.js';
 import type { CarpetTile, OfficeLayout } from '../office/types.js';
 import { blockPosition } from './roomBlocks.js';
+import { getStyleTheme } from './styleTheme.js';
 import { fabricTexture } from './voxelTextures.js';
 
 /**
@@ -123,6 +124,7 @@ function buildRugs(layout: OfficeLayout): InstancedMesh[] {
 function instanced(pieces: Piece[], material: MeshStandardMaterial, geometry: BoxGeometry) {
   const mesh = new InstancedMesh(geometry, material, pieces.length);
   const placer = new Object3D();
+  getStyleTheme().surface(material);
   pieces.forEach((piece, i) => {
     placer.position.set(piece.x, piece.y + piece.h / 2, piece.z);
     placer.scale.set(piece.w, piece.h, piece.d);

@@ -5,16 +5,15 @@ import { Color, type DirectionalLight, type HemisphereLight } from 'three';
 
 import {
   VOXEL_BLOOM_NIGHT_STRENGTH,
-  VOXEL_BLOOM_STRENGTH,
   VOXEL_SHADOW_BIAS,
   VOXEL_SHADOW_MAP_SIZE,
   VOXEL_SHADOW_MARGIN,
   VOXEL_SHADOW_NORMAL_BIAS,
-  VOXEL_VIGNETTE_DARKNESS,
 } from '../constants.js';
 import type { Vec3 } from './cameraFit.js';
 import { skyAt } from './dayNight.js';
 import { applyOutdoorTint, liveLight } from './liveLight.js';
+import { getStyleTheme } from './styleTheme.js';
 import { currentHour } from './timeSetting.js';
 
 interface SkyProps {
@@ -39,6 +38,12 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
   const fill = useRef<HemisphereLight>(null);
   const scene = useThree((state) => state.scene);
   const lastStep = useRef<number | null>(null);
+
+  // The style's day-time glow and lens edge (the scene is rebuilt when style changes).
+  const base = {
+    bloom: getStyleTheme().post.bloomStrength,
+    vignette: getStyleTheme().post.vignette,
+  };
 
   useFrame(() => {
     const hour = currentHour();
@@ -69,11 +74,10 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
     applyOutdoorTint();
 
     if (bloom.current) {
-      bloom.current.intensity =
-        VOXEL_BLOOM_STRENGTH + (VOXEL_BLOOM_NIGHT_STRENGTH - VOXEL_BLOOM_STRENGTH) * sky.night;
+      bloom.current.intensity = base.bloom + (VOXEL_BLOOM_NIGHT_STRENGTH - base.bloom) * sky.night;
     }
     if (vignette.current) {
-      vignette.current.darkness = VOXEL_VIGNETTE_DARKNESS + 0.15 * sky.night;
+      vignette.current.darkness = base.vignette + 0.15 * sky.night;
     }
 
     // Sunbeams are built from the sun's direction; rebuild them only now and then.

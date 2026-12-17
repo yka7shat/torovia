@@ -20,7 +20,9 @@ import {
   spritePalette,
   surfaceHeight,
 } from './furnitureModels.js';
+import { finishFor } from './kindFinish.js';
 import { blockPosition } from './roomBlocks.js';
+import { getStyleTheme } from './styleTheme.js';
 
 /**
  * Torovia: where each piece of office furniture goes in 3D.
@@ -128,7 +130,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
 
     if (item.kind === 'wallPicture') {
       const picture = wallPicture(item, layout, tileAt);
-      if (picture) {
+      if (picture && getStyleTheme().wallArt) {
         const palette = spriteColors(item.sprite);
         parts.set(item.uid, palette);
         pictures.push({
@@ -186,7 +188,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       spriteHeight: item.spriteHeight,
       palette: spritePalette(item.sprite),
     });
-    if (item.kind === 'desk') {
+    if (item.kind === 'desk' && getStyleTheme().clutter) {
       const clutter: ModelBox[] = [];
       addClutter(item, layout, taken, clutter);
       model.push(
@@ -214,6 +216,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       const turned = turn(
         {
           ...box,
+          finish: box.finish ?? finishFor(item.kind, box),
           color: validHex(part?.color) ? part.color : tint(box.color, appearance?.color),
           x: box.x * widthScale,
           z: box.z * depthScale,
@@ -336,6 +339,8 @@ function addClutter(
           h: 0.008,
           d: 0.3,
           color: VOXEL_PAPER_COLOR,
+          finish: 'paper',
+          shape: 'box',
         });
       }
     } else if (roll < 0.85) {
@@ -350,6 +355,8 @@ function addClutter(
           h: 0.006,
           d: 0.08,
           color: VOXEL_NOTE_COLORS[Math.floor(random() * VOXEL_NOTE_COLORS.length)],
+          finish: 'paper',
+          shape: 'box',
         });
       }
     } else {
@@ -362,6 +369,7 @@ function addClutter(
         h: 0.02,
         d: 0.26,
         color: VOXEL_NOTE_COLORS[3],
+        finish: 'paper',
       });
       boxes.push({
         x: x + dx + 0.03,
@@ -371,6 +379,7 @@ function addClutter(
         h: 0.015,
         d: 0.18,
         color: VOXEL_PEN_COLOR,
+        finish: 'plastic',
       });
     }
   });

@@ -13,6 +13,7 @@ import {
 } from '../constants.js';
 import { CAR_LENGTH, carParts } from './cars.js';
 import { liveLight, tintOutdoors } from './liveLight.js';
+import { finishedMeshes } from './realMaterials.js';
 import { boxMesh, poolMesh } from './voxelMeshes.js';
 
 /** The street the cars drive along: its two ends (x) and its lanes. */
@@ -78,8 +79,8 @@ function buildTraffic(street: Street): {
   pools: MeshBasicMaterial;
   dispose: () => void;
 } {
-  const solidMaterial = new MeshStandardMaterial({ roughness: 0.55, metalness: 0.15 });
-  const untint = tintOutdoors(solidMaterial);
+  // Tara HQ2: each car is drawn in real materials (glossy paint, tinted glass, chrome).
+  const untints: Array<() => void> = [];
   const glow = new MeshBasicMaterial();
   // One pool shape (shared) for every car's headlights, ahead of the bumper.
   const front = CAR_LENGTH / 2;
@@ -102,10 +103,13 @@ function buildTraffic(street: Street): {
       const paint = VOXEL_CAR_COLORS[(n * 3 + laneIndex) % VOXEL_CAR_COLORS.length];
       const parts = carParts(paint, VOXEL_CAR_TRIM_COLOR);
       const group = new Group();
-      const body = boxMesh(parts.solid, solidMaterial);
-      body.castShadow = true;
+      const bodies = finishedMeshes(parts.solid);
+      for (const body of bodies) {
+        body.castShadow = true;
+        untints.push(tintOutdoors(body.material as MeshStandardMaterial));
+      }
       const lights = boxMesh(parts.glow, glow);
-      group.add(body, lights);
+      group.add(...bodies, lights);
       // Every car's headlight pool shares the one pool mesh's geometry and material.
       group.add(beam.clone());
       const dir = lane.turned ? -1 : 1;
@@ -117,7 +121,7 @@ function buildTraffic(street: Street): {
       const speed =
         VOXEL_TRAFFIC_SPEED_MIN +
         ((n * 0.618) % 1) * (VOXEL_TRAFFIC_SPEED_MAX - VOXEL_TRAFFIC_SPEED_MIN);
-      drivers.push({ group, meshes: [body, lights], speed, dir, phase: n * 1.7 });
+      drivers.push({ group, meshes: [...bodies, lights], speed, dir, phase: n * 1.7 });
       n++;
     }
   });
@@ -126,10 +130,11 @@ function buildTraffic(street: Street): {
     glow,
     pools,
     dispose: () => {
-      untint();
+      for (const untint of untints) untint();
       for (const { meshes } of drivers) {
         for (const mesh of meshes) {
           mesh.geometry.dispose();
+          if (mesh.material !== glow) (mesh.material as MeshStandardMaterial).dispose();
           mesh.dispose();
         }
       }
@@ -137,7 +142,6 @@ function buildTraffic(street: Street): {
       (beam.material as MeshBasicMaterial).map?.dispose();
       pools.dispose();
       glow.dispose();
-      solidMaterial.dispose();
     },
   };
 }
