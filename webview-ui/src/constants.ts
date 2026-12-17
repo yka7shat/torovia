@@ -1368,3 +1368,14 @@ export const HQ2_GLOW_MID_COLOR = 'rgba(255,255,255,0.55)';
 /** Top of the glass partitions on the walls between rooms (door height). */
 export const HQ2_PARTITION_TOP = 2.2;
 export const HQ2_GLASS_TINT_COLOR = '#d6e6ee';
+
+/** Tara HQ2: which look the 3D office is drawn in (see office3d/officeStyleSetting.ts). */
+export const OFFICE_STYLE_KEY = 'torovia.officeStyle';
+
+// ── Tara HQ2: the original blocky look's values (see officeStyleSetting.ts) ──
+export const BLOCKY_TRIM_COLOR = '#6a4a32';
+export const BLOCKY_SSAO_RADIUS = 0.6;
+export const BLOCKY_SSAO_INTENSITY = 2.2;
+export const BLOCKY_BLOOM_THRESHOLD = 0.92;
+export const BLOCKY_BLOOM_STRENGTH = 0.65;
+export const BLOCKY_VIGNETTE_DARKNESS = 0.38;

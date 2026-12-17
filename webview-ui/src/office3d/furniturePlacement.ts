@@ -11,6 +11,7 @@ import { getColorizedSprite } from '../office/colorize.js';
 import { getCatalogEntry } from '../office/layout/furnitureCatalog.js';
 import type { OfficeLayout, PlacedFurniture, SpriteData } from '../office/types.js';
 import { TileType } from '../office/types.js';
+import { buildModel as buildBlockyModel } from './blocky/blockyModels.js';
 import {
   buildModel,
   computerScreenOn,
@@ -21,6 +22,7 @@ import {
   surfaceHeight,
 } from './furnitureModels.js';
 import { finishFor } from './kindFinish.js';
+import { isBlocky } from './officeStyleSetting.js';
 import { blockPosition } from './roomBlocks.js';
 
 /**
@@ -145,7 +147,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       continue;
     }
 
-    const model = buildModel({
+    const model = (isBlocky() ? buildBlockyModel : buildModel)({
       kind: item.kind,
       type: item.entry.type,
       // A sideways item's own "across" runs along the room's depth.

@@ -15,6 +15,7 @@ import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout } from '../office/types.js';
 import { buildFurnitureScene, type ComputerScreen } from './furniturePlacement.js';
 import { liveLight } from './liveLight.js';
+import { isBlocky } from './officeStyleSetting.js';
 import { finishedMeshes } from './realMaterials.js';
 import { spriteTexture } from './spriteTexture.js';
 import { boxMesh, POOL_MESH_NAME, poolMesh } from './voxelMeshes.js';
@@ -80,7 +81,15 @@ function buildObjects(layout: OfficeLayout): {
   const solid = scene.boxes.filter((box) => !box.glow);
   const glowing = scene.boxes.filter((box) => box.glow);
   // Tara HQ2: real materials and shapes, one instanced mesh per (shape, finish).
-  if (solid.length > 0) objects.push(...finishedMeshes(solid));
+  // The blocky style draws every part as a plain block, as the original did.
+  if (solid.length > 0 && isBlocky()) {
+    const mesh = boxMesh(solid, new MeshStandardMaterial());
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    objects.push(mesh);
+  } else if (solid.length > 0) {
+    objects.push(...finishedMeshes(solid));
+  }
   // Glowing parts are brighter than white, so the bloom shader picks out only them.
   if (glowing.length > 0) {
     objects.push(boxMesh(glowing, new MeshBasicMaterial(), VOXEL_GLOW_BOOST));

@@ -30,6 +30,7 @@ import { carParts, placeCar } from './cars.js';
 import type { ModelBox } from './furnitureModels.js';
 import type { LightPool } from './furniturePlacement.js';
 import { liveLight, tintOutdoors } from './liveLight.js';
+import { isBlocky } from './officeStyleSetting.js';
 import { finishedMeshes } from './realMaterials.js';
 import { blockPosition } from './roomBlocks.js';
 import { type Street, Traffic } from './Traffic.js';
@@ -105,9 +106,19 @@ function buildObjects(scene: GroundsScene): {
   const meshes: InstancedMesh[] = [];
   const untint: Array<() => void> = [];
   // Tara HQ2: real shapes and materials outdoors too; each follows the sky's tint.
-  for (const mesh of finishedMeshes(scene.solid)) {
-    untint.push(tintOutdoors(mesh.material as MeshStandardMaterial));
-    meshes.push(mesh);
+  // The blocky style draws every part as a plain block, as the original did.
+  if (isBlocky()) {
+    const solidMaterial = new MeshStandardMaterial({ roughness: 0.9 });
+    untint.push(tintOutdoors(solidMaterial));
+    const solid = boxMesh(scene.solid, solidMaterial);
+    solid.castShadow = true;
+    solid.receiveShadow = true;
+    meshes.push(solid);
+  } else {
+    for (const mesh of finishedMeshes(scene.solid)) {
+      untint.push(tintOutdoors(mesh.material as MeshStandardMaterial));
+      meshes.push(mesh);
+    }
   }
   let glow: MeshBasicMaterial | null = null;
   if (scene.glow.length > 0) {
@@ -304,7 +315,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
           shape: 'ball',
         });
       }
-      bench(solid, walkX + side * (width / 2 + 3.6), sidewalkZ - 0.7);
+      (isBlocky() ? blockyBench : bench)(solid, walkX + side * (width / 2 + 3.6), sidewalkZ - 0.7);
     }
     // A zebra crossing from the front walk over the road.
     crossingX = walkX;
@@ -427,7 +438,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
     if (Math.abs(x - mid(x0, x1)) < 3) continue;
     trees.push([x, sidewalkZ - 0.9]);
   }
-  for (const [x, z] of trees) tree(solid, x, z, rand, pick);
+  for (const [x, z] of trees) (isBlocky() ? blockyTree : tree)(solid, x, z, rand, pick);
 
   return { solid, glow, pools, street };
 }
@@ -544,6 +555,50 @@ function bench(solid: ModelBox[], x: number, z: number): void {
       color: VOXEL_STREET_LAMP_COLOR,
       finish: 'metal',
     });
+  }
+}
+
+/** Blocky style: a voxel tree: a trunk and a few stacked blocks of leaves, slightly off-centre. */
+function blockyTree(
+  solid: ModelBox[],
+  x: number,
+  z: number,
+  rand: () => number,
+  pick: <T>(list: readonly T[]) => T,
+): void {
+  const size = 0.8 + rand() * 0.5;
+  const trunk = 1.4 * size;
+  // Mostly green; now and then an autumn tree for a little warmth.
+  const leaves =
+    rand() < 0.14 ? pick(VOXEL_LEAF_COLORS.slice(4)) : pick(VOXEL_LEAF_COLORS.slice(0, 4));
+  solid.push({ x, z, y: -0.02, w: 0.36, h: trunk + 0.5, d: 0.36, color: VOXEL_TRUNK_COLOR });
+  const layers: Array<[number, number]> = [
+    [2.4, 0.9],
+    [2.0, 0.8],
+    [1.3, 0.6],
+  ];
+  let y = trunk;
+  layers.forEach(([w, h], i) => {
+    const ox = (rand() - 0.5) * 0.3;
+    const oz = (rand() - 0.5) * 0.3;
+    solid.push({
+      x: x + ox,
+      z: z + oz,
+      y,
+      w: w * size,
+      h: h * size,
+      d: w * size * (0.9 + rand() * 0.2),
+      color: i === 1 ? shadeHex(leaves, 1.08) : leaves,
+    });
+    y += h * size * 0.85;
+  });
+}
+
+function blockyBench(solid: ModelBox[], x: number, z: number): void {
+  solid.push({ x, z, y: 0.32, w: 1.6, h: 0.08, d: 0.5, color: VOXEL_WOOD_DARK_COLOR });
+  solid.push({ x, z: z - 0.24, y: 0.4, w: 1.6, h: 0.4, d: 0.06, color: VOXEL_WOOD_DARK_COLOR });
+  for (const dx of [-0.65, 0.65]) {
+    solid.push({ x: x + dx, z, y: 0, w: 0.08, h: 0.32, d: 0.45, color: VOXEL_STREET_LAMP_COLOR });
   }
 }
 

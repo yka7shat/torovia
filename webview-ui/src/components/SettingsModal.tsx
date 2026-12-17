@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { officeRadio } from '../music/musicEngine.js';
 import { useOfficeRadio } from '../music/useOfficeRadio.js';
 import { isSoundEnabled, setSoundEnabled } from '../notificationSound.js';
+import { OfficeStylePicker } from '../office3d/OfficeStylePicker.js';
 import { setVoxelViewEnabled, useVoxelViewEnabled } from '../office3d/voxelViewSetting.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
@@ -217,6 +218,12 @@ export function SettingsModal({
           checked={voxelView}
           onChange={() => setVoxelViewEnabled(!voxelView)}
         />
+        {voxelView && (
+          <div className="flex items-center justify-between gap-8 w-full py-2 px-10">
+            <span title="How the 3D office looks. Your layout stays the same.">Office Style</span>
+            <OfficeStylePicker />
+          </div>
+        )}
         <Checkbox
           label="Watch All Sessions"
           checked={watchAllSessions}
