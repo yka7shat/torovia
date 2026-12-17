@@ -117,7 +117,7 @@
 .world-edit-controls {
   position: absolute;
   z-index: 20;
-  top: 145px;
+  top: 108px;
   left: 12px;
   background: #171a17;
   color: #edf0e9;
@@ -160,4 +160,62 @@
   background: #394c38;
   color: #fff;
   cursor: pointer;
+}
+
+.office-edit-mode {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.office-edit-mode span {
+  padding: 5px 8px;
+  border-radius: 5px;
+  color: #ddd;
+  background: #171a17e8;
+}
+.office-edit-toggle {
+  cursor: pointer;
+  color: #eee;
+  background: #272c26;
+  border: 1px solid #879580;
+  border-radius: 7px;
+  padding: 9px 14px;
+  font:
+    600 13px system-ui,
+    sans-serif;
+}
+.office-edit-toggle.is-editing {
+  color: #152013;
+  background: #c3d5b7;
+  border-color: #d9eccd;
+}
+.office-edit-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.torovia-office [data-testid='voxel-office'] .office-edit-toggle {
+  background: #272c26;
+  color: #f0f3ed;
+  border: 1px solid #879580;
+  padding: 9px 14px;
+  font:
+    600 13px/1.4 system-ui,
+    sans-serif;
+}
+.torovia-office [data-testid='voxel-office'] .office-edit-toggle.is-editing {
+  background: #c3d5b7;
+  color: #152013;
+  border-color: #d9eccd;
+}
+.torovia-office [data-testid='voxel-office'] .office-edit-toggle:hover {
+  background: #465443;
+  color: #fff;
 }

@@ -68,3 +68,9 @@ The chat now says “Message Torovia…” with “Make your next move.” and a
 - Search, status filters, group removal with Undo, and a mobile agent overlay are included.
 
 Validation: production build, 434 webview tests, and 1,058 server tests passed. Browser checks covered a real terminal launch, live Claude identity and Working→Idle transition, group and membership persistence after reload, terminal navigation, test-terminal closure, and the mobile agent overlay. Prior composer/menu, attachment, settings, and office-font checks also passed. Existing chunk-size and editor dependency warnings remain.
+
+## Direct world editing
+
+The office opens in normal mode. Click **Edit mode** to show the tile grid and movement layers. The button changes to **Done editing**, with a visible Editing on status. Done editing returns to normal view and removes the grid and movement controls. Clicking a furniture piece also enters edit mode and selects it for dragging.
+
+Furniture and items snap to tiles and use the existing collision and surface rules. Whole office moves include the tile, furniture, area, color, and carpet layers; the grid expands symmetrically up to 128 × 128 tiles. Undo is available through the existing layout actions. Groups and locally saved office purpose are in Agents; office purpose is not sent to providers.

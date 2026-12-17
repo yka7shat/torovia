@@ -49,7 +49,7 @@ import { setVoxelCameraMode, useVoxelCameraMode } from './voxelViewSetting.js';
 interface VoxelOfficeProps {
   layout: OfficeLayout;
   editMode: boolean;
-  onEnterEditMode?: () => void;
+  onToggleEditMode?: () => void;
   /** The office's zoom level (the + / − buttons), 1-10. */
   zoom: number;
   onLayoutEdit?: (layout: OfficeLayout) => void;
@@ -70,7 +70,7 @@ interface VoxelOfficeProps {
 export function VoxelOffice({
   layout,
   editMode,
-  onEnterEditMode,
+  onToggleEditMode,
   zoom,
   officeState,
   agentTools,
@@ -123,13 +123,12 @@ export function VoxelOffice({
       setSelection(item);
       setDockLeft(rightOfCenter);
       setStudioOpen(false);
-      if (tileEditorOpen && worldLayer === 'furniture') {
-        setWorldNotice('Now click its destination square.');
-        return;
-      }
-      setEditFurniture(true);
+      setEditFurniture(false);
+      setWorldLayer('furniture');
+      setWorldNotice('Selected. Grab this piece and drag it to move.');
+      if (!tileEditorOpen) onToggleEditMode?.();
     },
-    [tileEditorOpen, worldLayer],
+    [tileEditorOpen, onToggleEditMode],
   );
   const mode = useVoxelCameraMode();
   // Zoom is relative to the level the office had when 3D opened.
@@ -201,7 +200,7 @@ export function VoxelOffice({
               sunDirection={beamSun}
               officeState={officeState}
               onPickFurniture={onLayoutEdit ? pickFurniture : undefined}
-              selection={editFurniture ? selection : undefined}
+              selection={tileEditorOpen || editFurniture ? selection : undefined}
             />
             <AgentCharacters officeState={officeState} agentTools={agentTools} />
           </group>
@@ -361,6 +360,26 @@ export function VoxelOffice({
           <Vignette ref={vignette} offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
         </EffectComposer>
       </Canvas>
+      {onLayoutEdit && onToggleEditMode && (
+        <div className="office-edit-mode">
+          <button
+            className={tileEditorOpen ? 'office-edit-toggle is-editing' : 'office-edit-toggle'}
+            aria-pressed={tileEditorOpen}
+            onClick={() => {
+              dragRef.current = null;
+              setDragTarget(null);
+              setSelection(undefined);
+              setEditFurniture(false);
+              setStudioOpen(false);
+              setWorldNotice('Grab and drag a piece of furniture in the office.');
+              onToggleEditMode();
+            }}
+          >
+            {tileEditorOpen ? 'Done editing' : 'Edit mode'}
+          </button>
+          <span role="status">{tileEditorOpen ? 'Editing on · drag to move' : 'Normal view'}</span>
+        </div>
+      )}
       {tileEditorOpen && (
         <div className="world-edit-controls">
           <strong>World editor</strong>
@@ -465,13 +484,13 @@ export function VoxelOffice({
           style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
           className={`hq-furniture-panel absolute right-8 top-[150px] z-20 ${dockLeft ? 'md:left-8 md:right-auto' : 'md:right-[var(--voxel-office-right)]'} max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel`}
         >
-          {!editMode && onEnterEditMode && (
+          {!editMode && onToggleEditMode && (
             <button
               className="world-move-entry"
               onClick={() => {
                 setEditFurniture(false);
                 setWorldLayer('furniture');
-                onEnterEditMode();
+                onToggleEditMode();
               }}
             >
               Move furniture in the office
