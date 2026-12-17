@@ -27,7 +27,6 @@ import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
 import { FurnitureInspector } from './FurnitureInspector.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
-import { OfficeStylePicker } from './OfficeStylePicker.js';
 import { useOfficeStyle } from './officeStyleSetting.js';
 import { RealEnvironment } from './RealEnvironment.js';
 import { Roof } from './Roof.js';
@@ -450,7 +449,6 @@ export function VoxelOffice({
             {mode === 'side' ? 'Dollhouse view' : 'Side view'}
           </Button>
         </div>
-        <OfficeStylePicker />
         <TimePanel />
         {onLayoutEdit && (
           <Button
