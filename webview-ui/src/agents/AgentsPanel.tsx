@@ -56,6 +56,13 @@ export function AgentsPanel({
 }) {
   const [workspace, setWorkspace] = useState(loadGroups);
   const [manage, setManage] = useState(false);
+  const [purpose, setPurpose] = useState(() => {
+    try {
+      return localStorage.getItem('torovia.office-purpose') ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -154,6 +161,26 @@ export function AgentsPanel({
           {manage ? 'Close groups' : 'Groups'}
         </button>
       </header>
+      <label className="agent-purpose">
+        Office purpose
+        <textarea
+          value={purpose}
+          maxLength={500}
+          placeholder="What is this office working on?"
+          onChange={(event) => {
+            const value = event.target.value;
+            setPurpose(value);
+            try {
+              localStorage.setItem('torovia.office-purpose', value);
+            } catch {
+              setStorageError(
+                'Office purpose is only in memory because device storage is unavailable.',
+              );
+            }
+          }}
+        />
+        <small>Saved on this device. Agent instructions are not connected yet.</small>
+      </label>
       <div className="agents-summary" aria-label="Live agent counts">
         <span>
           <i className="agent-dot working" />

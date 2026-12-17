@@ -21,6 +21,7 @@ import type { VoxelCameraMode } from './voxelViewSetting.js';
 
 interface CameraRigProps {
   mode: VoxelCameraMode;
+  editing?: boolean;
   /** Room size in blocks (the room is centred on 0). */
   width: number;
   depth: number;
@@ -48,6 +49,7 @@ const WHEEL_RATE = 0.0016;
  */
 export function CameraRig({
   mode,
+  editing = false,
   width,
   depth,
   zoom,
@@ -106,7 +108,7 @@ export function CameraRig({
     const right = new Vector3();
     const ahead = new Vector3();
     const onDown = (event: PointerEvent) => {
-      if (event.button === 0) last = { x: event.clientX, y: event.clientY };
+      if (!editing && event.button === 0) last = { x: event.clientX, y: event.clientY };
     };
     const onMove = (event: PointerEvent) => {
       if (!last || (event.buttons & 1) === 0) {
@@ -152,7 +154,7 @@ export function CameraRig({
       window.removeEventListener('pointerup', onUp);
       element.removeEventListener('wheel', onWheel);
     };
-  }, [gl, camera, mode, width, depth]);
+  }, [gl, camera, mode, width, depth, editing]);
 
   const goalTarget = useMemo(() => new Vector3(), []);
   const goalPosition = useMemo(() => new Vector3(), []);

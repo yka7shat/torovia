@@ -424,3 +424,24 @@
     scroll-behavior: auto !important;
   }
 }
+
+.agent-purpose {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 18px;
+  color: #c7cfc3;
+  font-size: 11px;
+}
+.agent-purpose textarea {
+  resize: vertical;
+  min-height: 56px;
+  background: #242824;
+  color: #edf0e9;
+  border: 1px solid #41483c;
+  border-radius: 6px;
+  padding: 8px;
+  font: inherit;
+}
+.agent-purpose small {
+  color: #969f90;
+}

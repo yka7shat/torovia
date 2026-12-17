@@ -1,3 +1,5 @@
+import './tileEditor.css';
+
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postprocessing';
@@ -17,8 +19,10 @@ import {
   VOXEL_MAX_PIXEL_RATIO,
   VOXEL_SSAO_INTENSITY,
   VOXEL_SSAO_RADIUS,
+  VOXEL_STATUS_WORKING_COLOR,
   VOXEL_VIGNETTE_DARKNESS,
 } from '../constants.js';
+import { furnitureAt, moveFurniture } from '../office/editor/editorActions.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout, ToolActivity } from '../office/types.js';
 import { AgentCharacters } from './AgentCharacters.js';
@@ -35,6 +39,7 @@ import { officeRooms } from './rooms.js';
 import { RoomStudio } from './RoomStudio.js';
 import { Sky } from './Sky.js';
 import { TeamPanel } from './TeamPanel.js';
+import { moveOfficeTile, shiftOffice } from './tileOperations.js';
 import { TimePanel } from './TimePanel.js';
 import { currentHour } from './timeSetting.js';
 import { VoxelRoom } from './VoxelRoom.js';
@@ -68,15 +73,36 @@ export function VoxelOffice({
 }: VoxelOfficeProps) {
   const [editFurniture, setEditFurniture] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [tileEditorOpen, setTileEditorOpen] = useState(false);
+  const [worldLayer, setWorldLayer] = useState<'furniture' | 'tile' | 'office'>('furniture');
+  const dragRef = useRef<{
+    col: number;
+    row: number;
+    uid?: string;
+    originCol?: number;
+    originRow?: number;
+    pointerId: number;
+  } | null>(null);
+  const [dragTarget, setDragTarget] = useState<{ col: number; row: number } | null>(null);
+  const [worldNotice, setWorldNotice] = useState(
+    'Grab and drag a piece of furniture in the office.',
+  );
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [selection, setSelection] = useState<FurnitureSelection>();
   const [dockLeft, setDockLeft] = useState(false);
-  const pickFurniture = useCallback((item: FurnitureSelection, rightOfCenter: boolean) => {
-    setSelection(item);
-    setDockLeft(rightOfCenter);
-    setStudioOpen(false);
-    setEditFurniture(true);
-  }, []);
+  const pickFurniture = useCallback(
+    (item: FurnitureSelection, rightOfCenter: boolean) => {
+      setSelection(item);
+      setDockLeft(rightOfCenter);
+      setStudioOpen(false);
+      if (tileEditorOpen && worldLayer === 'furniture') {
+        setWorldNotice('Now click its destination square.');
+        return;
+      }
+      setEditFurniture(true);
+    },
+    [tileEditorOpen, worldLayer],
+  );
   const mode = useVoxelCameraMode();
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
@@ -84,6 +110,7 @@ export function VoxelOffice({
   // The room is moved so its middle sits at the centre of the 3D world;
   // the camera and sun are placed around that centre.
   const bounds = roomBounds(layout);
+  const worldOrigin = useRef({ x: bounds.centerX, z: bounds.centerZ }).current;
   const size = Math.max(bounds.width, bounds.depth, 1);
   const bloom = useRef<BloomEffect>(null);
   const vignette = useRef<VignetteEffect>(null);
@@ -105,10 +132,10 @@ export function VoxelOffice({
     const ch = officeState.characters.get(followId);
     if (!ch) return null;
     return {
-      x: ch.x / TILE_SIZE - layout.cols / 2 - bounds.centerX,
-      z: ch.y / TILE_SIZE - layout.rows / 2 - bounds.centerZ,
+      x: ch.x / TILE_SIZE - layout.cols / 2 - worldOrigin.x,
+      z: ch.y / TILE_SIZE - layout.rows / 2 - worldOrigin.z,
     };
-  }, [followId, officeState, layout.cols, layout.rows, bounds.centerX, bounds.centerZ]);
+  }, [followId, officeState, layout.cols, layout.rows, worldOrigin.x, worldOrigin.z]);
   const pickRoom = useCallback((label: string | null) => {
     setFollowId(null);
     setFocusLabel(label);
@@ -121,6 +148,7 @@ export function VoxelOffice({
         <color attach="background" args={[VOXEL_BG_COLOR]} />
         <CameraRig
           mode={mode}
+          editing={tileEditorOpen}
           width={bounds.width}
           depth={bounds.depth}
           zoom={zoom}
@@ -131,16 +159,139 @@ export function VoxelOffice({
         />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
         {!focus && <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />}
-        <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
-          <Roof layout={layout} />
-          <VoxelRoom
-            layout={layout}
-            sunDirection={beamSun}
-            officeState={officeState}
-            onPickFurniture={onLayoutEdit ? pickFurniture : undefined}
-            selection={editFurniture ? selection : undefined}
-          />
-          <AgentCharacters officeState={officeState} agentTools={agentTools} />
+        <group position={[-worldOrigin.x, 0, -worldOrigin.z]}>
+          <group
+            position={
+              tileEditorOpen && worldLayer === 'office' && dragTarget && dragRef.current
+                ? [dragTarget.col - dragRef.current.col, 0, dragTarget.row - dragRef.current.row]
+                : [0, 0, 0]
+            }
+          >
+            <Roof layout={layout} />
+            <VoxelRoom
+              layout={layout}
+              sunDirection={beamSun}
+              officeState={officeState}
+              onPickFurniture={onLayoutEdit ? pickFurniture : undefined}
+              selection={editFurniture ? selection : undefined}
+            />
+            <AgentCharacters officeState={officeState} agentTools={agentTools} />
+          </group>
+          {tileEditorOpen && (
+            <gridHelper
+              args={[
+                Math.max(layout.cols, layout.rows),
+                Math.max(layout.cols, layout.rows),
+                VOXEL_STATUS_WORKING_COLOR,
+                VOXEL_STATUS_WORKING_COLOR,
+              ]}
+              position={[0, 0.14, 0]}
+            />
+          )}
+          {tileEditorOpen && dragTarget && (
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[
+                dragTarget.col - layout.cols / 2 + 0.5,
+                0.22,
+                dragTarget.row - layout.rows / 2 + 0.5,
+              ]}
+            >
+              <planeGeometry args={[1, 1]} />
+              <meshBasicMaterial
+                color={VOXEL_STATUS_WORKING_COLOR}
+                transparent
+                opacity={0.6}
+                depthWrite={false}
+              />
+            </mesh>
+          )}
+          {tileEditorOpen && onLayoutEdit && (
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0.18, 0]}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.stopPropagation();
+                const point = event.object.parent!.worldToLocal(event.point.clone());
+                const col = Math.floor(point.x + layout.cols / 2);
+                const row = Math.floor(point.z + layout.rows / 2);
+                if (col < 0 || row < 0 || col >= layout.cols || row >= layout.rows) return;
+                const piece =
+                  worldLayer === 'furniture' ? furnitureAt(layout, col, row) : undefined;
+                if (worldLayer === 'furniture' && !piece) {
+                  setWorldNotice('Grab a piece of furniture.');
+                  return;
+                }
+                if (worldLayer !== 'furniture' && layout.tiles[row * layout.cols + col] === 255) {
+                  setWorldNotice('Grab an office tile.');
+                  return;
+                }
+                dragRef.current = {
+                  col,
+                  row,
+                  uid: piece?.uid,
+                  originCol: piece?.col,
+                  originRow: piece?.row,
+                  pointerId: event.pointerId,
+                };
+                setDragTarget({ col, row });
+                setWorldNotice('Drag to a square and release.');
+                (event.target as Element).setPointerCapture(event.pointerId);
+              }}
+              onPointerMove={(event) => {
+                if (!dragRef.current || dragRef.current.pointerId !== event.pointerId) return;
+                event.stopPropagation();
+                const point = event.object.parent!.worldToLocal(event.point.clone());
+                setDragTarget({
+                  col: Math.floor(point.x + layout.cols / 2),
+                  row: Math.floor(point.z + layout.rows / 2),
+                });
+              }}
+              onPointerUp={(event) => {
+                const drag = dragRef.current;
+                if (!drag || drag.pointerId !== event.pointerId) return;
+                event.stopPropagation();
+                dragRef.current = null;
+                (event.target as Element).releasePointerCapture(event.pointerId);
+                const point = event.object.parent!.worldToLocal(event.point.clone());
+                const col = Math.floor(point.x + layout.cols / 2);
+                const row = Math.floor(point.z + layout.rows / 2);
+                setDragTarget(null);
+                if (col === drag.col && row === drag.row) {
+                  setWorldNotice('Grab and drag to another square.');
+                  return;
+                }
+                const next =
+                  worldLayer === 'furniture' && drag.uid
+                    ? moveFurniture(
+                        layout,
+                        drag.uid,
+                        drag.originCol! + col - drag.col,
+                        drag.originRow! + row - drag.row,
+                      )
+                    : worldLayer === 'office'
+                      ? shiftOffice(layout, col - drag.col, row - drag.row)
+                      : moveOfficeTile(
+                          layout,
+                          drag.row * layout.cols + drag.col,
+                          row * layout.cols + col,
+                        );
+                if (next && next !== layout) {
+                  onLayoutEdit(next);
+                  setWorldNotice('Moved. Grab another item.');
+                } else setWorldNotice('That move is blocked or reaches the edge of the world.');
+              }}
+              onPointerCancel={() => {
+                dragRef.current = null;
+                setDragTarget(null);
+                setWorldNotice('Move cancelled.');
+              }}
+            >
+              <planeGeometry args={[layout.cols, layout.rows]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          )}
         </group>
         {/* The "shaders": soft contact shadows in every corner (ambient
             occlusion), a glow around bright things only (screens, lamps), film
@@ -164,6 +315,53 @@ export function VoxelOffice({
           <Vignette ref={vignette} offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
         </EffectComposer>
       </Canvas>
+      {onLayoutEdit && (
+        <button
+          className="hq-map-toggle"
+          style={{ top: 96 }}
+          onClick={() => {
+            setTileEditorOpen(!tileEditorOpen);
+            setSelection(undefined);
+            dragRef.current = null;
+            setDragTarget(null);
+            setEditFurniture(false);
+          }}
+        >
+          {' '}
+          {tileEditorOpen ? 'Done editing' : 'Edit world'}{' '}
+        </button>
+      )}
+      {tileEditorOpen && (
+        <div className="world-edit-controls">
+          <strong>World editor</strong>
+          <div role="group" aria-label="Edit layer">
+            {(['furniture', 'tile', 'office'] as const).map((layer) => (
+              <button
+                key={layer}
+                aria-pressed={worldLayer === layer}
+                onClick={() => {
+                  setWorldLayer(layer);
+                  setSelection(undefined);
+                  dragRef.current = null;
+                  setDragTarget(null);
+                  setWorldNotice(
+                    layer === 'furniture'
+                      ? 'Grab and drag a piece of furniture in the office.'
+                      : 'Grab and drag an office square.',
+                  );
+                }}
+              >
+                {layer === 'furniture'
+                  ? 'Furniture & items'
+                  : layer === 'tile'
+                    ? 'Office tiles'
+                    : 'Whole office'}
+              </button>
+            ))}
+          </div>
+          <p aria-live="polite">{worldNotice}</p>
+        </div>
+      )}
       {/* Left: below the sidebar toggle and zoom buttons, above the toolbar. The
           room list scrolls when the window is too short for both panels. */}
       <button

@@ -1,0 +1,152 @@
+.tile-editor {
+  position: absolute;
+  z-index: 30;
+  left: 12px;
+  top: 56px;
+  bottom: 16px;
+  width: min(620px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #171a17;
+  color: #edf0e9;
+  border: 1px solid #4c5849;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #0009;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+}
+.tile-editor header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+}
+.tile-editor header strong {
+  font-size: 17px;
+}
+.tile-editor small {
+  display: block;
+  color: #a4ae9d;
+  margin-top: 4px;
+}
+.tile-editor button {
+  cursor: pointer;
+  color: inherit;
+}
+.tile-editor header button,
+.tile-editor-layers button {
+  background: #282e28;
+  border: 1px solid #465044;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.tile-editor-layers {
+  display: flex;
+  gap: 6px;
+}
+.tile-editor-layers button[aria-pressed='true'] {
+  background: #586e54;
+  color: white;
+}
+.tile-editor p {
+  margin: 0;
+  color: #bec9b9;
+}
+.tile-map-scroll {
+  overflow: auto;
+  flex: 1;
+  background: #101310;
+  border: 1px solid #363f35;
+  padding: 8px;
+}
+.tile-map {
+  display: grid;
+  width: max-content;
+  gap: 1px;
+}
+.tile-cell {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: #4d453b;
+}
+.tile-cell.void {
+  background: #222b21;
+}
+.tile-cell.wall {
+  background: #88715a;
+}
+.tile-cell.occupied {
+  background: #718b68;
+}
+.tile-cell.selected {
+  background: #e2c585;
+  outline: 2px solid white;
+  z-index: 1;
+}
+.tile-cell:focus-visible {
+  outline: 2px solid white;
+  z-index: 2;
+}
+
+.tile-editor .tile-cell {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 0;
+  box-sizing: border-box;
+}
+.tile-editor .tile-cell.floor {
+  background: #4d453b;
+}
+.tile-editor .tile-cell.void {
+  background: #222b21;
+}
+.tile-editor .tile-cell.wall {
+  background: #88715a;
+}
+.tile-editor .tile-cell.occupied {
+  background: #718b68;
+}
+.tile-editor .tile-cell.selected {
+  background: #e2c585;
+}
+.world-edit-controls {
+  position: absolute;
+  z-index: 20;
+  top: 145px;
+  left: 12px;
+  background: #171a17;
+  color: #edf0e9;
+  border: 1px solid #465044;
+  border-radius: 10px;
+  padding: 12px;
+  max-width: 320px;
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.world-edit-controls div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.world-edit-controls button {
+  padding: 6px;
+  border: 1px solid #465044;
+  border-radius: 5px;
+  background: #282e28;
+  color: #eee;
+  cursor: pointer;
+}
+.world-edit-controls button[aria-pressed='true'] {
+  background: #586e54;
+}
+.world-edit-controls p {
+  margin: 8px 0 0;
+  color: #c7d1c2;
+}
