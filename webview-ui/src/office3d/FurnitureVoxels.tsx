@@ -1,56 +1,156 @@
-import { useEffect, useMemo } from 'react';
+import { type ThreeEvent, useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
 import {
-  AdditiveBlending,
-  BoxGeometry,
-  CanvasTexture,
-  Color,
   DoubleSide,
   InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  Object3D,
   PlaneGeometry,
 } from 'three';
 
-import { VOXEL_GLOW_BOOST, VOXEL_RUG_HEIGHT } from '../constants.js';
+import {
+  VOXEL_GLOW_BOOST,
+  VOXEL_POOL_DAY,
+  VOXEL_POOL_NIGHT_BOOST,
+  VOXEL_STATUS_WORKING_COLOR,
+} from '../constants.js';
+import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout } from '../office/types.js';
-import type { ModelBox } from './furnitureModels.js';
-import { buildFurnitureScene, type LightPool } from './furniturePlacement.js';
+import {
+  buildFurnitureScene,
+  type ComputerScreen,
+  type FurnitureSelection,
+} from './furniturePlacement.js';
+import { liveLight } from './liveLight.js';
 import { spriteTexture } from './spriteTexture.js';
+import { boxMesh, POOL_MESH_NAME, poolMesh } from './voxelMeshes.js';
 
 /**
  * Torovia: the office furniture as voxel models. All blocks share one mesh
  * (one draw for the whole room), glowing parts like screens share another,
- * and wall pictures are flat crisp images of their sprites.
+ * and wall pictures are flat crisp images of their sprites. Lamp and screen
+ * light pools are faint by day and glow warmly at night.
  */
-export function FurnitureVoxels({ layout }: { layout: OfficeLayout }) {
-  const objects = useMemo(() => buildObjects(layout), [layout]);
-  useEffect(() => () => disposeObjects(objects), [objects]);
+export function FurnitureVoxels({
+  layout,
+  officeState,
+  onPick,
+  selection,
+}: {
+  layout: OfficeLayout;
+  onPick?: (selection: FurnitureSelection, rightOfCenter: boolean) => void;
+  selection?: FurnitureSelection;
+  /** The live office: which monitors an agent is working at right now. */
+  officeState?: OfficeState;
+}) {
+  const objects = useMemo(() => {
+    const built = buildObjects(layout);
+    for (const [mesh, selections] of built.pickIds) mesh.userData.toroviaFurniture = selections;
+    return built;
+  }, [layout]);
+  useEffect(() => () => disposeObjects(objects.meshes), [objects]);
+  const pools = useMemo(
+    () =>
+      objects.meshes.find((object) => object.name === POOL_MESH_NAME)?.material as
+        MeshBasicMaterial | undefined,
+    [objects],
+  );
+  // Monitors switch to their "in use" screen while an agent types at them.
+  const shownFor = useRef<{ screens: ScreenSet; lit: ReadonlySet<string> } | null>(null);
+  useFrame(() => {
+    pools?.color.setScalar(VOXEL_POOL_DAY + VOXEL_POOL_NIGHT_BOOST * liveLight.night);
+    const lit = officeState?.litComputers;
+    if (
+      objects.screens &&
+      lit &&
+      (lit !== shownFor.current?.lit || objects.screens !== shownFor.current.screens)
+    ) {
+      shownFor.current = { screens: objects.screens, lit };
+      showScreens(objects.screens, lit);
+    }
+  });
+  const selectedPart =
+    selection &&
+    objects.boxes.find((box) => box.uid === selection.uid && box.part === (selection.part ?? 0));
   return (
     <>
-      {objects.map((object) => (
-        <primitive key={object.uuid} object={object} />
+      {selectedPart && (
+        <mesh position={[selectedPart.x, selectedPart.y + selectedPart.h / 2, selectedPart.z]}>
+          <boxGeometry
+            args={[selectedPart.w + 0.05, selectedPart.h + 0.05, selectedPart.d + 0.05]}
+          />
+          <meshBasicMaterial color={VOXEL_STATUS_WORKING_COLOR} wireframe toneMapped={false} />
+        </mesh>
+      )}
+      {objects.meshes.map((object) => (
+        <primitive
+          key={object.uuid}
+          object={object}
+          onClick={
+            onPick && objects.pickIds.has(object)
+              ? (event: ThreeEvent<MouseEvent>) => {
+                  const selection = objects.pickIds.get(object)?.[event.instanceId ?? 0];
+                  if (selection && event.delta < 6) {
+                    event.stopPropagation();
+                    onPick(selection, event.pointer.x > 0);
+                  }
+                }
+              : undefined
+          }
+        />
       ))}
     </>
   );
 }
 
-function buildObjects(layout: OfficeLayout): Array<InstancedMesh | Mesh> {
+/** The in-use screens: one mesh for all of them, and which instances belong to which monitor. */
+interface ScreenSet {
+  mesh: InstancedMesh;
+  ranges: Array<{ uid: string; start: number; count: number }>;
+  /** Each instance's matrix, so a screen can be shown again after hiding it. */
+  matrices: Matrix4[];
+}
+
+function buildObjects(layout: OfficeLayout): {
+  meshes: Array<InstancedMesh | Mesh>;
+  screens: ScreenSet | null;
+  pickIds: Map<Mesh, Array<FurnitureSelection | undefined>>;
+  boxes: ReturnType<typeof buildFurnitureScene>['boxes'];
+} {
   const scene = buildFurnitureScene(layout);
   const objects: Array<InstancedMesh | Mesh> = [];
+  const pickIds = new Map<Mesh, Array<FurnitureSelection | undefined>>();
+  const screens = screenSet(scene.screens);
+  if (screens) {
+    objects.push(screens.mesh);
+    pickIds.set(
+      screens.mesh,
+      scene.screens.flatMap((screen) => screen.boxes.map(() => ({ uid: screen.uid }))),
+    );
+  }
 
   const solid = scene.boxes.filter((box) => !box.glow);
   const glowing = scene.boxes.filter((box) => box.glow);
   if (solid.length > 0) {
-    const mesh = boxMesh(solid, new MeshStandardMaterial());
+    const mesh = boxMesh(solid, new MeshStandardMaterial({ roughness: 0.73 }), 1, true);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    pickIds.set(
+      mesh,
+      solid.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
+    );
     objects.push(mesh);
   }
   // Glowing parts are brighter than white, so the bloom shader picks out only them.
   if (glowing.length > 0) {
-    objects.push(boxMesh(glowing, new MeshBasicMaterial(), VOXEL_GLOW_BOOST));
+    const mesh = boxMesh(glowing, new MeshBasicMaterial(), VOXEL_GLOW_BOOST);
+    pickIds.set(
+      mesh,
+      glowing.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
+    );
+    objects.push(mesh);
   }
 
   if (scene.pools.length > 0) objects.push(poolMesh(scene.pools));
@@ -65,73 +165,47 @@ function buildObjects(layout: OfficeLayout): Array<InstancedMesh | Mesh> {
     const mesh = new Mesh(new PlaneGeometry(picture.width, picture.height), material);
     mesh.position.set(picture.x, picture.y, picture.z);
     mesh.rotation.y = picture.rotationY;
+    mesh.rotation.z = picture.rotationZ ?? 0;
     if (picture.mirrored) mesh.scale.x = -1;
     mesh.receiveShadow = true;
+    pickIds.set(mesh, [{ uid: picture.key }]);
     objects.push(mesh);
   }
-  return objects;
+  return { meshes: objects, screens, pickIds, boxes: scene.boxes };
 }
 
-function boxMesh(
-  boxes: ModelBox[],
-  material: MeshStandardMaterial | MeshBasicMaterial,
-  brightness = 1,
-) {
-  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), material, boxes.length);
-  const placer = new Object3D();
-  const color = new Color();
-  boxes.forEach((box, i) => {
-    placer.position.set(box.x, box.y + box.h / 2, box.z);
-    placer.scale.set(box.w, box.h, box.d);
-    placer.updateMatrix();
-    mesh.setMatrixAt(i, placer.matrix);
-    mesh.setColorAt(i, color.set(box.color).multiplyScalar(brightness));
-  });
-  return mesh;
-}
-
-/**
- * Baked pools of light (desk lamps on desks, screens on keyboards): soft round
- * glows laid flat on the surface, brightening it (additive), drawn as one mesh.
- */
-function poolMesh(pools: LightPool[]): InstancedMesh {
-  const geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const material = new MeshBasicMaterial({
-    map: glowTexture(),
-    transparent: true,
-    blending: AdditiveBlending,
-    depthWrite: false,
-  });
-  const mesh = new InstancedMesh(geometry, material, pools.length);
-  const placer = new Object3D();
-  const color = new Color();
-  pools.forEach((pool, i) => {
-    // Just above a rug, so a pool on the floor isn't hidden under one.
-    placer.position.set(pool.x, pool.y + VOXEL_RUG_HEIGHT + 0.006, pool.z);
-    placer.scale.set(pool.radius * 2, 1, pool.radius * 2);
-    placer.updateMatrix();
-    mesh.setMatrixAt(i, placer.matrix);
-    mesh.setColorAt(i, color.set(pool.color).multiplyScalar(pool.strength));
-  });
-  mesh.renderOrder = 1;
-  return mesh;
-}
-
-/** A soft round glow, white in the middle and fading out, for the light pools. */
-function glowTexture(): CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    glow.addColorStop(0, 'white');
-    glow.addColorStop(1, 'transparent');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, size, size);
+function screenSet(screens: ComputerScreen[]): ScreenSet | null {
+  const boxes = screens.flatMap((screen) => screen.boxes);
+  if (boxes.length === 0) return null;
+  const mesh = boxMesh(boxes, new MeshBasicMaterial(), VOXEL_GLOW_BOOST);
+  const matrices: Matrix4[] = [];
+  for (let i = 0; i < boxes.length; i++) {
+    const matrix = new Matrix4();
+    mesh.getMatrixAt(i, matrix);
+    matrices.push(matrix);
   }
-  return new CanvasTexture(canvas);
+  const ranges: ScreenSet['ranges'] = [];
+  let start = 0;
+  for (const screen of screens) {
+    ranges.push({ uid: screen.uid, start, count: screen.boxes.length });
+    start += screen.boxes.length;
+  }
+  const set = { mesh, ranges, matrices };
+  showScreens(set, new Set());
+  return set;
+}
+
+const HIDDEN = new Matrix4().makeScale(0, 0, 0);
+
+/** Show the in-use screen of each lit monitor, and hide the rest. */
+function showScreens(set: ScreenSet, lit: ReadonlySet<string>): void {
+  for (const { uid, start, count } of set.ranges) {
+    const on = lit.has(uid);
+    for (let i = start; i < start + count; i++) {
+      set.mesh.setMatrixAt(i, on ? set.matrices[i] : HIDDEN);
+    }
+  }
+  set.mesh.instanceMatrix.needsUpdate = true;
 }
 
 function disposeObjects(objects: Array<InstancedMesh | Mesh>): void {

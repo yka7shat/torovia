@@ -1,53 +1,58 @@
+import './tileEditor.css';
+
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
-import { useRef } from 'react';
+import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postprocessing';
+import type { CSSProperties } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import {
+  TERMINAL_SIDEBAR_WIDTH_PX,
+  TILE_SIZE,
   VOXEL_BG_COLOR,
   VOXEL_BLOOM_RADIUS,
   VOXEL_BLOOM_STRENGTH,
   VOXEL_BLOOM_THRESHOLD,
   VOXEL_CAMERA_FOV,
-  VOXEL_FILL_INTENSITY,
-  VOXEL_GROUND_COLOR,
+  VOXEL_FOLLOW_FRAME,
   VOXEL_MAX_PIXEL_RATIO,
-  VOXEL_ROOF_THICKNESS,
-  VOXEL_SHADOW_BIAS,
-  VOXEL_SHADOW_MAP_SIZE,
-  VOXEL_SHADOW_MARGIN,
-  VOXEL_SHADOW_NORMAL_BIAS,
-  VOXEL_SKY_COLOR,
   VOXEL_SSAO_INTENSITY,
   VOXEL_SSAO_RADIUS,
-  VOXEL_SUN_COLOR,
-  VOXEL_SUN_INTENSITY,
-  VOXEL_SUN_OFFSET,
+  VOXEL_STATUS_APPROVAL_COLOR,
+  VOXEL_STATUS_WORKING_COLOR,
   VOXEL_VIGNETTE_DARKNESS,
-  VOXEL_WALL_HEIGHT,
 } from '../constants.js';
+import { furnitureAt, moveFurniture } from '../office/editor/editorActions.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout, ToolActivity } from '../office/types.js';
 import { AgentCharacters } from './AgentCharacters.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
+import { skyAt } from './dayNight.js';
+import { FurnitureInspector } from './FurnitureInspector.js';
+import type { FurnitureSelection } from './furniturePlacement.js';
+import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
+import { RoomLabels } from './RoomLabels.js';
+import { RoomList } from './RoomList.js';
+import { officeRooms } from './rooms.js';
+import { RoomStudio } from './RoomStudio.js';
+import { Sky } from './Sky.js';
+import { TeamPanel } from './TeamPanel.js';
+import { moveOfficeTile, shiftOffice } from './tileOperations.js';
+import { TimePanel } from './TimePanel.js';
+import { currentHour } from './timeSetting.js';
 import { VoxelRoom } from './VoxelRoom.js';
 import { setVoxelCameraMode, useVoxelCameraMode } from './voxelViewSetting.js';
 
-/** Direction toward the sun (the same for any room size). */
-const SUN_LENGTH = Math.hypot(...VOXEL_SUN_OFFSET);
-const SUN_DIRECTION: Vec3 = [
-  VOXEL_SUN_OFFSET[0] / SUN_LENGTH,
-  VOXEL_SUN_OFFSET[1] / SUN_LENGTH,
-  VOXEL_SUN_OFFSET[2] / SUN_LENGTH,
-];
-
 interface VoxelOfficeProps {
   layout: OfficeLayout;
+  editMode: boolean;
+  onToggleEditMode?: () => void;
   /** The office's zoom level (the + / − buttons), 1-10. */
   zoom: number;
+  onLayoutEdit?: (layout: OfficeLayout) => void;
   /** The live office (agents, seats), shared with the 2D view. */
   officeState: OfficeState;
   /** Each agent's tool calls, for the labels above their heads. */
@@ -57,11 +62,74 @@ interface VoxelOfficeProps {
 /**
  * Torovia: the 3D voxel office (beta). Builds the room's floors and walls from
  * the same layout as the 2D office. Two cameras: the overhead "dollhouse" and a
- * Terraria-style side view, switched with the button top-right. Light: a low
- * sun from the left shining in through the side windows, a soft sky fill, and
- * shader post-processing for a Minecraft-with-shaders look.
+ * Terraria-style side view, switched with the button top-right. Light: the sun
+ * and sky for the time of day (live, or a chosen hour; see Sky and TimePanel),
+ * shining in through the side windows, and shader post-processing for a
+ * Minecraft-with-shaders look.
  */
-export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOfficeProps) {
+export function VoxelOffice({
+  layout,
+  editMode,
+  onToggleEditMode,
+  zoom,
+  officeState,
+  agentTools,
+  onLayoutEdit,
+}: VoxelOfficeProps) {
+  const [editFurniture, setEditFurniture] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const tileEditorOpen = editMode && !!onLayoutEdit;
+  const [worldLayer, setWorldLayer] = useState<'furniture' | 'tile' | 'office'>('furniture');
+  const dragRef = useRef<{
+    col: number;
+    row: number;
+    uid?: string;
+    originCol?: number;
+    originRow?: number;
+    pointerId: number;
+    x: number;
+    z: number;
+  } | null>(null);
+  const [dragTarget, setDragTarget] = useState<{
+    col: number;
+    row: number;
+    x: number;
+    z: number;
+  } | null>(null);
+  const [worldNotice, setWorldNotice] = useState(
+    'Grab and drag a piece of furniture in the office.',
+  );
+  const drag = tileEditorOpen ? dragRef.current : null;
+  const previewLayout = useMemo(() => {
+    if (!drag || !dragTarget || worldLayer !== 'furniture' || !drag.uid) return layout;
+    return moveFurniture(
+      layout,
+      drag.uid,
+      drag.originCol! + dragTarget.col - drag.col,
+      drag.originRow! + dragTarget.row - drag.row,
+    );
+  }, [layout, drag, dragTarget, worldLayer]);
+  const blocked =
+    !!drag &&
+    !!dragTarget &&
+    worldLayer === 'furniture' &&
+    (dragTarget.col !== drag.col || dragTarget.row !== drag.row) &&
+    previewLayout === layout;
+  const [roomsOpen, setRoomsOpen] = useState(false);
+  const [selection, setSelection] = useState<FurnitureSelection>();
+  const [dockLeft, setDockLeft] = useState(false);
+  const pickFurniture = useCallback(
+    (item: FurnitureSelection, rightOfCenter: boolean) => {
+      setSelection(item);
+      setDockLeft(rightOfCenter);
+      setStudioOpen(false);
+      setEditFurniture(false);
+      setWorldLayer('furniture');
+      setWorldNotice('Selected. Grab this piece and drag it to move.');
+      if (!tileEditorOpen) onToggleEditMode?.();
+    },
+    [tileEditorOpen, onToggleEditMode],
+  );
   const mode = useVoxelCameraMode();
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
@@ -69,13 +137,37 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
   // The room is moved so its middle sits at the centre of the 3D world;
   // the camera and sun are placed around that centre.
   const bounds = roomBounds(layout);
+  const worldOrigin = useRef({ x: bounds.centerX, z: bounds.centerZ }).current;
   const size = Math.max(bounds.width, bounds.depth, 1);
-  const sunPosition: [number, number, number] = [
-    VOXEL_SUN_OFFSET[0] * size,
-    VOXEL_SUN_OFFSET[1] * size,
-    VOXEL_SUN_OFFSET[2] * size,
-  ];
-  const shadowReach = size / 2 + VOXEL_SHADOW_MARGIN;
+  const bloom = useRef<BloomEffect>(null);
+  const vignette = useRef<VignetteEffect>(null);
+  // Where the sunbeams through the windows point; the sky moves it now and then.
+  const [beamSun, setBeamSun] = useState(() => skyAt(currentHour()).lightDirection);
+  const onSunMoved = useCallback((direction: Vec3) => setBeamSun(direction), []);
+  // The named rooms, and the one the camera is framing (null: the whole office).
+  const rooms = useMemo(() => officeRooms(layout), [layout]);
+  const [focusLabel, setFocusLabel] = useState<string | null>(null);
+  // The agent the camera follows (null: no one). Picking a room stops following.
+  const [followId, setFollowId] = useState<number | null>(null);
+  const followFocus = useMemo(
+    () => (followId === null ? null : { x: 0, z: 0, ...VOXEL_FOLLOW_FRAME }),
+    [followId],
+  );
+  const focus = followFocus ?? rooms.find((room) => room.label === focusLabel) ?? null;
+  const follow = useCallback(() => {
+    if (followId === null) return null;
+    const ch = officeState.characters.get(followId);
+    if (!ch) return null;
+    return {
+      x: ch.x / TILE_SIZE - layout.cols / 2 - worldOrigin.x,
+      z: ch.y / TILE_SIZE - layout.rows / 2 - worldOrigin.z,
+    };
+  }, [followId, officeState, layout.cols, layout.rows, worldOrigin.x, worldOrigin.z]);
+  const pickRoom = useCallback((label: string | null) => {
+    setFollowId(null);
+    setFocusLabel(label);
+    setRoomsOpen(false);
+  }, []);
 
   return (
     <div className="absolute inset-0" data-testid="voxel-office">
@@ -83,36 +175,168 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
         <color attach="background" args={[VOXEL_BG_COLOR]} />
         <CameraRig
           mode={mode}
+          editing={tileEditorOpen}
           width={bounds.width}
           depth={bounds.depth}
           zoom={zoom}
           baseZoom={baseZoom}
+          focus={focus}
+          focusKey={followId === null ? focusLabel : followId}
+          follow={follow}
         />
-        <hemisphereLight args={[VOXEL_SKY_COLOR, VOXEL_GROUND_COLOR, VOXEL_FILL_INTENSITY]} />
-        <directionalLight
-          castShadow
-          color={VOXEL_SUN_COLOR}
-          intensity={VOXEL_SUN_INTENSITY}
-          position={sunPosition}
-          shadow-mapSize={[VOXEL_SHADOW_MAP_SIZE, VOXEL_SHADOW_MAP_SIZE]}
-          shadow-camera-left={-shadowReach}
-          shadow-camera-right={shadowReach}
-          shadow-camera-top={shadowReach}
-          shadow-camera-bottom={-shadowReach}
-          shadow-camera-far={size * 4}
-          shadow-bias={VOXEL_SHADOW_BIAS}
-          shadow-normalBias={VOXEL_SHADOW_NORMAL_BIAS}
-        />
-        {/* Invisible roof: never drawn (so the dollhouse stays open to the
-            camera) but it still blocks the sun, so light only gets in through
-            the windows. */}
-        <mesh castShadow position={[0, VOXEL_WALL_HEIGHT + VOXEL_ROOF_THICKNESS / 2, 0]}>
-          <boxGeometry args={[bounds.width, VOXEL_ROOF_THICKNESS, bounds.depth]} />
-          <meshBasicMaterial colorWrite={false} depthWrite={false} />
-        </mesh>
-        <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
-          <VoxelRoom layout={layout} sunDirection={SUN_DIRECTION} />
-          <AgentCharacters officeState={officeState} agentTools={agentTools} />
+        <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
+        {!focus && <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />}
+        <group position={[-worldOrigin.x, 0, -worldOrigin.z]}>
+          <group
+            position={
+              tileEditorOpen && worldLayer === 'office' && dragTarget && dragRef.current
+                ? [dragTarget.x - dragRef.current.x, 0, dragTarget.z - dragRef.current.z]
+                : [0, 0, 0]
+            }
+          >
+            <Roof layout={layout} />
+            <VoxelRoom
+              layout={previewLayout}
+              sunDirection={beamSun}
+              officeState={officeState}
+              onPickFurniture={onLayoutEdit ? pickFurniture : undefined}
+              selection={tileEditorOpen || editFurniture ? selection : undefined}
+            />
+            <AgentCharacters officeState={officeState} agentTools={agentTools} />
+          </group>
+          {tileEditorOpen && (
+            <gridHelper
+              args={[
+                Math.max(layout.cols, layout.rows),
+                Math.max(layout.cols, layout.rows),
+                VOXEL_STATUS_WORKING_COLOR,
+                VOXEL_STATUS_WORKING_COLOR,
+              ]}
+              position={[0, 0.14, 0]}
+            />
+          )}
+          {tileEditorOpen && dragTarget && (
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[
+                dragTarget.col - layout.cols / 2 + 0.5,
+                0.22,
+                dragTarget.row - layout.rows / 2 + 0.5,
+              ]}
+            >
+              <planeGeometry args={[1, 1]} />
+              <meshBasicMaterial
+                color={blocked ? VOXEL_STATUS_APPROVAL_COLOR : VOXEL_STATUS_WORKING_COLOR}
+                transparent
+                opacity={0.6}
+                depthWrite={false}
+              />
+            </mesh>
+          )}
+          {tileEditorOpen && onLayoutEdit && (
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0.18, 0]}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.stopPropagation();
+                const point = event.object.parent!.worldToLocal(event.point.clone());
+                const col = Math.floor(point.x + layout.cols / 2);
+                const row = Math.floor(point.z + layout.rows / 2);
+                if (col < 0 || row < 0 || col >= layout.cols || row >= layout.rows) return;
+                const hit =
+                  worldLayer === 'furniture'
+                    ? event.intersections
+                        .map((intersection) => {
+                          const selections = intersection.object.userData.toroviaFurniture as
+                            Array<FurnitureSelection | undefined> | undefined;
+                          return selections?.[intersection.instanceId ?? 0];
+                        })
+                        .find(Boolean)
+                    : undefined;
+                const piece =
+                  worldLayer === 'furniture'
+                    ? hit
+                      ? layout.furniture.find((item) => item.uid === hit.uid)
+                      : furnitureAt(layout, col, row)
+                    : undefined;
+                if (worldLayer === 'furniture' && !piece) {
+                  setWorldNotice('Grab a piece of furniture.');
+                  return;
+                }
+                if (worldLayer !== 'furniture' && layout.tiles[row * layout.cols + col] === 255) {
+                  setWorldNotice('Grab an office tile.');
+                  return;
+                }
+                dragRef.current = {
+                  col,
+                  row,
+                  uid: piece?.uid,
+                  originCol: piece?.col,
+                  originRow: piece?.row,
+                  pointerId: event.pointerId,
+                  x: point.x,
+                  z: point.z,
+                };
+                setDragTarget({ col, row, x: point.x, z: point.z });
+                setWorldNotice('Drag to position. Blue means available; orange means blocked.');
+                (event.target as Element).setPointerCapture(event.pointerId);
+              }}
+              onPointerMove={(event) => {
+                if (!dragRef.current || dragRef.current.pointerId !== event.pointerId) return;
+                event.stopPropagation();
+                const point = event.object.parent!.worldToLocal(event.point.clone());
+                setDragTarget({
+                  col: Math.floor(point.x + layout.cols / 2),
+                  row: Math.floor(point.z + layout.rows / 2),
+                  x: point.x,
+                  z: point.z,
+                });
+              }}
+              onPointerUp={(event) => {
+                const drag = dragRef.current;
+                if (!drag || drag.pointerId !== event.pointerId) return;
+                event.stopPropagation();
+                dragRef.current = null;
+                (event.target as Element).releasePointerCapture(event.pointerId);
+                const point = event.object.parent!.worldToLocal(event.point.clone());
+                const col = Math.floor(point.x + layout.cols / 2);
+                const row = Math.floor(point.z + layout.rows / 2);
+                setDragTarget(null);
+                if (col === drag.col && row === drag.row) {
+                  setWorldNotice('Grab and drag to another square.');
+                  return;
+                }
+                const next =
+                  worldLayer === 'furniture' && drag.uid
+                    ? moveFurniture(
+                        layout,
+                        drag.uid,
+                        drag.originCol! + col - drag.col,
+                        drag.originRow! + row - drag.row,
+                      )
+                    : worldLayer === 'office'
+                      ? shiftOffice(layout, col - drag.col, row - drag.row)
+                      : moveOfficeTile(
+                          layout,
+                          drag.row * layout.cols + drag.col,
+                          row * layout.cols + col,
+                        );
+                if (next && next !== layout) {
+                  onLayoutEdit(next);
+                  setWorldNotice('Moved. Grab another item.');
+                } else setWorldNotice('That move is blocked or reaches the edge of the world.');
+              }}
+              onPointerCancel={() => {
+                dragRef.current = null;
+                setDragTarget(null);
+                setWorldNotice('Move cancelled.');
+              }}
+            >
+              <planeGeometry args={[layout.cols, layout.rows]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          )}
         </group>
         {/* The "shaders": soft contact shadows in every corner (ambient
             occlusion), a glow around bright things only (screens, lamps), film
@@ -125,6 +349,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
             distanceFalloff={0.5}
           />
           <Bloom
+            ref={bloom}
             mipmapBlur
             luminanceThreshold={VOXEL_BLOOM_THRESHOLD}
             luminanceSmoothing={0.1}
@@ -132,23 +357,155 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
             radius={VOXEL_BLOOM_RADIUS}
           />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          <Vignette offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
+          <Vignette ref={vignette} offset={0.3} darkness={VOXEL_VIGNETTE_DARKNESS} />
         </EffectComposer>
       </Canvas>
-      <div className="absolute top-8 right-8 flex items-center gap-8">
-        <Button
-          variant="accent"
-          size="sm"
-          data-testid="voxel-camera-toggle"
-          title="Switch between the overhead dollhouse view and the side view"
-          onClick={() => setVoxelCameraMode(mode === 'side' ? 'dollhouse' : 'side')}
-        >
-          {mode === 'side' ? 'Dollhouse view' : 'Side view'}
-        </Button>
-        <div className="bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
-          3D view (beta)
+      {onLayoutEdit && onToggleEditMode && (
+        <div className="office-edit-mode">
+          <button
+            className={tileEditorOpen ? 'office-edit-toggle is-editing' : 'office-edit-toggle'}
+            aria-pressed={tileEditorOpen}
+            onClick={() => {
+              dragRef.current = null;
+              setDragTarget(null);
+              setSelection(undefined);
+              setEditFurniture(false);
+              setStudioOpen(false);
+              setWorldNotice('Grab and drag a piece of furniture in the office.');
+              onToggleEditMode();
+            }}
+          >
+            {tileEditorOpen ? 'Done editing' : 'Edit mode'}
+          </button>
+          <span role="status">{tileEditorOpen ? 'Editing on · drag to move' : 'Normal view'}</span>
         </div>
+      )}
+      {tileEditorOpen && (
+        <div className="world-edit-controls">
+          <strong>World editor</strong>
+          <div role="group" aria-label="Edit layer">
+            {(['furniture', 'tile', 'office'] as const).map((layer) => (
+              <button
+                key={layer}
+                aria-pressed={worldLayer === layer}
+                onClick={() => {
+                  setWorldLayer(layer);
+                  setSelection(undefined);
+                  dragRef.current = null;
+                  setDragTarget(null);
+                  setWorldNotice(
+                    layer === 'furniture'
+                      ? 'Grab and drag a piece of furniture in the office.'
+                      : 'Grab and drag an office square.',
+                  );
+                }}
+              >
+                {layer === 'furniture'
+                  ? 'Furniture & items'
+                  : layer === 'tile'
+                    ? 'Office tiles'
+                    : 'Whole office'}
+              </button>
+            ))}
+          </div>
+          <p aria-live="polite">{worldNotice}</p>
+        </div>
+      )}
+      {/* Left: below the sidebar toggle and zoom buttons, above the toolbar. The
+          room list scrolls when the window is too short for both panels. */}
+      <button
+        className="hq-map-toggle"
+        aria-expanded={roomsOpen}
+        onClick={() => setRoomsOpen(!roomsOpen)}
+      >
+        {roomsOpen ? 'Close rooms' : 'Rooms'}
+      </button>
+      <div
+        className={`hq-voxel-left ${roomsOpen ? 'hq-rooms-open' : ''} absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none`}
+      >
+        <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
+        <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
       </div>
+      {/* Right: beside the column of agent cards, never under it. */}
+      <div
+        className="hq-voxel-controls pointer-events-none absolute right-8 top-8 z-10 flex flex-col items-end gap-8 md:right-[var(--voxel-office-right)]"
+        style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
+      >
+        <div className="flex items-center gap-8 pointer-events-auto">
+          <Button
+            size="sm"
+            data-testid="voxel-camera-toggle"
+            title="Switch between the overhead dollhouse view and the side view"
+            onClick={() => setVoxelCameraMode(mode === 'side' ? 'dollhouse' : 'side')}
+          >
+            {mode === 'side' ? 'Dollhouse view' : 'Side view'}
+          </Button>
+        </div>
+        <TimePanel />
+        {onLayoutEdit && (
+          <Button
+            size="sm"
+            className="pointer-events-auto"
+            aria-expanded={editFurniture}
+            onClick={() => {
+              setStudioOpen(false);
+              setEditFurniture(!editFurniture);
+            }}
+          >
+            {editFurniture ? 'Close furniture editor' : 'Furniture'}
+          </Button>
+        )}
+      </div>
+      {onLayoutEdit && (
+        <button
+          className="hq-studio-toggle"
+          aria-expanded={studioOpen}
+          onClick={() => {
+            setEditFurniture(false);
+            setStudioOpen(!studioOpen);
+          }}
+        >
+          {studioOpen ? 'Close customize' : 'Customize'}
+        </button>
+      )}
+      {studioOpen && onLayoutEdit && (
+        <div className="hq-studio-panel">
+          <header>
+            <strong>Room studio</strong>
+            <button aria-label="Close room studio" onClick={() => setStudioOpen(false)}>
+              ×
+            </button>
+          </header>
+          <RoomStudio layout={layout} onEdit={onLayoutEdit} onPickRoom={pickRoom} />
+        </div>
+      )}
+      {editFurniture && onLayoutEdit && (
+        <div
+          style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
+          className={`hq-furniture-panel absolute right-8 top-[150px] z-20 ${dockLeft ? 'md:left-8 md:right-auto' : 'md:right-[var(--voxel-office-right)]'} max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel`}
+        >
+          {!editMode && onToggleEditMode && (
+            <button
+              className="world-move-entry"
+              onClick={() => {
+                setEditFurniture(false);
+                setWorldLayer('furniture');
+                onToggleEditMode();
+              }}
+            >
+              Move furniture in the office
+            </button>
+          )}
+          <FurnitureInspector
+            layout={layout}
+            selected={selection?.uid ?? ''}
+            partIndex={selection?.part ?? 0}
+            onSelect={(uid) => setSelection({ uid })}
+            onSelectPart={(part) => setSelection((current) => current && { ...current, part })}
+            onEdit={onLayoutEdit}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -109,7 +109,7 @@ export function BottomToolbar({
     // reaches these buttons and no lift is needed. The column spans the
     // office so the roster above the toolbar can use its width; it passes
     // presses through everywhere but its panels.
-    <div className="absolute left-10 right-10 bottom-10 z-20 flex flex-col items-start gap-4 pointer-events-none">
+    <div className="office-bottom-toolbar absolute left-10 right-10 bottom-10 z-20 flex flex-col items-start gap-4 pointer-events-none">
       {rosterPanel.mounted && (
         <div
           ref={menus.rosterRef}

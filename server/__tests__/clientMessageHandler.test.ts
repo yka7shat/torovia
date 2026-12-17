@@ -4,6 +4,7 @@ import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DEFAULT_CHARACTER_PROFILES } from '../../core/src/defaultCharacterProfiles.js';
+import { agentCreatedMessage } from '../src/agentMessages.js';
 import { AgentRuntime } from '../src/agentRuntime.js';
 import { AgentStateStore } from '../src/agentStateStore.js';
 import {
@@ -94,6 +95,19 @@ describe('clientMessageHandler: areas + carpet wire ordering', () => {
     }
     store.dispose();
     fs.rmSync(tempHome, { recursive: true, force: true });
+  });
+
+  it('reports the same runtime identity for a new agent and reconnect snapshot', () => {
+    const agent = createTestAgent({ sessionId: 'session-live', providerId: 'claude' });
+    store.set(1, agent);
+    expect(agentCreatedMessage(1, agent)).toMatchObject({
+      sessionKey: 'session-live',
+      providerId: 'claude',
+    });
+    handleClientMessage({ type: 'webviewReady' }, (message) => sent.push(message), ctx);
+    expect(sent.find((message) => message.type === 'existingAgents')).toMatchObject({
+      agentDetails: { 1: { sessionKey: 'session-live', providerId: 'claude' } },
+    });
   });
 
   // ── saveAreaMappings ─────────────────────────────────────────

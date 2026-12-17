@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import {
   BoxGeometry,
   Color,
+  Float32BufferAttribute,
   InstancedMesh,
   type Material,
   Mesh,
@@ -16,23 +17,28 @@ import {
   VOXEL_FLOOR_THICKNESS,
   VOXEL_FLOOR_TINT_BOOST,
   VOXEL_GRASS_MARGIN,
+  VOXEL_LAWN_VARIATION,
   VOXEL_TRIM_COLOR,
 } from '../constants.js';
+import type { OfficeState } from '../office/engine/officeState.js';
 import { getColorizedFloorSprite } from '../office/floorTiles.js';
-import type { OfficeLayout, SpriteData } from '../office/types.js';
+import { type OfficeLayout, type SpriteData, TileType } from '../office/types.js';
 import type { Vec3 } from './cameraFit.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
+import type { FurnitureSelection } from './furniturePlacement.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
+import { Grounds } from './Grounds.js';
+import { tintOutdoors } from './liveLight.js';
 import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
 import { RoomLights } from './RoomLights.js';
 import { Rugs } from './Rugs.js';
 import { spriteTexture } from './spriteTexture.js';
 import {
-  brickTexture,
   fabricTexture,
   grassTexture,
   interiorWallTexture,
   plankTexture,
+  sidingTexture,
   tileTexture,
 } from './voxelTextures.js';
 import { buildWallGeometry } from './wallGeometry.js';
@@ -41,19 +47,42 @@ import { buildWallGeometry } from './wallGeometry.js';
  * Torovia: the office's floors and walls as voxel blocks, built from the same
  * layout the 2D office draws, in a Minecraft-style look: floors wear crisp
  * 16-pixel block textures (planks, carpet, big tiles) tinted by the floor's 2D
- * colour; walls are brick outside and plaster over a dark wainscot inside, cut
+ * colour; walls are cedar siding outside and cedar slats inside, cut
  * low on the camera side so you can see in, with windows in the side walls for
  * the low sun. The building stands on a lawn.
  *
  * Repeated blocks are drawn as one InstancedMesh per look (one per floor
  * pattern + colour, one for all walls), so a big office stays smooth.
  */
-export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunDirection: Vec3 }) {
-  const room = useMemo(() => buildRoomBlocks(layout), [layout]);
-  const meshes = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
+export function VoxelRoom({
+  layout,
+  sunDirection,
+  officeState,
+  onPickFurniture,
+  selection,
+}: {
+  layout: OfficeLayout;
+  onPickFurniture?: (selection: FurnitureSelection, rightOfCenter: boolean) => void;
+  selection?: FurnitureSelection;
+  sunDirection: Vec3;
+  /** The live office, so monitors light up while agents work at them. */
+  officeState?: OfficeState;
+}) {
+  const { cols, rows, tiles, tileColors } = layout;
+  const room = useMemo(
+    () => buildRoomBlocks({ cols, rows, tiles, tileColors }),
+    [cols, rows, tiles, tileColors],
+  );
+  const { meshes, untint } = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
 
   // Textures, materials and geometry are made by hand here, so free them by hand.
-  useEffect(() => () => disposeMeshes(meshes), [meshes]);
+  useEffect(
+    () => () => {
+      for (const undo of untint) undo();
+      disposeMeshes(meshes);
+    },
+    [meshes, untint],
+  );
 
   return (
     <>
@@ -62,7 +91,13 @@ export function VoxelRoom({ layout, sunDirection }: { layout: OfficeLayout; sunD
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
       <Rugs layout={layout} />
-      <FurnitureVoxels layout={layout} />
+      <FurnitureVoxels
+        layout={layout}
+        officeState={officeState}
+        onPick={onPickFurniture}
+        selection={selection}
+      />
+      <Grounds layout={layout} />
       <FloorOcclusion layout={layout} room={room} />
     </>
   );
@@ -76,8 +111,15 @@ function floorLook(pattern: number): 'planks' | 'fabric' | 'checker' | 'sprite' 
   return 'sprite';
 }
 
-function buildMeshes(room: RoomBlocks, tiles: readonly number[]): Mesh[] {
+/** Undo functions for materials that follow the outdoor tint (run on dispose). */
+type Untint = Array<() => void>;
+
+function buildMeshes(
+  room: RoomBlocks,
+  tiles: readonly number[],
+): { meshes: Mesh[]; untint: Untint } {
   const meshes: Mesh[] = [];
+  const untint: Untint = [];
   const placer = new Object3D();
   const textures = { planks: plankTexture(), fabric: fabricTexture(), tile: tileTexture() };
 
@@ -128,9 +170,13 @@ function buildMeshes(room: RoomBlocks, tiles: readonly number[]): Mesh[] {
     meshes.push(mesh);
   }
 
-  // Walls: brick outside, plaster and wainscot inside, trim on sills and low walls.
+  // Walls: cedar siding outside, cedar slats inside, trim on sills and low walls.
+  // The outside (and the lawn) take the sky's tint, so they darken at night
+  // while the lamp-lit inside stays warm.
+  const outside = new MeshStandardMaterial({ map: sidingTexture(), roughness: 0.9 });
+  untint.push(tintOutdoors(outside));
   const walls = new Mesh(buildWallGeometry(room, tiles), [
-    new MeshStandardMaterial({ map: brickTexture(), roughness: 0.95 }),
+    outside,
     new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.9 }),
     new MeshStandardMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.8 }),
   ]);
@@ -143,15 +189,62 @@ function buildMeshes(room: RoomBlocks, tiles: readonly number[]): Mesh[] {
   const lawnDepth = room.rows + VOXEL_GRASS_MARGIN * 2;
   const grass = grassTexture();
   grass.repeat.set(lawnWidth, lawnDepth);
-  const lawn = new Mesh(
-    new PlaneGeometry(lawnWidth, lawnDepth),
-    new MeshStandardMaterial({ map: grass, roughness: 1 }),
-  );
+  const lawnMaterial = new MeshStandardMaterial({ map: grass, roughness: 1, vertexColors: true });
+  untint.push(tintOutdoors(lawnMaterial));
+  const lawn = new Mesh(lawnGeometry(lawnWidth, lawnDepth, room, tiles), lawnMaterial);
   lawn.rotation.x = -Math.PI / 2;
-  lawn.position.y = -0.02;
+  lawn.position.y = -0.1;
   lawn.receiveShadow = true;
   meshes.push(lawn);
-  return meshes;
+  return { meshes, untint };
+}
+
+/**
+ * The lawn: a flat sheet with soft lighter and darker patches (colours on its
+ * corners, blended across), so from far away it isn't one flat green.
+ */
+function lawnGeometry(
+  width: number,
+  depth: number,
+  room: RoomBlocks,
+  tiles: readonly number[],
+): PlaneGeometry {
+  const geometry = new PlaneGeometry(width, depth, width, depth);
+  const position = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  if (index) {
+    const visible: number[] = [];
+    // Each grass square has two triangles. Only render outside the building
+    // and in voids such as courtyards, never under an interior tile.
+    for (let i = 0; i < index.count; i += 6) {
+      const a = index.getX(i);
+      const b = index.getX(i + 2);
+      const c = index.getX(i + 1);
+      const x = Math.min(position.getX(a), position.getX(b), position.getX(c));
+      const z = -Math.max(position.getY(a), position.getY(b), position.getY(c));
+      const col = Math.round(x + room.cols / 2);
+      const row = Math.round(z + room.rows / 2);
+      const inside = col >= 0 && row >= 0 && col < room.cols && row < room.rows;
+      if (inside && tiles[row * room.cols + col] !== TileType.VOID) continue;
+      for (let j = 0; j < 6; j++) visible.push(index.getX(i + j));
+    }
+    geometry.setIndex(visible);
+  }
+  const colors = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const wave =
+      0.5 * Math.sin(x * 0.21 + y * 0.13) +
+      0.3 * Math.sin(x * 0.57 - y * 0.41 + 1.3) +
+      0.2 * Math.sin(x * 1.31 + y * 1.17);
+    const v = 1 + VOXEL_LAWN_VARIATION * wave;
+    colors[i * 3] = v * 0.97;
+    colors[i * 3 + 1] = v;
+    colors[i * 3 + 2] = v * 0.94;
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return geometry;
 }
 
 /** The lighter and darker halves of a tile's pixel colours (for checkerboards). */

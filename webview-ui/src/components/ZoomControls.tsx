@@ -100,7 +100,7 @@ export function ZoomControls({ zoom, onZoomChange, sidebar }: ZoomControlsProps)
   return (
     <>
       {/* Vertically stacked round buttons — top-left */}
-      <div className="absolute top-8 left-8 z-10 flex flex-col gap-4">
+      <div className="office-zoom absolute top-8 left-8 z-10 flex flex-col gap-4">
         {sidebar && (
           <Button
             size="icon_lg"

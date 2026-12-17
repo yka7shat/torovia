@@ -722,12 +722,14 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
 
   // 6. Existing agents (either just restored, or from VS Code adapter if present)
   const agentIds: number[] = [];
+  const agentDetails: Record<number, { sessionKey?: string; providerId?: string }> = {};
   const directoryNames: Record<number, string> = {};
   const externalAgents: Record<number, boolean> = {};
   const persistedSeats = adapter?.loadSeats() ?? {};
   const agentMeta: Record<number, { palette?: number; repeat?: number; seatId?: string }> = {};
   for (const [id, agent] of store) {
     agentIds.push(id);
+    agentDetails[id] = { sessionKey: agent.sessionId, providerId: agent.providerId };
     if (agent.directoryName) {
       directoryNames[id] = agent.directoryName;
     }
@@ -746,6 +748,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   send({
     type: 'existingAgents',
     agents: agentIds,
+    agentDetails,
     agentMeta,
     directoryNames,
     externalAgents,

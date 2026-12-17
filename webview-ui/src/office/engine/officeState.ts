@@ -954,6 +954,12 @@ export class OfficeState {
     return lit;
   }
 
+  /** The PCs switched on right now (a working agent sits at each). Replaced, not
+   *  changed, when that changes, so a reader can compare it by identity. */
+  get litComputers(): ReadonlySet<string> {
+    return this.litPcs;
+  }
+
   /** Rebuild furniture instances with auto-state applied (a working agent's PC turns ON) */
   private rebuildFurnitureInstances(lit = this.litWorkstations()): void {
     this.litPcs = lit;

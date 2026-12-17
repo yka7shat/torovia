@@ -50,6 +50,7 @@ import type { FurnitureColorActions } from './useFurnitureColorActions.js';
 import { useFurnitureColorActions } from './useFurnitureColorActions.js';
 
 interface EditorActions extends Omit<FurnitureColorActions, 'pickColorAt'> {
+  applyEdit: (layout: OfficeLayout) => void;
   isEditMode: boolean;
   editorTick: number;
   isDirty: boolean;
@@ -748,6 +749,7 @@ export function useEditorActions(
   );
 
   return {
+    applyEdit,
     isEditMode,
     editorTick,
     isDirty,

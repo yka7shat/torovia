@@ -143,6 +143,21 @@ describe('FileStateAdapter', () => {
     expect(adapter.loadAgents()).toEqual(agents);
   });
 
+  it('does not restore the retired example manager but keeps user agents', () => {
+    const adapter = new FileStateAdapter({ namespace: 'standalone' });
+    adapter.saveAgents([
+      {
+        id: 1,
+        sessionId: 'torovia-tara-manager',
+        terminalName: 'Tara',
+        jsonlFile: '',
+        projectDir: '',
+      },
+      { id: 2, sessionId: 'user-agent', terminalName: 'My agent', jsonlFile: '', projectDir: '' },
+    ]);
+    expect(adapter.loadAgents().map((agent) => agent.sessionId)).toEqual(['user-agent']);
+  });
+
   it('writes state at ~/.pixel-agents/<namespace>-state.json', () => {
     const adapter = new FileStateAdapter({ namespace: 'vscode' });
     adapter.saveSeats({ '1': { palette: 2, repeat: 45 } });

@@ -7,13 +7,12 @@ import {
   WHATS_NEW_AUTO_CLOSE_MS,
   WHATS_NEW_FADE_MS,
 } from '../constants.ts';
-import { aboveRadio, RIDE_ABOVE_RADIO } from '../music/radioLift.js';
 import { Button } from './ui/Button.js';
 import { PixelText } from './ui/PixelText.js';
 
-// Rides above the office radio (music/radioLift.ts).
-const LABEL_BOTTOM = aboveRadio(VERSION_LABEL_BOTTOM_PX);
-const NOTICE_BOTTOM = aboveRadio(VERSION_LABEL_BOTTOM_PX + VERSION_NOTICE_ABOVE_PX);
+// Fixed above the office footer.
+const LABEL_BOTTOM = VERSION_LABEL_BOTTOM_PX;
+const NOTICE_BOTTOM = VERSION_LABEL_BOTTOM_PX + VERSION_NOTICE_ABOVE_PX;
 
 interface VersionIndicatorProps {
   currentVersion: string;
@@ -82,7 +81,7 @@ export function VersionIndicator({
           style={{
             bottom: NOTICE_BOTTOM,
             opacity: fading ? 0 : 1,
-            transition: `opacity ${WHATS_NEW_FADE_MS / 1000}s ease-out, ${RIDE_ABOVE_RADIO}`,
+            transition: `opacity ${WHATS_NEW_FADE_MS / 1000}s ease-out`,
           }}
         >
           <div className="flex justify-between items-center gap-10">
@@ -101,12 +100,12 @@ export function VersionIndicator({
         <div
           onClick={handleOpenChangelog}
           className="absolute right-28 z-20 pixel-panel py-6 px-12 cursor-pointer text-sm whitespace-nowrap"
-          style={{ bottom: NOTICE_BOTTOM, transition: RIDE_ABOVE_RADIO }}
+          style={{ bottom: NOTICE_BOTTOM, transition: 'opacity 200ms' }}
         >
           See what's new!
         </div>
       )}
-      {/* Version label — always visible, riding above the office radio (MusicPlayer) */}
+      {/* Version label — always visible above the footer */}
       <div
         onMouseEnter={() => setLabelHovered(true)}
         onMouseLeave={() => setLabelHovered(false)}
@@ -115,7 +114,7 @@ export function VersionIndicator({
         style={{
           bottom: LABEL_BOTTOM,
           opacity: labelHovered ? 0.8 : 0.4,
-          transition: `opacity 200ms, ${RIDE_ABOVE_RADIO}`,
+          transition: `opacity 200ms`,
         }}
       >
         <PixelText text={`v${currentMajorMinor}`} scale={3} />

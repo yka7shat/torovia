@@ -4,8 +4,8 @@ import type { ColorValue } from './components/ui/types.js';
 export const TILE_SIZE = 16;
 export const DEFAULT_COLS = 20;
 export const DEFAULT_ROWS = 11;
-export const MAX_COLS = 64;
-export const MAX_ROWS = 64;
+export const MAX_COLS = 128;
+export const MAX_ROWS = 128;
 
 // ── Character Animation ─────────────────────────────────────
 export const WALK_SPEED_PX_PER_SEC = 48;
@@ -821,61 +821,9 @@ export const loadingShade = (alpha: number): string => `rgba(0, 0, 0, ${alpha})`
 export const LOADING_DOTS_MS = 400;
 export const LOADING_MAX_DOTS = 3;
 
-// ── Office radio (procedural 8-bit background music, music/) ──
-/** How far ahead of the audio clock notes are scheduled. */
-export const MUSIC_LOOKAHEAD_SEC = 0.2;
-/** Lookahead while the tab is hidden, where timers can run late. */
-export const MUSIC_LOOKAHEAD_HIDDEN_SEC = 1.5;
-/** The scheduler's tick. */
-export const MUSIC_TICK_MS = 25;
-/** How long a skipped tune takes to fade out. */
-export const MUSIC_SKIP_FADE_SEC = 0.25;
-/** A low-pass over the whole mix that rounds off the square waves. */
-export const MUSIC_TONE_CUTOFF_HZ = 4000;
-/** Starting volume, 0-1. */
-export const MUSIC_DEFAULT_VOLUME = 0.45;
-/** A new tune's name won't repeat any of this many before it (it rerolls up to MUSIC_NAME_REROLLS times). */
-export const MUSIC_RECENT_NAMES = 12;
-export const MUSIC_NAME_REROLLS = 8;
-/** localStorage key for the radio's volume and mood (per browser). */
-export const MUSIC_STORAGE_KEY = 'pixel-agents.radio';
-/** The compact player's width. */
-export const MUSIC_PLAYER_WIDTH_PX = 364;
-/** The player's visualizer: how many bars, and the band of the mix they span. */
-export const MUSIC_VISUALIZER_BARS = 14;
-export const MUSIC_VISUALIZER_LOW_HZ = 70;
-export const MUSIC_VISUALIZER_HIGH_HZ = 4500;
-/** The tallest visualizer bar and the volume slider's track, in CSS px. */
-export const MUSIC_VISUALIZER_HEIGHT_PX = 20;
-export const MUSIC_VOLUME_SLIDER_HEIGHT_PX = 88;
-/** Gap between the player and the office's foot. */
-export const MUSIC_PLAYER_BOTTOM_PX = 10;
-/** Desktop: the office width kept for the bottom-left toolbar when sizing the
- *  player beside it: the toolbar's right edge at its widest (342 px, with
- *  Settings), a 10 px gap and the player's 10 px right margin. */
-export const MUSIC_PLAYER_TOOLBAR_ROOM_PX = 362;
-/** The player without its visualizer (82 px and a 6 px gap less). */
-export const MUSIC_PLAYER_NO_VISUALIZER_WIDTH_PX = 276;
-/** The narrowest player that still shows the tune's name and mood; with less
- *  room they go too. */
-export const MUSIC_PLAYER_TITLE_MIN_WIDTH_PX = 226;
-/** The player down to its buttons: play, skip, volume, settings. */
-export const MUSIC_PLAYER_BARE_WIDTH_PX = 154;
-/** Desktop: the narrowest office that fits the toolbar and the bare player
- *  side by side. The terminal drawer is never dragged wider than leaves it. */
-export const OFFICE_MIN_WIDTH_PX = MUSIC_PLAYER_TOOLBAR_ROOM_PX + MUSIC_PLAYER_BARE_WIDTH_PX;
-/** Phone: a release faster than this (px/ms) settles the player the way it was flicked. */
-export const MUSIC_FLICK_PX_PER_MS = 0.4;
-/** Phone: a release slower than this long ago (ms) counts as no flick. */
-export const MUSIC_FLICK_MAX_AGE_MS = 100;
-/** Phone: how long the player takes to settle open or shut after a release or a tap. */
-export const MUSIC_SHEET_SETTLE_MS = 220;
-export const MUSIC_SHEET_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-/** Gap between the player's bar and the version label riding above it. */
-export const MUSIC_VERSION_GAP_PX = 6;
-/** The version label's spot in the office's bottom-right corner, with no player under it. */
+/** Minimum office width beside the legacy terminal drawer. */
+export const OFFICE_MIN_WIDTH_PX = 516;
 export const VERSION_LABEL_BOTTOM_PX = 10;
-/** The update notice / changelog tooltip, this far above the label's spot. */
 export const VERSION_NOTICE_ABOVE_PX = 34;
 
 // ── Torovia: 3D voxel office (beta) ──────────────────────────
@@ -900,7 +848,7 @@ export const VOXEL_SHADOW_NORMAL_BIAS = 0.03;
 /** Shadow sharpness (texture size in pixels; higher = crisper, slower). */
 export const VOXEL_SHADOW_MAP_SIZE = 2048;
 /** Extra room (in blocks) around the office that the sun's shadows still cover. */
-export const VOXEL_SHADOW_MARGIN = 2;
+export const VOXEL_SHADOW_MARGIN = 9;
 /** localStorage key: which 3D camera this browser last used ('dollhouse' | 'side'). */
 export const VOXEL_CAMERA_MODE_KEY = 'torovia.voxelCamera';
 /** "Dollhouse" camera: looking down at this angle (degrees above the floor)... */
@@ -936,7 +884,7 @@ export const VOXEL_WINDOW_SILL = 0.55;
 export const VOXEL_WINDOW_TOP = 2.05;
 /** Sunbeams: a faint warm shaft of light in dusty air from each sunlit window. */
 export const VOXEL_BEAM_COLOR = '#ffd59a';
-export const VOXEL_BEAM_OPACITY = 0.12;
+export const VOXEL_BEAM_OPACITY = 0.045;
 /** The invisible roof that keeps the sun out except through the windows (blocks thick). */
 export const VOXEL_ROOF_THICKNESS = 0.2;
 /** Window glass, and the thickness of the window's wooden cross frame (blocks). */
@@ -948,28 +896,37 @@ export const VOXEL_FLOOR_FALLBACK_COLOR = '#8a6a4a';
 
 // ── Torovia 3D: Minecraft-style look ──────────────────────────
 /** Outer walls: brick outside and on top; inside, plaster over a dark wainscot band. */
-export const VOXEL_BRICK_COLOR = '#9a4a2c';
-export const VOXEL_BRICK_MORTAR_COLOR = '#3a2418';
-export const VOXEL_PLASTER_COLOR = '#d9d2c4';
-export const VOXEL_WAINSCOT_COLOR = '#2c3650';
-/** Wainscot band height (blocks) on the inside of walls. */
-export const VOXEL_WAINSCOT_HEIGHT = 0.5;
-/** Window sill and partition-wall tops. */
-export const VOXEL_TRIM_COLOR = '#5b4636';
+export const VOXEL_SIDING_COLOR = '#6e4630';
+/** Cedar slats on the inside of the walls, and the dark skirting board at their foot. */
+export const VOXEL_CEDAR_COLOR = '#b4703f';
+export const VOXEL_SKIRTING_COLOR = '#4a3022';
+/** Skirting board height, in blocks. */
+export const VOXEL_SKIRTING_HEIGHT = 0.16;
+export const VOXEL_TRIM_COLOR = '#6a4a32';
 /** The lawn the office stands on, and how far it reaches past the walls (blocks). */
 export const VOXEL_GRASS_COLOR = '#6fae3c';
-export const VOXEL_GRASS_MARGIN = 30;
+export const VOXEL_GRASS_MARGIN = 68;
+
+export const VOXEL_FURNITURE_SWATCHES = {
+  Walnut: '#975a38',
+  Linen: '#e6c597',
+  Sage: '#76a18b',
+  Ocean: '#518bcc',
+  Plum: '#9f629d',
+  Clay: '#d47a63',
+  Charcoal: '#454152',
+} as const;
 /** Textured floors are tinted by the floor's 2D colour, brightened by this factor
  *  (the textures are light grey, so this keeps the 2D colour's brightness). */
 export const VOXEL_FLOOR_TINT_BOOST = 1.12;
 /** Shader post-processing: ambient occlusion radius (blocks) and strength,
  *  bloom on glowing things only, and a soft dark vignette at the edges. */
 export const VOXEL_SSAO_RADIUS = 0.6;
-export const VOXEL_SSAO_INTENSITY = 2.2;
+export const VOXEL_SSAO_INTENSITY = 1.55;
 export const VOXEL_BLOOM_THRESHOLD = 0.92;
-export const VOXEL_BLOOM_STRENGTH = 0.85;
+export const VOXEL_BLOOM_STRENGTH = 0.28;
 export const VOXEL_BLOOM_RADIUS = 0.55;
-export const VOXEL_VIGNETTE_DARKNESS = 0.55;
+export const VOXEL_VIGNETTE_DARKNESS = 0.15;
 /** Glowing things (screens, lamps, LEDs) are drawn this much brighter than white, so only they bloom. */
 export const VOXEL_GLOW_BOOST = 2.4;
 
@@ -1002,7 +959,7 @@ export const VOXEL_MONITOR_COLOR = '#1b1c22';
 export const VOXEL_LED_COLORS: readonly string[] = ['#5fe07a', '#5fb8ff', '#6ff0e0'];
 export const VOXEL_RACK_TRIM_COLOR = '#5c606a';
 /** TV: frame, and the sunset-over-a-city picture on it (top band first). */
-export const VOXEL_TV_FRAME_COLOR = '#17171c';
+export const VOXEL_TV_FRAME_COLOR = '#0d0d10';
 export const VOXEL_TV_SKY_COLORS: readonly string[] = [
   '#f6a15a',
   '#f2865c',
@@ -1098,3 +1055,263 @@ export const VOXEL_TYPE_SPEED = 11;
 export const VOXEL_TURN_SPEED = 12;
 /** Sub-agents are drawn a little smaller than their lead. */
 export const VOXEL_SUBAGENT_SCALE = 0.8;
+
+// ── Torovia 3D: time of day ──────────────────────────────────────
+/** Remembers the chosen time of day ('live' or an hour). */
+export const VOXEL_TIME_KEY = 'torovia.voxelTime';
+/** Sunrise and sunset hours (local time), and how high the sun climbs at noon. */
+export const VOXEL_SUNRISE_HOUR = 6.25;
+export const VOXEL_SUNSET_HOUR = 18.75;
+export const VOXEL_SUN_NOON_ELEVATION_DEG = 60;
+/** How far below the horizon the sun sinks per hour after sunset, in degrees. */
+export const VOXEL_SUN_SINK_PER_HOUR = 13;
+/** How much the sun sits toward the back of the office (so shadows fall toward the camera). */
+export const VOXEL_SUN_BACK_LEAN = 0.38;
+/** The moon: a cool, dim light from high up behind, so the night still has shadows. */
+export const VOXEL_MOON_DIRECTION: readonly [number, number, number] = [0.42, 0.86, -0.3];
+export const VOXEL_MOON_COLOR = '#8ea6ff';
+export const VOXEL_MOON_INTENSITY = 0.55;
+/**
+ * The sky at each sun height (degrees above the horizon; below 0 is twilight
+ * and night). Between rows the colours blend. sunI: sunlight strength; fill:
+ * the soft light from everywhere (warm at night, as if the office lamps are on);
+ * bg: the sky; tint: what outdoor things (lawn, siding, trees) are multiplied
+ * by; night: how strongly lamps and screens glow (0-1); shafts: sunbeam strength.
+ */
+export const VOXEL_SKY_KEYS: ReadonlyArray<{
+  elevation: number;
+  sun: string;
+  sunI: number;
+  fill: string;
+  fillI: number;
+  ground: string;
+  bg: string;
+  tint: string;
+  night: number;
+  shafts: number;
+}> = [
+  {
+    elevation: -20,
+    sun: '#ff7040',
+    sunI: 0,
+    fill: '#ffbe84',
+    fillI: 1.1,
+    ground: '#3b2922',
+    bg: '#0b1024',
+    tint: '#4a5894',
+    night: 1,
+    shafts: 0,
+  },
+  {
+    elevation: -7,
+    sun: '#ff7040',
+    sunI: 0,
+    fill: '#e6b0b4',
+    fillI: 0.95,
+    ground: '#342434',
+    bg: '#2a2a58',
+    tint: '#59588e',
+    night: 0.9,
+    shafts: 0,
+  },
+  {
+    elevation: -1,
+    sun: '#ff6038',
+    sunI: 0,
+    fill: '#ffae94',
+    fillI: 0.95,
+    ground: '#4a3028',
+    bg: '#d77d6e',
+    tint: '#b8848c',
+    night: 0.55,
+    shafts: 0,
+  },
+  {
+    elevation: 4,
+    sun: '#ff8a48',
+    sunI: 3.6,
+    fill: '#ffc6a0',
+    fillI: 1.26,
+    ground: '#6b4b36',
+    bg: '#efa57a',
+    tint: '#ffcaa8',
+    night: 0.2,
+    shafts: 1,
+  },
+  {
+    elevation: 12,
+    sun: '#ffb56e',
+    sunI: 5.4,
+    fill: '#fad6b4',
+    fillI: 1.32,
+    ground: '#6c4c34',
+    bg: '#c9c4c8',
+    tint: '#ffe8d4',
+    night: 0.04,
+    shafts: 0.9,
+  },
+  {
+    elevation: 30,
+    sun: '#ffdcb0',
+    sunI: 6.4,
+    fill: '#f2e6d6',
+    fillI: 1.5,
+    ground: '#7a5a3a',
+    bg: '#9cbfdc',
+    tint: '#ffffff',
+    night: 0,
+    shafts: 0.65,
+  },
+  {
+    elevation: 60,
+    sun: '#fff0dc',
+    sunI: 6.8,
+    fill: '#eeeee8',
+    fillI: 1.55,
+    ground: '#7a5e40',
+    bg: '#8cb6e0',
+    tint: '#ffffff',
+    night: 0,
+    shafts: 0.5,
+  },
+];
+/** Bloom and vignette by day and at night (the glow of lamps carries further in the dark). */
+export const VOXEL_BLOOM_NIGHT_STRENGTH = 0.43;
+/** How brightly lamp and screen light pools show by day, and the extra at night. */
+export const VOXEL_POOL_DAY = 0.45;
+export const VOXEL_POOL_NIGHT_BOOST = 1.25;
+/** Warm light from inside falling on the lawn below each window at night. */
+export const VOXEL_WINDOW_SPILL_COLOR = '#ffb866';
+export const VOXEL_WINDOW_SPILL_RADIUS = 1.6;
+export const VOXEL_WINDOW_SPILL_STRENGTH = 0.5;
+/** Window glass glows warm at night, lit from inside. */
+export const VOXEL_GLASS_NIGHT_COLOR = '#ffc27a';
+
+// ── Torovia 3D: room furniture (gym, studio, theater, game lab, nap room) ──
+export const VOXEL_SCREEN_PANEL_COLOR = '#060608';
+export const VOXEL_CHART_COLOR = '#58e08a';
+export const VOXEL_CHART_FILL_COLOR = '#143826';
+export const VOXEL_CHART_TEXT_COLOR = '#f4f6ff';
+export const VOXEL_CINEMA_SKY_COLORS: readonly string[] = [
+  '#3b2f6c',
+  '#8a4f9a',
+  '#e0708a',
+  '#f6a15a',
+  '#ffd27a',
+];
+export const VOXEL_CINEMA_HILL_COLOR = '#3c9a5a';
+export const VOXEL_CINEMA_HERO_COLOR = '#ff5a5a';
+export const VOXEL_RUBBER_COLOR = '#2b2d33';
+export const VOXEL_GYM_RED = '#d94a4a';
+export const VOXEL_DUMBBELL_COLORS: readonly string[] = [
+  '#d94a4a',
+  '#3a6ad6',
+  '#58b85a',
+  '#f2c94c',
+  '#2b2d33',
+];
+export const VOXEL_TABLE_TENNIS_COLOR = '#2e6b44';
+export const VOXEL_LINE_WHITE = '#f4f4f0';
+export const VOXEL_BALL_COLOR = '#ff9a3a';
+export const VOXEL_ARCADE_MARQUEE_COLOR = '#ff5a8a';
+export const VOXEL_ARCADE_SCREEN_COLOR = '#5ff0ff';
+export const VOXEL_RING_LIGHT_COLOR = '#fff6e8';
+export const VOXEL_FLOOR_LAMP_SHADE_COLOR = '#f6dca8';
+export const VOXEL_FLOOR_LAMP_POOL_RADIUS = 1.9;
+export const VOXEL_FLOOR_LAMP_POOL_STRENGTH = 0.5;
+export const VOXEL_NEON_COLORS: readonly string[] = ['#ff5a9a', '#7ff0ff'];
+export const VOXEL_BEDSHEET_COLOR = '#f2efe6';
+export const VOXEL_BRASS_COLOR = '#d4a040';
+
+// ── Torovia 3D: the grounds around the building ─────────────────
+export const VOXEL_PATH_COLORS: readonly string[] = ['#8d8a84', '#9a968e', '#7f7c76', '#a5a199'];
+export const VOXEL_SIDEWALK_COLOR = '#b3ada2';
+export const VOXEL_ROAD_COLOR = '#2c2d31';
+export const VOXEL_ROAD_LINE_COLOR = '#e8d27a';
+export const VOXEL_KERB_COLOR = '#d0cabe';
+export const VOXEL_TRUNK_COLOR = '#5e4330';
+export const VOXEL_LEAF_COLORS: readonly string[] = [
+  '#4f8f3a',
+  '#5c9c40',
+  '#3f7d34',
+  '#6aa848',
+  '#d9892e',
+  '#c45a32',
+];
+export const VOXEL_HEDGE_COLOR = '#467f34';
+export const VOXEL_FLOWER_COLORS: readonly string[] = [
+  '#f2d45c',
+  '#f29ac0',
+  '#e06a5a',
+  '#ffffff',
+  '#9a7ad8',
+];
+export const VOXEL_CAR_COLORS: readonly string[] = [
+  '#d8d8dc',
+  '#2b2d33',
+  '#b8382e',
+  '#3a6ad6',
+  '#e8b04a',
+];
+export const VOXEL_CAR_GLASS_COLOR = '#25324a';
+export const VOXEL_TYRE_COLOR = '#1b1b1f';
+export const VOXEL_HEADLIGHT_COLOR = '#fff2c8';
+export const VOXEL_TAILLIGHT_COLOR = '#ff3a2a';
+export const VOXEL_STREET_LAMP_COLOR = '#2f3038';
+export const VOXEL_STREET_LIGHT_COLOR = '#ffcf7a';
+export const VOXEL_STREET_POOL_RADIUS = 3.2;
+/** How many trees to scatter on the lawn, and the closest two may stand. */
+export const VOXEL_TREE_COUNT = 70;
+export const VOXEL_TREE_SPACING = 3.6;
+/** Lawn colour variation: how much lighter and darker the patches get. */
+export const VOXEL_LAWN_VARIATION = 0.16;
+
+// ── Torovia 3D: room name labels ─────────────────────────────────
+export const VOXEL_ROOM_LABEL_BG = '#1e1830';
+export const VOXEL_ROOM_LABEL_TEXT = '#fff4dc';
+export const VOXEL_ROOM_LABEL_FONT = "30px 'FS Pixel Sans', monospace";
+/** Label height above the floor, and its size (world blocks per canvas pixel). */
+export const VOXEL_ROOM_LABEL_HEIGHT = 2.55;
+export const VOXEL_ROOM_LABEL_SCALE = 0.014;
+
+// ── Torovia 3D: agent status (glow under the feet, dot on the tag) ──
+export const VOXEL_STATUS_WORKING_COLOR = '#5fb8ff';
+export const VOXEL_STATUS_WAITING_COLOR = '#f2d45c';
+export const VOXEL_STATUS_APPROVAL_COLOR = '#ff8a3a';
+export const VOXEL_STATUS_HALO_RADIUS = 0.62;
+export const VOXEL_STATUS_HALO_STRENGTH = 0.55;
+/** Tags grow when the camera is far, so they stay readable: from this distance on, up to this much. */
+export const VOXEL_LABEL_GROW_FROM = 26;
+export const VOXEL_LABEL_GROW_MAX = 2.4;
+
+// ── Torovia 3D: files, foosball, reception, logo wall ─────────────
+export const VOXEL_CABINET_COLOR = '#5a5f66';
+export const VOXEL_CABINET_LABEL_COLOR = '#ece4d2';
+export const VOXEL_FOOSBALL_RED = '#c8503c';
+export const VOXEL_FOOSBALL_BLUE = '#3c64c8';
+export const VOXEL_STONE_TOP_COLOR = '#e6dfd2';
+export const VOXEL_LOGO_SLAB_COLOR = '#3a2418';
+export const VOXEL_LOGO_POOL_RADIUS = 2.4;
+
+// ── Torovia 3D: traffic ───────────────────────────────────────────
+export const VOXEL_WHEEL_RIM_COLOR = '#c9ccd2';
+export const VOXEL_CAR_TRIM_COLOR = '#2a2c31';
+export const VOXEL_ROAD_EDGE_COLOR = '#e8e4da';
+export const VOXEL_ROAD_CENTER_COLOR = '#e8c15a';
+export const VOXEL_ROAD_PATCH_COLOR = '#3a3b40';
+export const VOXEL_MANHOLE_COLOR = '#2a2b2f';
+/** Cars driving along the street: how many each way, and their speed in blocks a second. */
+export const VOXEL_TRAFFIC_PER_LANE = 4;
+export const VOXEL_TRAFFIC_SPEED_MIN = 3.2;
+export const VOXEL_TRAFFIC_SPEED_MAX = 5.4;
+export const VOXEL_HEADLIGHT_POOL_RADIUS = 2.6;
+
+/** How much of the office the camera frames while following an agent (blocks). */
+export const VOXEL_FOLLOW_FRAME = { width: 12, depth: 9 };
+
+export const HQ_ROOM_THEMES = [
+  { name: 'Cedar', wood: '#996c4e', accent: '#6c826c' },
+  { name: 'Slate', wood: '#53616a', accent: '#8aa9b6' },
+  { name: 'Clay', wood: '#ad775f', accent: '#c19476' },
+  { name: 'Midnight', wood: '#363e51', accent: '#8c83b2' },
+];

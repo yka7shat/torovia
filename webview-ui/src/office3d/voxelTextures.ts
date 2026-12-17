@@ -1,12 +1,11 @@
 import { CanvasTexture, NearestFilter, RepeatWrapping, SRGBColorSpace } from 'three';
 
 import {
-  VOXEL_BRICK_COLOR,
-  VOXEL_BRICK_MORTAR_COLOR,
+  VOXEL_CEDAR_COLOR,
   VOXEL_GRASS_COLOR,
-  VOXEL_PLASTER_COLOR,
-  VOXEL_WAINSCOT_COLOR,
-  VOXEL_WAINSCOT_HEIGHT,
+  VOXEL_SIDING_COLOR,
+  VOXEL_SKIRTING_COLOR,
+  VOXEL_SKIRTING_HEIGHT,
   VOXEL_WALL_HEIGHT,
 } from '../constants.js';
 
@@ -71,47 +70,52 @@ const scale = ([r, g, b]: [number, number, number], f: number): [number, number,
   b * f,
 ];
 
-/** Red-brown bricks in running bond with dark mortar; each brick a slightly different shade. */
-export function brickTexture(): CanvasTexture {
-  const brick = channels(VOXEL_BRICK_COLOR);
-  const mortar = channels(VOXEL_BRICK_MORTAR_COLOR);
+/**
+ * The outside of the building: stained cedar siding, four horizontal boards per
+ * block, each lit along its top edge and shadowed under its lip, with staggered
+ * board ends and a slightly different shade per board.
+ */
+export function sidingTexture(): CanvasTexture {
+  const wood = channels(VOXEL_SIDING_COLOR);
   const rand = random(7);
-  const shades: number[] = Array.from({ length: 16 }, () => 0.82 + rand() * 0.3);
-  const noise: number[] = Array.from({ length: SIZE * SIZE }, () => 0.92 + rand() * 0.16);
+  const shades: number[] = Array.from({ length: 16 }, () => 0.86 + rand() * 0.22);
+  const grain: number[] = Array.from({ length: SIZE * SIZE }, () => 0.93 + rand() * 0.12);
   return draw(SIZE, SIZE, (x, y) => {
-    const course = Math.floor(y / 4);
-    if (y % 4 === 3) return mortar;
-    const shifted = x + (course % 2 === 0 ? 0 : 4);
-    if (shifted % 8 === 7) return mortar;
-    const id = course * 4 + Math.floor(shifted / 8);
-    // Top row of each brick catches a little light.
-    const lit = y % 4 === 0 ? 1.08 : 1;
-    return scale(brick, shades[id % shades.length] * noise[y * SIZE + x] * lit);
+    const board = Math.floor(y / 4);
+    const inBoard = y % 4;
+    const end = board % 2 === 0 ? 5 : 12;
+    if (x === end) return scale(wood, 0.62); // board end
+    const id = board * 2 + (x > end ? 1 : 0);
+    // Light catches the top of each board; its lip shades the one below.
+    const lip = inBoard === 0 ? 1.16 : inBoard === 3 ? 0.62 : 1;
+    return scale(wood, shades[id % shades.length] * grain[y * SIZE + x] * lip);
   });
 }
 
 /**
- * The inside face of a wall, floor to ceiling: light plaster above a dark
- * wainscot band with a trim line. One texture spans the full wall height
- * (repeating across the wall every block), so cut-down walls show the same band.
+ * The inside face of a wall, floor to ceiling: warm vertical cedar slats with
+ * thin dark gaps, standing on a dark skirting board. One texture spans the full
+ * wall height (repeating across the wall every block), so low walls between
+ * rooms show the same slats and skirting.
  */
 export function interiorWallTexture(): CanvasTexture {
   const height = Math.round(VOXEL_WALL_HEIGHT * SIZE);
-  const plaster = channels(VOXEL_PLASTER_COLOR);
-  const wainscot = channels(VOXEL_WAINSCOT_COLOR);
-  const band = Math.round(VOXEL_WAINSCOT_HEIGHT * SIZE);
+  const cedar = channels(VOXEL_CEDAR_COLOR);
+  const skirting = channels(VOXEL_SKIRTING_COLOR);
+  const band = Math.round(VOXEL_SKIRTING_HEIGHT * SIZE);
   const rand = random(11);
-  const noise: number[] = Array.from({ length: SIZE * height }, () => 0.95 + rand() * 0.07);
+  const slatShade: number[] = Array.from({ length: 4 }, () => 0.86 + rand() * 0.2);
+  const grain: number[] = Array.from({ length: SIZE * height }, () => 0.94 + rand() * 0.1);
   return draw(SIZE, height, (x, y) => {
     const fromFloor = height - 1 - y;
-    const n = noise[y * SIZE + x];
-    if (fromFloor < band) {
-      // Panel lines every half block.
-      const panelEdge = x % 8 === 0 ? 0.85 : 1;
-      return scale(wainscot, n * panelEdge);
-    }
-    if (fromFloor === band) return scale(wainscot, 1.35); // trim
-    return scale(plaster, n);
+    const n = grain[y * SIZE + x];
+    if (fromFloor < band) return scale(skirting, n * (fromFloor === band - 1 ? 1.35 : 1));
+    const slat = Math.floor(x / 4);
+    if (x % 4 === 3) return scale(cedar, 0.55 * n); // gap between slats
+    // Each slat lighter on its left edge, with a long grain streak.
+    const edge = x % 4 === 0 ? 1.1 : 1;
+    const streak = (y * 7 + slat * 13) % 23 < 2 ? 0.9 : 1;
+    return scale(cedar, slatShade[slat] * n * edge * streak);
   });
 }
 
@@ -162,4 +166,21 @@ export function tileTexture(): CanvasTexture {
     const v = 240 * (0.97 + rand() * 0.04);
     return [v, v, v];
   });
+}
+
+/** A soft round glow, white in the middle and fading out, for pools of light. */
+export function glowTexture(): CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    glow.addColorStop(0, 'white');
+    glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, size, size);
+  }
+  return new CanvasTexture(canvas);
 }

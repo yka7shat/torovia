@@ -10,7 +10,7 @@ import {
  * bar's width (the cards overlay its right edge, and they are the only way to
  * switch agents), so on a narrow screen the minimum gives way to that. Where
  * there is room, the drawer also leaves the office OFFICE_MIN_WIDTH_PX (its
- * toolbar and the radio side by side) of what `besidePx` doesn't take, down
+ * toolbar and navigation) of what `besidePx` doesn't take, down
  * to the drawer's own minimum.
  */
 export function clampDrawerWidth(preferredPx: number, viewportPx: number, besidePx = 0): number {

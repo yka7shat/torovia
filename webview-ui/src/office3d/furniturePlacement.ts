@@ -13,6 +13,7 @@ import type { OfficeLayout, PlacedFurniture, SpriteData } from '../office/types.
 import { TileType } from '../office/types.js';
 import {
   buildModel,
+  computerScreenOn,
   type FurnitureKind,
   furnitureKind,
   type ModelBox,
@@ -40,6 +41,7 @@ export interface FurniturePicture {
   width: number;
   height: number;
   rotationY: number;
+  rotationZ?: number;
   mirrored: boolean;
 }
 
@@ -53,10 +55,25 @@ export interface LightPool {
   color: string;
 }
 
-export interface FurnitureScene {
+/** A monitor's "in use" screen, shown while an agent works at it (by the item's uid). */
+export interface ComputerScreen {
+  uid: string;
   boxes: ModelBox[];
+}
+
+export interface FurnitureSelection {
+  uid: string;
+  part?: number;
+}
+
+type PlacedBox = ModelBox & { uid?: string; part?: number };
+
+export interface FurnitureScene {
+  boxes: PlacedBox[];
+  parts: Map<string, string[]>;
   pictures: FurniturePicture[];
   pools: LightPool[];
+  screens: ComputerScreen[];
 }
 
 /** Quarter turns (around the up axis) for each way an item can face. */
@@ -84,13 +101,18 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
     const height = surfaceHeight(item.kind);
     if (height === null) continue;
     forEachTile(item.footprint, (c, r) => {
-      surfaceAt.set(`${c},${r}`, Math.max(height, surfaceAt.get(`${c},${r}`) ?? 0));
+      surfaceAt.set(
+        `${c},${r}`,
+        Math.max(height * scale(item.item.appearance?.height), surfaceAt.get(`${c},${r}`) ?? 0),
+      );
     });
   }
 
-  const boxes: ModelBox[] = [];
+  const boxes: PlacedBox[] = [];
+  const parts = new Map<string, string[]>();
   const pictures: FurniturePicture[] = [];
   const pools: LightPool[] = [];
+  const screens: ComputerScreen[] = [];
   // Desk squares that already hold something (a monitor, a lamp, a mug).
   const taken = new Set<string>();
   for (const item of items) {
@@ -98,14 +120,32 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
     forEachTile(item.footprint, (c, r) => taken.add(`${c},${r}`));
   }
   for (const item of items) {
+    const appearance = item.item.appearance;
+    const widthScale = scale(appearance?.width);
+    const heightScale = scale(appearance?.height);
+    const depthScale = scale(appearance?.depth);
+    const extraTurns = Number.isInteger(appearance?.turns) ? (appearance?.turns ?? 0) % 4 : 0;
+
     if (item.kind === 'wallPicture') {
       const picture = wallPicture(item, layout, tileAt);
-      if (picture) pictures.push(picture);
+      if (picture) {
+        const palette = spriteColors(item.sprite);
+        parts.set(item.uid, palette);
+        pictures.push({
+          ...picture,
+          rotationZ: (extraTurns * Math.PI) / 2,
+          sprite: recolorSprite(item.sprite, item.item, palette),
+          width: picture.width * widthScale,
+          height: picture.height * heightScale,
+          z: picture.z + (depthScale - 1) * 0.12,
+        });
+      }
       continue;
     }
 
-    const turns = QUARTER_TURNS[item.facing] ?? 0;
-    const sideways = turns % 2 === 1;
+    const baseTurns = QUARTER_TURNS[item.facing] ?? 0;
+    const turns = (baseTurns + extraTurns + 4) % 4;
+    const sideways = baseTurns % 2 === 1;
     const { footprint } = item;
     // Centre of the footprint, in the same units as blockPosition.
     const first = blockPosition(footprint.col, footprint.row, cols, rows);
@@ -121,15 +161,17 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
 
     if (item.kind === 'unknown') {
       // No block model yet: stand the sprite up as a picture in its footprint.
+      const palette = spriteColors(item.sprite);
+      parts.set(item.uid, palette);
       pictures.push({
         key: item.uid,
-        sprite: item.sprite,
+        sprite: recolorSprite(item.sprite, item.item, palette),
         x: centerX,
-        y: baseY + item.spriteHeight / 2,
-        z: centerZ,
-        width: item.spriteWidth,
-        height: item.spriteHeight,
-        rotationY: 0,
+        y: baseY + (item.spriteHeight * heightScale) / 2,
+        z: centerZ + (depthScale - 1) * 0.12,
+        width: item.spriteWidth * widthScale,
+        height: item.spriteHeight * heightScale,
+        rotationY: (extraTurns * Math.PI) / 2,
         mirrored: item.facing === 'left',
       });
       continue;
@@ -144,20 +186,117 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       spriteHeight: item.spriteHeight,
       palette: spritePalette(item.sprite),
     });
-    for (const box of model) {
-      const turned = turn(box, turns);
-      const placed = {
+    if (item.kind === 'desk') {
+      const clutter: ModelBox[] = [];
+      addClutter(item, layout, taken, clutter);
+      model.push(
+        ...clutter.map((box) =>
+          turn(
+            {
+              ...box,
+              x: box.x - centerX,
+              z: box.z - centerZ,
+            },
+            (4 - baseTurns) % 4,
+          ),
+        ),
+      );
+    }
+    parts.set(
+      item.uid,
+      model.map((box) => box.color),
+    );
+    const place = (box: ModelBox, index?: number): PlacedBox => {
+      const part = index === undefined ? undefined : appearance?.parts?.[String(index)];
+      const partWidth = scale(part?.width ?? part?.size);
+      const partHeight = scale(part?.height ?? part?.size);
+      const partDepth = scale(part?.depth ?? part?.size);
+      const turned = turn(
+        {
+          ...box,
+          color: validHex(part?.color) ? part.color : tint(box.color, appearance?.color),
+          x: box.x * widthScale,
+          z: box.z * depthScale,
+          y: (box.y + (box.h * (1 - partHeight)) / 2) * heightScale,
+          w: box.w * widthScale * partWidth,
+          d: box.d * depthScale * partDepth,
+          h: box.h * heightScale * partHeight,
+        },
+        turns,
+      );
+      return {
         ...turned,
+        uid: item.uid,
+        part: index,
         x: turned.x + centerX,
         y: turned.y + baseY,
         z: turned.z + centerZ,
       };
+    };
+    model.forEach((box, index) => {
+      const placed = place(box, index);
       boxes.push(placed);
-      if (box.pool) pools.push({ x: placed.x, y: baseY, z: placed.z, ...box.pool });
+      if (box.pool) {
+        pools.push({
+          x: placed.x,
+          y: baseY,
+          z: placed.z,
+          ...box.pool,
+          color: validHex(appearance?.parts?.[String(index)]?.color)
+            ? placed.color
+            : tint(box.pool.color, appearance?.color),
+        });
+      }
+    });
+    if (item.kind === 'computer' && !/_ON/.test(item.entry.type)) {
+      screens.push({ uid: item.uid, boxes: computerScreenOn().map((box) => place(box)) });
     }
-    if (item.kind === 'desk') addClutter(item, layout, taken, boxes);
   }
-  return { boxes, pictures, pools };
+  return { boxes, pictures, pools, screens, parts };
+}
+
+function scale(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(1.25, Math.max(0.65, value))
+    : 1;
+}
+
+function validHex(value: string | undefined): value is string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+/** Keep material shading visible when applying one color to a whole piece. */
+function tint(source: string, color: string | undefined): string {
+  if (!validHex(source) || !validHex(color)) return source;
+  const channels = (hex: string) =>
+    [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+  const [r, g, b] = channels(source);
+  const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return (
+    '#' +
+    channels(color)
+      .map((channel) =>
+        Math.min(255, Math.round(channel * (0.48 + light * 0.85)))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+function spriteColors(sprite: SpriteData): string[] {
+  return [...new Set(sprite.flat().filter(validHex))].sort();
+}
+
+function recolorSprite(sprite: SpriteData, item: PlacedFurniture, palette: string[]): SpriteData {
+  if (!item.appearance) return sprite;
+  const colors = new Map(
+    palette.map((color, index) => {
+      const override = item.appearance?.parts?.[String(index)]?.color;
+      return [color, validHex(override) ? override : tint(color, item.appearance?.color)];
+    }),
+  );
+  return sprite.map((row) => row.map((pixel) => colors.get(pixel) ?? pixel));
 }
 
 /**

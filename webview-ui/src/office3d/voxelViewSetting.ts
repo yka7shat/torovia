@@ -4,7 +4,7 @@ import { VOXEL_CAMERA_MODE_KEY, VOXEL_VIEW_KEY } from '../constants.js';
 
 /**
  * Torovia: whether this browser shows the 3D voxel office (beta) instead of
- * the 2D one. Remembered per browser, like the radio's volume. Settings flips
+ * the 2D one. Remembered per browser. Settings flips
  * it; App reads it to pick which office to draw.
  */
 
@@ -13,7 +13,7 @@ let enabled = readStored();
 
 function readStored(): boolean {
   try {
-    return localStorage.getItem(VOXEL_VIEW_KEY) === '1';
+    return localStorage.getItem(VOXEL_VIEW_KEY) !== '0';
   } catch {
     return false;
   }
@@ -27,7 +27,7 @@ export function setVoxelViewEnabled(next: boolean): void {
   enabled = next;
   try {
     if (next) localStorage.setItem(VOXEL_VIEW_KEY, '1');
-    else localStorage.removeItem(VOXEL_VIEW_KEY);
+    else localStorage.setItem(VOXEL_VIEW_KEY, '0');
   } catch {
     // Not remembered; it still switches for this visit.
   }

@@ -112,7 +112,20 @@ export interface FurnitureCatalogEntry {
   mirrorSide?: boolean;
 }
 
+export interface FurnitureAppearance {
+  color?: string;
+  width?: number;
+  height?: number;
+  depth?: number;
+  turns?: number;
+  parts?: Record<
+    string,
+    { color?: string; size?: number; width?: number; height?: number; depth?: number }
+  >;
+}
+
 export interface PlacedFurniture {
+  appearance?: FurnitureAppearance;
   uid: string;
   type: string; // asset ID from furniture manifest
   col: number;
