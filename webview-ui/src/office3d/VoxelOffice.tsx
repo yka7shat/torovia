@@ -24,6 +24,7 @@ import { AgentCharacters } from './AgentCharacters.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
+import { RealEnvironment } from './RealEnvironment.js';
 import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
 import { RoomLabels } from './RoomLabels.js';
@@ -105,6 +106,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           focus={focus}
           follow={follow}
         />
+        <RealEnvironment />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
         <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
@@ -120,7 +122,8 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
             halfRes
             aoRadius={VOXEL_SSAO_RADIUS}
             intensity={VOXEL_SSAO_INTENSITY}
-            distanceFalloff={0.5}
+            distanceFalloff={0.35}
+            quality="high"
           />
           <Bloom
             ref={bloom}

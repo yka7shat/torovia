@@ -26,6 +26,8 @@ import { blockPosition, type RoomBlocks, type WallBlock } from './roomBlocks.js'
 export const WALL_BRICK = 0;
 export const WALL_INSIDE = 1;
 export const WALL_TRIM = 2;
+/** Tara HQ2: the flat tops of walls: a light coping / painted cap. */
+export const WALL_CAP = 3;
 
 interface Piece {
   wall: WallBlock;
@@ -58,7 +60,7 @@ export function buildWallGeometry(room: RoomBlocks, tiles: readonly number[]): B
   for (const wall of room.walls) wallAt.set(wall.row * cols + wall.col, wall);
 
   // Positions, normals and UVs per material group.
-  const groups = [0, 1, 2].map(() => ({
+  const groups = [0, 1, 2, 3].map(() => ({
     position: [] as number[],
     normal: [] as number[],
     uv: [] as number[],
@@ -96,7 +98,7 @@ export function buildWallGeometry(room: RoomBlocks, tiles: readonly number[]): B
 
       // Top face.
       const isSillOrLintel = wall.window;
-      const topGroup = isSillOrLintel || wall.interior ? WALL_TRIM : WALL_BRICK;
+      const topGroup = isSillOrLintel ? WALL_TRIM : WALL_CAP;
       quad(
         topGroup,
         [

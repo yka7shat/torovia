@@ -896,9 +896,9 @@ export const VOXEL_GROUND_COLOR = '#7a5a3a';
 export const VOXEL_FILL_INTENSITY = 1.55;
 /** Shadow fine-tuning: stops stripy "shadow acne" on lit surfaces. */
 export const VOXEL_SHADOW_BIAS = -0.0005;
-export const VOXEL_SHADOW_NORMAL_BIAS = 0.03;
+export const VOXEL_SHADOW_NORMAL_BIAS = 0.02;
 /** Shadow sharpness (texture size in pixels; higher = crisper, slower). */
-export const VOXEL_SHADOW_MAP_SIZE = 2048;
+export const VOXEL_SHADOW_MAP_SIZE = 4096;
 /** Extra room (in blocks) around the office that the sun's shadows still cover. */
 export const VOXEL_SHADOW_MARGIN = 9;
 /** localStorage key: which 3D camera this browser last used ('dollhouse' | 'side'). */
@@ -954,7 +954,7 @@ export const VOXEL_CEDAR_COLOR = '#b4703f';
 export const VOXEL_SKIRTING_COLOR = '#4a3022';
 /** Skirting board height, in blocks. */
 export const VOXEL_SKIRTING_HEIGHT = 0.16;
-export const VOXEL_TRIM_COLOR = '#6a4a32';
+export const VOXEL_TRIM_COLOR = '#4e5157';
 /** The lawn the office stands on, and how far it reaches past the walls (blocks). */
 export const VOXEL_GRASS_COLOR = '#6fae3c';
 export const VOXEL_GRASS_MARGIN = 30;
@@ -963,12 +963,12 @@ export const VOXEL_GRASS_MARGIN = 30;
 export const VOXEL_FLOOR_TINT_BOOST = 1.12;
 /** Shader post-processing: ambient occlusion radius (blocks) and strength,
  *  bloom on glowing things only, and a soft dark vignette at the edges. */
-export const VOXEL_SSAO_RADIUS = 0.6;
-export const VOXEL_SSAO_INTENSITY = 2.2;
-export const VOXEL_BLOOM_THRESHOLD = 0.92;
-export const VOXEL_BLOOM_STRENGTH = 0.65;
+export const VOXEL_SSAO_RADIUS = 0.45;
+export const VOXEL_SSAO_INTENSITY = 1.6;
+export const VOXEL_BLOOM_THRESHOLD = 1.0;
+export const VOXEL_BLOOM_STRENGTH = 0.4;
 export const VOXEL_BLOOM_RADIUS = 0.55;
-export const VOXEL_VIGNETTE_DARKNESS = 0.38;
+export const VOXEL_VIGNETTE_DARKNESS = 0.22;
 /** Glowing things (screens, lamps, LEDs) are drawn this much brighter than white, so only they bloom. */
 export const VOXEL_GLOW_BOOST = 2.4;
 
@@ -1053,7 +1053,7 @@ export const VOXEL_CEILING_LIGHT_COLOR = '#ffcf94';
 export const VOXEL_CEILING_LIGHT_INTENSITY = 0;
 export const VOXEL_CEILING_LIGHT_RANGE = 3.5;
 /** Caps the 3D view's sharpness on high-density screens, to keep it smooth. */
-export const VOXEL_MAX_PIXEL_RATIO = 1.5;
+export const VOXEL_MAX_PIXEL_RATIO = 2;
 /** Baked soft shadow where the floor meets walls and furniture (ambient occlusion). */
 export const VOXEL_AO_PIXELS_PER_BLOCK = 8;
 export const VOXEL_AO_BLUR_PIXELS = 5;
@@ -1350,3 +1350,21 @@ export const VOXEL_HEADLIGHT_POOL_RADIUS = 2.6;
 
 /** How much of the office the camera frames while following an agent (blocks). */
 export const VOXEL_FOLLOW_FRAME = { width: 12, depth: 9 };
+
+// ── Tara HQ2: realistic office materials ──
+export const HQ2_WALL_CAP_COLOR = '#e4e0d8';
+export const HQ2_SOIL_COLOR = '#3b2a1e';
+export const HQ2_ALUMINIUM_COLOR = '#b9bdc4';
+export const HQ2_KEYCAP_COLOR = '#2b2d33';
+export const HQ2_MOUSE_COLOR = '#e8e9ec';
+export const HQ2_COFFEE_COLOR = '#3a2418';
+export const HQ2_CHROME_COLOR = '#d6d8dc';
+export const HQ2_POLISHED_COLOR = '#cfd2d6';
+export const HQ2_MARBLE_COLOR = '#e6e1d8';
+export const HQ2_BRASS_COLOR = '#b8954a';
+export const HQ2_FABRIC_SHEEN_COLOR = '#ffffff';
+export const HQ2_LEAF_SHEEN_COLOR = '#d8f0a0';
+export const HQ2_GLOW_MID_COLOR = 'rgba(255,255,255,0.55)';
+/** Top of the glass partitions on the walls between rooms (door height). */
+export const HQ2_PARTITION_TOP = 2.2;
+export const HQ2_GLASS_TINT_COLOR = '#d6e6ee';

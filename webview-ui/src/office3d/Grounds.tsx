@@ -30,6 +30,7 @@ import { carParts, placeCar } from './cars.js';
 import type { ModelBox } from './furnitureModels.js';
 import type { LightPool } from './furniturePlacement.js';
 import { liveLight, tintOutdoors } from './liveLight.js';
+import { finishedMeshes } from './realMaterials.js';
 import { blockPosition } from './roomBlocks.js';
 import { type Street, Traffic } from './Traffic.js';
 import { boxMesh, poolMesh } from './voxelMeshes.js';
@@ -103,12 +104,11 @@ function buildObjects(scene: GroundsScene): {
 } {
   const meshes: InstancedMesh[] = [];
   const untint: Array<() => void> = [];
-  const solidMaterial = new MeshStandardMaterial({ roughness: 0.9 });
-  untint.push(tintOutdoors(solidMaterial));
-  const solid = boxMesh(scene.solid, solidMaterial);
-  solid.castShadow = true;
-  solid.receiveShadow = true;
-  meshes.push(solid);
+  // Tara HQ2: real shapes and materials outdoors too; each follows the sky's tint.
+  for (const mesh of finishedMeshes(scene.solid)) {
+    untint.push(tintOutdoors(mesh.material as MeshStandardMaterial));
+    meshes.push(mesh);
+  }
   let glow: MeshBasicMaterial | null = null;
   if (scene.glow.length > 0) {
     glow = new MeshBasicMaterial();
@@ -177,7 +177,17 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
     color: string,
     top = -0.006,
   ): void => {
-    solid.push({ x: cx, z: cz, y: top - 0.02, w, h: 0.02, d, color });
+    solid.push({
+      x: cx,
+      z: cz,
+      y: top - 0.02,
+      w,
+      h: 0.02,
+      d,
+      color,
+      finish: 'concrete',
+      shape: 'box',
+    });
   };
 
   // Stone path all round the building, one block of stone at a time.
@@ -212,6 +222,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
       h: 0.06,
       d: 0.18,
       color: VOXEL_KERB_COLOR,
+      finish: 'concrete',
     });
   }
   // Lanes: a parking strip by the near kerb, then one lane each way.
@@ -278,16 +289,19 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
         h: 0.2,
         d: 2.4,
         color: VOXEL_WOOD_DARK_COLOR,
+        finish: 'wood',
       });
       for (let i = 0; i < 10; i++) {
         solid.push({
           x: bedX + (rand() - 0.5) * 1.3,
           z: z1 + 1.6 + (rand() - 0.5) * 2.1,
           y: 0.18,
-          w: 0.16,
+          w: 0.2,
           h: 0.18 + rand() * 0.12,
-          d: 0.16,
+          d: 0.2,
           color: rand() < 0.4 ? VOXEL_HEDGE_COLOR : pick(VOXEL_FLOWER_COLORS),
+          finish: 'leaf',
+          shape: 'ball',
         });
       }
       bench(solid, walkX + side * (width / 2 + 3.6), sidewalkZ - 0.7);
@@ -302,7 +316,16 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
   // Hedges along the side walls and the back, with gaps every so often.
   for (let z = Math.floor(z0) + 2; z < z1 - 2; z += 4) {
     for (const x of [x0 - 0.25, x1 + 0.25]) {
-      solid.push({ x, z: z + 1.5, y: -0.02, w: 0.5, h: 0.5, d: 3, color: VOXEL_HEDGE_COLOR });
+      solid.push({
+        x,
+        z: z + 1.5,
+        y: -0.02,
+        w: 0.6,
+        h: 0.6,
+        d: 3,
+        color: VOXEL_HEDGE_COLOR,
+        finish: 'leaf',
+      });
     }
   }
   for (let x = Math.floor(x0) + 2; x < x1 - 2; x += 5) {
@@ -311,17 +334,37 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
       z: z0 - 0.25,
       y: -0.02,
       w: 4,
-      h: 0.55,
-      d: 0.5,
+      h: 0.6,
+      d: 0.6,
       color: VOXEL_HEDGE_COLOR,
+      finish: 'leaf',
     });
   }
 
   // Street lamps along the near sidewalk.
   for (let x = streetX0 + 4; x < streetX1; x += 9) {
     const z = roadZ - 0.35;
-    solid.push({ x, z, y: 0, w: 0.16, h: 3.2, d: 0.16, color: VOXEL_STREET_LAMP_COLOR });
-    solid.push({ x, z: z + 0.35, y: 3.1, w: 0.12, h: 0.1, d: 0.8, color: VOXEL_STREET_LAMP_COLOR });
+    solid.push({
+      x,
+      z,
+      y: 0,
+      w: 0.12,
+      h: 3.2,
+      d: 0.12,
+      color: VOXEL_STREET_LAMP_COLOR,
+      finish: 'metal',
+      shape: 'cyl',
+    });
+    solid.push({
+      x,
+      z: z + 0.35,
+      y: 3.1,
+      w: 0.08,
+      h: 0.07,
+      d: 0.8,
+      color: VOXEL_STREET_LAMP_COLOR,
+      finish: 'metal',
+    });
     solid.push({
       x,
       z: z + 0.7,
@@ -330,6 +373,7 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
       h: 0.18,
       d: 0.45,
       color: VOXEL_STREET_LAMP_COLOR,
+      finish: 'metal',
     });
     glow.push({
       x,
@@ -390,7 +434,10 @@ function buildGrounds(layout: OfficeLayout): GroundsScene {
 
 const mid = (a: number, b: number): number => (a + b) / 2;
 
-/** A voxel tree: a trunk and a few stacked blocks of leaves, slightly off-centre. */
+/**
+ * Tara HQ2: a real-looking tree: a tapering round trunk with a couple of
+ * branches, and a full crown of overlapping leaf spheres in a few greens.
+ */
 function tree(
   solid: ModelBox[],
   x: number,
@@ -399,38 +446,104 @@ function tree(
   pick: <T>(list: readonly T[]) => T,
 ): void {
   const size = 0.8 + rand() * 0.5;
-  const trunk = 1.4 * size;
+  const trunk = 1.5 * size;
   // Mostly green; now and then an autumn tree for a little warmth.
   const leaves =
     rand() < 0.14 ? pick(VOXEL_LEAF_COLORS.slice(4)) : pick(VOXEL_LEAF_COLORS.slice(0, 4));
-  solid.push({ x, z, y: -0.02, w: 0.36, h: trunk + 0.5, d: 0.36, color: VOXEL_TRUNK_COLOR });
-  const layers: Array<[number, number]> = [
-    [2.4, 0.9],
-    [2.0, 0.8],
-    [1.3, 0.6],
-  ];
-  let y = trunk;
-  layers.forEach(([w, h], i) => {
-    const ox = (rand() - 0.5) * 0.3;
-    const oz = (rand() - 0.5) * 0.3;
+  const bark = { color: VOXEL_TRUNK_COLOR, finish: 'wood' as const, shape: 'cyl' as const };
+  solid.push({ x, z, y: -0.02, w: 0.3 * size, h: trunk + 0.6, d: 0.3 * size, ...bark });
+  solid.push({ x, z, y: -0.02, w: 0.42 * size, h: 0.25, d: 0.42 * size, ...bark });
+  // Crown: a big central mass and a ring of smaller clumps around and above it.
+  const crownY = trunk + 0.1;
+  const r = 1.15 * size;
+  solid.push({
+    x,
+    z,
+    y: crownY - r * 0.2,
+    w: r * 2,
+    h: r * 1.7,
+    d: r * 2,
+    color: shadeHex(leaves, 0.92),
+    finish: 'leaf',
+    shape: 'ball',
+  });
+  const clumps = 7;
+  for (let i = 0; i < clumps; i++) {
+    const a = (i / clumps) * Math.PI * 2 + rand() * 0.6;
+    const k = 0.55 + rand() * 0.35;
+    const cr = r * (0.55 + rand() * 0.3);
     solid.push({
-      x: x + ox,
-      z: z + oz,
-      y,
-      w: w * size,
-      h: h * size,
-      d: w * size * (0.9 + rand() * 0.2),
-      color: i === 1 ? shadeHex(leaves, 1.08) : leaves,
+      x: x + Math.cos(a) * r * k,
+      z: z + Math.sin(a) * r * k,
+      y: crownY + rand() * r * 0.6,
+      w: cr * 2,
+      h: cr * 1.8,
+      d: cr * 2,
+      color: shadeHex(leaves, 0.9 + rand() * 0.25),
+      finish: 'leaf',
+      shape: 'ball',
     });
-    y += h * size * 0.85;
+  }
+  solid.push({
+    x: x + (rand() - 0.5) * 0.3,
+    z: z + (rand() - 0.5) * 0.3,
+    y: crownY + r * 0.7,
+    w: r * 1.3,
+    h: r * 1.1,
+    d: r * 1.3,
+    color: shadeHex(leaves, 1.12),
+    finish: 'leaf',
+    shape: 'ball',
   });
 }
 
 function bench(solid: ModelBox[], x: number, z: number): void {
-  solid.push({ x, z, y: 0.32, w: 1.6, h: 0.08, d: 0.5, color: VOXEL_WOOD_DARK_COLOR });
-  solid.push({ x, z: z - 0.24, y: 0.4, w: 1.6, h: 0.4, d: 0.06, color: VOXEL_WOOD_DARK_COLOR });
+  // Slatted timber bench on cast-iron ends.
+  for (const dz of [-0.16, -0.05, 0.06, 0.17]) {
+    solid.push({
+      x,
+      z: z + dz,
+      y: 0.36,
+      w: 1.6,
+      h: 0.04,
+      d: 0.09,
+      color: VOXEL_WOOD_DARK_COLOR,
+      finish: 'wood',
+    });
+  }
+  for (const dy of [0.48, 0.6, 0.72]) {
+    solid.push({
+      x,
+      z: z - 0.24,
+      y: dy,
+      w: 1.6,
+      h: 0.08,
+      d: 0.035,
+      color: VOXEL_WOOD_DARK_COLOR,
+      finish: 'wood',
+    });
+  }
   for (const dx of [-0.65, 0.65]) {
-    solid.push({ x: x + dx, z, y: 0, w: 0.08, h: 0.32, d: 0.45, color: VOXEL_STREET_LAMP_COLOR });
+    solid.push({
+      x: x + dx,
+      z,
+      y: 0,
+      w: 0.05,
+      h: 0.36,
+      d: 0.45,
+      color: VOXEL_STREET_LAMP_COLOR,
+      finish: 'metal',
+    });
+    solid.push({
+      x: x + dx,
+      z: z - 0.24,
+      y: 0.36,
+      w: 0.05,
+      h: 0.44,
+      d: 0.04,
+      color: VOXEL_STREET_LAMP_COLOR,
+      finish: 'metal',
+    });
   }
 }
 

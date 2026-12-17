@@ -1,4 +1,13 @@
 import {
+  HQ2_ALUMINIUM_COLOR,
+  HQ2_BRASS_COLOR,
+  HQ2_CHROME_COLOR,
+  HQ2_COFFEE_COLOR,
+  HQ2_KEYCAP_COLOR,
+  HQ2_MARBLE_COLOR,
+  HQ2_MOUSE_COLOR,
+  HQ2_POLISHED_COLOR,
+  HQ2_SOIL_COLOR,
   VOXEL_APPLIANCE_COLOR,
   VOXEL_APPLIANCE_SHADE_COLOR,
   VOXEL_ARCADE_MARQUEE_COLOR,
@@ -62,6 +71,7 @@ import {
   VOXEL_WORKTOP_COLOR,
 } from '../constants.js';
 import type { SpriteData } from '../office/types.js';
+import type { Finish, Shape } from './realMaterials.js';
 
 /**
  * Torovia: block models for the office furniture.
@@ -88,6 +98,12 @@ export interface ModelBox {
   glow?: boolean;
   /** Also throws a baked pool of light on the surface it stands on (lamps, screens). */
   pool?: { radius: number; strength: number; color: string };
+  /** Tara HQ2: what the part is made of (default: the furniture kind's usual finish). */
+  finish?: Finish;
+  /** Tara HQ2: the part's shape (default: a box with softened edges). */
+  shape?: Shape;
+  /** Tara HQ2: turn around the up axis, in radians (for spokes and angled parts). */
+  rotY?: number;
 }
 
 /** What a piece of furniture is, as far as the 3D view cares. */
@@ -382,34 +398,72 @@ export function buildModel(input: ModelInput): ModelBox[] {
 function legs(w: number, d: number, height: number, size: number, color: string): ModelBox[] {
   const lx = w / 2 - size / 2;
   const lz = d / 2 - size / 2;
+  // Tara HQ2: round legs.
   return [
     [-lx, -lz],
     [lx, -lz],
     [-lx, lz],
     [lx, lz],
-  ].map(([x, z]) => ({ x, z, y: 0, w: size, h: height, d: size, color }));
+  ].map(([x, z]) => ({ x, z, y: 0, w: size, h: height, d: size, color, shape: 'cyl' as const }));
 }
 
 function table({ width, depth, palette }: ModelInput, height: number): ModelBox[] {
-  const w = width - 0.1;
-  const d = depth - 0.1;
-  const top = 0.045;
-  return [
-    { x: 0, z: 0, y: height - top, w, h: top, d, color: palette.main },
-    // A thin edge band in a lighter shade catches the light like a real oak top.
-    {
-      x: 0,
-      z: d / 2 - 0.006,
-      y: height - top,
-      w,
-      h: top,
-      d: 0.012,
-      color: shade(palette.main, 1.12),
-    },
-    // A slim apron under the top, set back from the edge.
-    { x: 0, z: 0, y: height - top - 0.05, w: w - 0.16, h: 0.05, d: d - 0.16, color: palette.dark },
-    ...legs(w - 0.12, d - 0.12, height - top, 0.055, palette.dark),
+  // Tara HQ2: a modern desk: a 3 cm oak top with a soft edge, a slim powder-
+  // coated steel frame (rails under the top, square legs inset from the ends)
+  // and a modesty panel at the back.
+  const w = width - 0.06;
+  const d = depth - 0.08;
+  const top = 0.03;
+  const frame = VOXEL_CHAIR_FRAME_COLOR;
+  const legH = height - top;
+  const lx = w / 2 - 0.09;
+  const lz = d / 2 - 0.07;
+  const boxes: ModelBox[] = [
+    { x: 0, z: 0, y: height - top, w, h: top, d, color: shade(palette.main, 1.04), finish: 'wood' },
+    // Rails under the top along both long sides.
+    { x: 0, z: -lz, y: legH - 0.05, w: w - 0.18, h: 0.05, d: 0.035, color: frame, finish: 'metal' },
+    { x: 0, z: lz, y: legH - 0.05, w: w - 0.18, h: 0.05, d: 0.035, color: frame, finish: 'metal' },
   ];
+  for (const x of [-lx, lx]) {
+    for (const z of [-lz, lz]) {
+      boxes.push({
+        x,
+        z,
+        y: 0,
+        w: 0.045,
+        h: legH,
+        d: 0.045,
+        color: frame,
+        finish: 'metal',
+        shape: 'box',
+      });
+    }
+    // Floor glide under each end.
+    boxes.push({
+      x,
+      z: 0,
+      y: 0,
+      w: 0.05,
+      h: 0.02,
+      d: d - 0.1,
+      color: frame,
+      finish: 'metal',
+      shape: 'box',
+    });
+  }
+  if (height > 0.6) {
+    boxes.push({
+      x: 0,
+      z: -lz + 0.03,
+      y: legH - 0.36,
+      w: w - 0.3,
+      h: 0.3,
+      d: 0.015,
+      color: shade(palette.main, 0.92),
+      finish: 'wood',
+    });
+  }
+  return boxes;
 }
 
 function chair({ width, depth, palette }: ModelInput, cushioned: boolean): ModelBox[] {
@@ -578,6 +632,9 @@ function shelf({ width, depth, spriteHeight, palette }: ModelInput): ModelBox[] 
           h: bh,
           d: d - 0.12,
           color: colors[book % colors.length],
+          // Tara HQ2: cloth-bound books with square spines.
+          finish: 'paper',
+          shape: 'box',
         });
       }
       x += bw + 0.01;
@@ -588,53 +645,81 @@ function shelf({ width, depth, spriteHeight, palette }: ModelInput): ModelBox[] 
 }
 
 /** A leafy voxel bush: a wide layer, a smaller layer on top, and a tip. */
+/**
+ * Tara HQ2: a leafy crown: overlapping leaf clusters (spheres) in two or three
+ * greens, fuller at the bottom, so a plant reads as foliage, not a cube.
+ */
 function foliage(baseY: number, scale: number, palette: Palette): ModelBox[] {
   const leaf = palette.leaf;
-  const dark = shade(leaf, 0.75);
-  const light = shade(leaf, 1.2);
+  const tones = [shade(leaf, 0.72), shade(leaf, 0.88), leaf, shade(leaf, 1.15)];
   const c = 0.2 * scale;
   const boxes: ModelBox[] = [];
-  for (const [x, z] of [
-    [-1, -1],
-    [0, -1],
-    [1, -1],
-    [-1, 0],
-    [0, 0],
-    [1, 0],
-    [-1, 1],
-    [0, 1],
-    [1, 1],
-  ]) {
-    // Corners sit a little lower and darker, so the bush looks round.
-    const corner = x !== 0 && z !== 0;
+  const clusters: Array<[number, number, number, number]> = [
+    [0, 0, 0.9, 2.0],
+    [-0.9, -0.3, 0.4, 1.3],
+    [0.85, -0.2, 0.5, 1.35],
+    [-0.3, 0.85, 0.45, 1.25],
+    [0.4, -0.85, 0.55, 1.2],
+    [0.6, 0.7, 0.9, 1.1],
+    [-0.6, -0.65, 1.0, 1.1],
+    [0.1, 0.1, 1.7, 1.2],
+    [-0.35, 0.3, 2.3, 0.9],
+    [0.3, -0.2, 2.6, 0.7],
+  ];
+  clusters.forEach(([x, z, y, r], i) => {
     boxes.push({
       x: x * c,
       z: z * c,
-      y: baseY - (corner ? c * 0.4 : 0),
-      w: c,
-      h: c,
-      d: c,
-      color: corner ? dark : leaf,
+      y: baseY + y * c - r * c * 0.5,
+      w: r * c * 1.6,
+      h: r * c * 1.4,
+      d: r * c * 1.6,
+      color: tones[(i * 3 + 1) % tones.length],
+      finish: 'leaf',
+      shape: 'ball',
     });
-  }
-  for (const [x, z] of [
-    [-0.5, -0.5],
-    [0.5, -0.5],
-    [-0.5, 0.5],
-    [0.5, 0.5],
-  ]) {
-    boxes.push({ x: x * c, z: z * c, y: baseY + c, w: c, h: c, d: c, color: leaf });
-  }
-  boxes.push({ x: 0, z: 0, y: baseY + c * 2, w: c, h: c, d: c, color: light });
+  });
   return boxes;
 }
 
 function pot(scale: number, palette: Palette): ModelBox[] {
-  const w = 0.36 * scale;
+  // Tara HQ2: a round glazed planter with a rim and dark soil.
+  const w = 0.34 * scale;
   const h = 0.3 * scale;
   return [
-    { x: 0, z: 0, y: 0, w: w * 0.85, h: h * 0.8, d: w * 0.85, color: palette.pot },
-    { x: 0, z: 0, y: h * 0.8, w, h: h * 0.2, d: w, color: shade(palette.pot, 1.15) },
+    {
+      x: 0,
+      z: 0,
+      y: 0,
+      w: w * 0.82,
+      h: h * 0.9,
+      d: w * 0.82,
+      color: palette.pot,
+      finish: 'ceramic',
+      shape: 'cyl',
+    },
+    {
+      x: 0,
+      z: 0,
+      y: h * 0.82,
+      w,
+      h: h * 0.18,
+      d: w,
+      color: shade(palette.pot, 1.08),
+      finish: 'ceramic',
+      shape: 'cyl',
+    },
+    {
+      x: 0,
+      z: 0,
+      y: h * 0.96,
+      w: w * 0.86,
+      h: 0.02,
+      d: w * 0.86,
+      color: HQ2_SOIL_COLOR,
+      finish: 'concrete',
+      shape: 'cyl',
+    },
   ];
 }
 
@@ -643,20 +728,35 @@ function plant({ palette }: ModelInput, scale: number): ModelBox[] {
   const stem = 0.15 * scale;
   return [
     ...pot(scale, palette),
-    { x: 0, z: 0, y: potHeight, w: 0.06, h: stem, d: 0.06, color: shade(palette.leaf, 0.6) },
+    {
+      x: 0,
+      z: 0,
+      y: potHeight,
+      w: 0.035,
+      h: stem + 0.1,
+      d: 0.035,
+      color: shade(palette.leaf, 0.5),
+      finish: 'wood',
+      shape: 'cyl',
+    },
     ...foliage(potHeight + stem, scale, palette),
   ];
 }
 
 function cactus({ palette }: ModelInput): ModelBox[] {
   const green = palette.leaf;
+  const part = { finish: 'leaf' as const, shape: 'cyl' as const };
+  const cap = { finish: 'leaf' as const, shape: 'ball' as const };
   return [
     ...pot(1, palette),
-    { x: 0, z: 0, y: 0.3, w: 0.18, h: 0.7, d: 0.18, color: green },
-    { x: -0.15, z: 0, y: 0.5, w: 0.12, h: 0.08, d: 0.1, color: green },
-    { x: -0.2, z: 0, y: 0.5, w: 0.08, h: 0.25, d: 0.08, color: green },
-    { x: 0.14, z: 0, y: 0.62, w: 0.1, h: 0.08, d: 0.1, color: shade(green, 0.85) },
-    { x: 0.19, z: 0, y: 0.62, w: 0.08, h: 0.2, d: 0.08, color: shade(green, 0.85) },
+    { x: 0, z: 0, y: 0.28, w: 0.17, h: 0.62, d: 0.17, color: green, ...part },
+    { x: 0, z: 0, y: 0.82, w: 0.17, h: 0.16, d: 0.17, color: green, ...cap },
+    { x: -0.12, z: 0, y: 0.5, w: 0.14, h: 0.07, d: 0.08, color: green, finish: 'leaf' },
+    { x: -0.19, z: 0, y: 0.5, w: 0.08, h: 0.22, d: 0.08, color: green, ...part },
+    { x: -0.19, z: 0, y: 0.68, w: 0.08, h: 0.08, d: 0.08, color: green, ...cap },
+    { x: 0.12, z: 0, y: 0.6, w: 0.12, h: 0.07, d: 0.08, color: shade(green, 0.9), finish: 'leaf' },
+    { x: 0.18, z: 0, y: 0.6, w: 0.08, h: 0.17, d: 0.08, color: shade(green, 0.9), ...part },
+    { x: 0.18, z: 0, y: 0.73, w: 0.08, h: 0.08, d: 0.08, color: shade(green, 0.9), ...cap },
   ];
 }
 
@@ -698,24 +798,27 @@ function hangingPlant({ depth, palette }: ModelInput): ModelBox[] {
 }
 
 function computer({ type }: ModelInput): ModelBox[] {
+  // Tara HQ2: a modern monitor: a slim aluminium stand on an oval foot, a thin
+  // black bezel around a bright panel, a low aluminium keyboard and a mouse.
   const on = /_ON/.test(type);
   const body = VOXEL_MONITOR_COLOR;
+  const alu = HQ2_ALUMINIUM_COLOR;
   const screenY = 0.2;
   const screenH = 0.34;
   const screenW = 0.6;
   const front = -0.02;
   const boxes: ModelBox[] = [
-    // Stand, neck and a thin bezel.
-    { x: 0, z: -0.08, y: 0, w: 0.26, h: 0.025, d: 0.18, color: body },
-    { x: 0, z: -0.1, y: 0.025, w: 0.06, h: 0.2, d: 0.04, color: body },
+    { x: 0, z: -0.08, y: 0, w: 0.24, h: 0.012, d: 0.16, color: alu, finish: 'metal', shape: 'cyl' },
+    { x: 0, z: -0.1, y: 0.012, w: 0.05, h: 0.21, d: 0.018, color: alu, finish: 'metal' },
     {
       x: 0,
-      z: -0.07,
-      y: screenY - 0.02,
-      w: screenW + 0.04,
-      h: screenH + 0.04,
-      d: 0.05,
+      z: -0.065,
+      y: screenY - 0.012,
+      w: screenW + 0.024,
+      h: screenH + 0.024,
+      d: 0.03,
       color: body,
+      finish: 'plastic',
     },
     // The screen glows either way: bright with app windows when in use, dim when idle.
     {
@@ -724,7 +827,7 @@ function computer({ type }: ModelInput): ModelBox[] {
       y: screenY,
       w: screenW,
       h: screenH,
-      d: 0.01,
+      d: 0.008,
       color: on ? VOXEL_SCREEN_UI_BG : VOXEL_SCREEN_IDLE_COLOR,
       glow: true,
       pool: {
@@ -733,10 +836,30 @@ function computer({ type }: ModelInput): ModelBox[] {
         color: on ? VOXEL_SCREEN_UI_BG : VOXEL_SCREEN_IDLE_COLOR,
       },
     },
-    // Keyboard and mouse in front of the screen.
-    { x: -0.02, z: 0.22, y: 0, w: 0.42, h: 0.025, d: 0.14, color: shade(body, 1.4) },
-    { x: -0.02, z: 0.22, y: 0.025, w: 0.38, h: 0.008, d: 0.1, color: shade(body, 2) },
-    { x: 0.3, z: 0.24, y: 0, w: 0.05, h: 0.025, d: 0.08, color: shade(body, 1.4) },
+    // Keyboard: aluminium slab with dark keys; mouse: a rounded pebble.
+    { x: -0.02, z: 0.22, y: 0, w: 0.42, h: 0.014, d: 0.13, color: alu, finish: 'metal' },
+    {
+      x: -0.02,
+      z: 0.22,
+      y: 0.012,
+      w: 0.39,
+      h: 0.006,
+      d: 0.11,
+      color: HQ2_KEYCAP_COLOR,
+      finish: 'plastic',
+      shape: 'box',
+    },
+    {
+      x: 0.3,
+      z: 0.24,
+      y: 0,
+      w: 0.06,
+      h: 0.03,
+      d: 0.1,
+      color: HQ2_MOUSE_COLOR,
+      finish: 'plastic',
+      shape: 'ball',
+    },
   ];
   if (on) {
     // App windows: a title bar and a few lines of text, in the UI colours.
@@ -806,16 +929,65 @@ const SCREEN_LINES: ReadonlyArray<[number, number, number, number]> = [
 
 function mug({ palette }: ModelInput): ModelBox[] {
   return [
-    { x: 0, z: 0, y: 0, w: 0.12, h: 0.13, d: 0.12, color: palette.light },
-    { x: 0.08, z: 0, y: 0.03, w: 0.04, h: 0.07, d: 0.03, color: palette.light },
-    { x: 0, z: 0, y: 0.11, w: 0.08, h: 0.025, d: 0.08, color: palette.dark },
+    {
+      x: 0,
+      z: 0,
+      y: 0,
+      w: 0.09,
+      h: 0.1,
+      d: 0.09,
+      color: palette.light,
+      finish: 'ceramic',
+      shape: 'cyl',
+    },
+    {
+      x: 0.055,
+      z: 0,
+      y: 0.025,
+      w: 0.035,
+      h: 0.055,
+      d: 0.015,
+      color: palette.light,
+      finish: 'ceramic',
+    },
+    {
+      x: 0,
+      z: 0,
+      y: 0.085,
+      w: 0.075,
+      h: 0.01,
+      d: 0.075,
+      color: HQ2_COFFEE_COLOR,
+      finish: 'ceramic',
+      shape: 'cyl',
+    },
   ];
 }
 
 function bin({ palette }: ModelInput): ModelBox[] {
   return [
-    { x: 0, z: 0, y: 0, w: 0.32, h: 0.36, d: 0.32, color: palette.main },
-    { x: 0, z: 0, y: 0.36, w: 0.36, h: 0.04, d: 0.36, color: palette.dark },
+    {
+      x: 0,
+      z: 0,
+      y: 0,
+      w: 0.3,
+      h: 0.36,
+      d: 0.3,
+      color: palette.main,
+      finish: 'metal',
+      shape: 'cyl',
+    },
+    {
+      x: 0,
+      z: 0,
+      y: 0.35,
+      w: 0.31,
+      h: 0.02,
+      d: 0.31,
+      color: shade(palette.main, 1.2),
+      finish: 'chrome',
+      shape: 'cyl',
+    },
   ];
 }
 
@@ -1136,21 +1308,53 @@ function fridge({ depth }: ModelInput): ModelBox[] {
 }
 
 function lamp(): ModelBox[] {
+  // Tara HQ2: an architect's desk lamp: round weighted base, thin chrome arm,
+  // a round shade and a warm bulb.
   const body = VOXEL_LAMP_COLOR;
   return [
-    { x: 0.08, z: 0, y: 0, w: 0.16, h: 0.025, d: 0.16, color: body },
-    { x: 0.1, z: 0, y: 0.025, w: 0.03, h: 0.26, d: 0.03, color: body },
-    { x: 0.03, z: 0, y: 0.27, w: 0.17, h: 0.03, d: 0.03, color: body },
-    { x: -0.07, z: 0, y: 0.2, w: 0.16, h: 0.09, d: 0.13, color: body },
+    { x: 0.08, z: 0, y: 0, w: 0.15, h: 0.025, d: 0.15, color: body, finish: 'metal', shape: 'cyl' },
+    {
+      x: 0.08,
+      z: 0,
+      y: 0.025,
+      w: 0.018,
+      h: 0.27,
+      d: 0.018,
+      color: HQ2_CHROME_COLOR,
+      finish: 'chrome',
+      shape: 'cyl',
+    },
+    {
+      x: 0.005,
+      z: 0,
+      y: 0.285,
+      w: 0.16,
+      h: 0.016,
+      d: 0.016,
+      color: HQ2_CHROME_COLOR,
+      finish: 'chrome',
+    },
+    {
+      x: -0.07,
+      z: 0,
+      y: 0.2,
+      w: 0.14,
+      h: 0.09,
+      d: 0.14,
+      color: body,
+      finish: 'metal',
+      shape: 'cyl',
+    },
     {
       x: -0.07,
       z: 0,
       y: 0.19,
-      w: 0.11,
+      w: 0.1,
       h: 0.012,
-      d: 0.09,
+      d: 0.1,
       color: VOXEL_LAMP_BULB_COLOR,
       glow: true,
+      shape: 'cyl',
       pool: {
         radius: VOXEL_LAMP_POOL_RADIUS,
         strength: VOXEL_LAMP_POOL_STRENGTH,
@@ -1161,32 +1365,120 @@ function lamp(): ModelBox[] {
 }
 
 function officeChair({ palette }: ModelInput): ModelBox[] {
+  // Tara HQ2: an ergonomic task chair: five-spoke polished base on round
+  // casters, a chrome gas lift, a padded fabric seat, a curved mesh back on a
+  // spine, and loop armrests.
   const frame = VOXEL_CHAIR_FRAME_COLOR;
   const fabric = palette.main;
-  const seatY = VOXEL_SEAT_HEIGHT - 0.1;
+  const seatY = VOXEL_SEAT_HEIGHT - 0.09;
   const boxes: ModelBox[] = [
-    // Five-star base (drawn as a cross plus wheels), gas lift.
-    { x: 0, z: 0, y: 0.05, w: 0.56, h: 0.04, d: 0.07, color: frame },
-    { x: 0, z: 0, y: 0.05, w: 0.07, h: 0.04, d: 0.56, color: frame },
-    { x: 0, z: 0, y: 0.09, w: 0.06, h: seatY - 0.09, d: 0.06, color: VOXEL_METAL_COLOR },
-    // Seat cushion with a lighter top, backrest on its post, armrests.
-    { x: 0, z: 0.02, y: seatY, w: 0.52, h: 0.1, d: 0.5, color: fabric },
-    { x: 0, z: 0.02, y: seatY + 0.1, w: 0.46, h: 0.015, d: 0.44, color: palette.light },
-    { x: 0, z: -0.25, y: seatY + 0.02, w: 0.06, h: 0.16, d: 0.04, color: frame },
-    { x: 0, z: -0.26, y: seatY + 0.16, w: 0.48, h: 0.5, d: 0.08, color: fabric },
-    { x: 0, z: -0.215, y: seatY + 0.2, w: 0.4, h: 0.4, d: 0.01, color: palette.light },
-    { x: -0.27, z: 0, y: seatY + 0.1, w: 0.04, h: 0.16, d: 0.04, color: frame },
-    { x: 0.27, z: 0, y: seatY + 0.1, w: 0.04, h: 0.16, d: 0.04, color: frame },
-    { x: -0.27, z: 0.02, y: seatY + 0.26, w: 0.06, h: 0.03, d: 0.26, color: frame },
-    { x: 0.27, z: 0.02, y: seatY + 0.26, w: 0.06, h: 0.03, d: 0.26, color: frame },
+    {
+      x: 0,
+      z: 0,
+      y: 0.07,
+      w: 0.09,
+      h: 0.05,
+      d: 0.09,
+      color: frame,
+      finish: 'plastic',
+      shape: 'cyl',
+    },
+    {
+      x: 0,
+      z: 0,
+      y: 0.1,
+      w: 0.05,
+      h: seatY - 0.12,
+      d: 0.05,
+      color: HQ2_POLISHED_COLOR,
+      finish: 'chrome',
+      shape: 'cyl',
+    },
+    { x: 0, z: 0.01, y: seatY - 0.04, w: 0.2, h: 0.05, d: 0.22, color: frame, finish: 'plastic' },
+    // Seat: a soft cushion on a shell.
+    { x: 0, z: 0.02, y: seatY, w: 0.5, h: 0.04, d: 0.48, color: frame, finish: 'plastic' },
+    {
+      x: 0,
+      z: 0.025,
+      y: seatY + 0.03,
+      w: 0.48,
+      h: 0.075,
+      d: 0.46,
+      color: fabric,
+      finish: 'fabric',
+    },
+    // Spine and back.
+    { x: 0, z: -0.25, y: seatY, w: 0.07, h: 0.22, d: 0.035, color: frame, finish: 'plastic' },
+    { x: 0, z: -0.27, y: seatY + 0.17, w: 0.46, h: 0.52, d: 0.05, color: frame, finish: 'plastic' },
+    { x: 0, z: -0.25, y: seatY + 0.2, w: 0.4, h: 0.46, d: 0.02, color: fabric, finish: 'fabric' },
+    // Armrests: a post and a padded top each side.
+    {
+      x: -0.27,
+      z: -0.02,
+      y: seatY + 0.02,
+      w: 0.03,
+      h: 0.2,
+      d: 0.03,
+      color: frame,
+      finish: 'plastic',
+    },
+    {
+      x: 0.27,
+      z: -0.02,
+      y: seatY + 0.02,
+      w: 0.03,
+      h: 0.2,
+      d: 0.03,
+      color: frame,
+      finish: 'plastic',
+    },
+    {
+      x: -0.27,
+      z: 0.01,
+      y: seatY + 0.22,
+      w: 0.06,
+      h: 0.03,
+      d: 0.24,
+      color: frame,
+      finish: 'rubber',
+    },
+    {
+      x: 0.27,
+      z: 0.01,
+      y: seatY + 0.22,
+      w: 0.06,
+      h: 0.03,
+      d: 0.24,
+      color: frame,
+      finish: 'rubber',
+    },
   ];
-  for (const [x, z] of [
-    [-0.26, 0],
-    [0.26, 0],
-    [0, -0.26],
-    [0, 0.26],
-  ]) {
-    boxes.push({ x, z, y: 0, w: 0.07, h: 0.05, d: 0.07, color: frame });
+  // Five spokes, each ending in a twin-wheel caster.
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + Math.PI / 2;
+    const reach = 0.3;
+    boxes.push({
+      x: (Math.cos(a) * reach) / 2,
+      z: (Math.sin(a) * reach) / 2,
+      y: 0.065,
+      w: reach,
+      h: 0.03,
+      d: 0.045,
+      rotY: -a,
+      color: HQ2_POLISHED_COLOR,
+      finish: 'chrome',
+    });
+    boxes.push({
+      x: Math.cos(a) * reach,
+      z: Math.sin(a) * reach,
+      y: 0,
+      w: 0.055,
+      h: 0.055,
+      d: 0.055,
+      color: frame,
+      finish: 'plastic',
+      shape: 'ball',
+    });
   }
   return boxes;
 }
@@ -1506,26 +1798,68 @@ function bed({ palette, depth }: ModelInput): ModelBox[] {
 }
 
 function floorLamp(): ModelBox[] {
+  // Tara HQ2: a round marble base, a slim brass pole and a linen drum shade.
   return [
-    { x: 0, z: 0, y: 0, w: 0.32, h: 0.04, d: 0.32, color: VOXEL_LAMP_COLOR },
-    { x: 0, z: 0, y: 0.04, w: 0.04, h: 1.45, d: 0.04, color: VOXEL_LAMP_COLOR },
-    { x: 0, z: 0, y: 1.42, w: 0.46, h: 0.34, d: 0.46, color: VOXEL_FLOOR_LAMP_SHADE_COLOR },
+    {
+      x: 0,
+      z: 0,
+      y: 0,
+      w: 0.3,
+      h: 0.035,
+      d: 0.3,
+      color: HQ2_MARBLE_COLOR,
+      finish: 'stone',
+      shape: 'cyl',
+    },
+    {
+      x: 0,
+      z: 0,
+      y: 0.035,
+      w: 0.025,
+      h: 1.42,
+      d: 0.025,
+      color: HQ2_BRASS_COLOR,
+      finish: 'chrome',
+      shape: 'cyl',
+    },
+    {
+      x: 0,
+      z: 0,
+      y: 1.42,
+      w: 0.46,
+      h: 0.32,
+      d: 0.46,
+      color: VOXEL_FLOOR_LAMP_SHADE_COLOR,
+      finish: 'fabric',
+      shape: 'cyl',
+    },
     {
       x: 0,
       z: 0,
       y: 1.41,
-      w: 0.36,
+      w: 0.4,
       h: 0.012,
-      d: 0.36,
+      d: 0.4,
       color: VOXEL_LAMP_BULB_COLOR,
       glow: true,
+      shape: 'cyl',
       pool: {
         radius: VOXEL_FLOOR_LAMP_POOL_RADIUS,
         strength: VOXEL_FLOOR_LAMP_POOL_STRENGTH,
         color: VOXEL_LAMP_BULB_COLOR,
       },
     },
-    { x: 0, z: 0, y: 1.76, w: 0.3, h: 0.01, d: 0.3, color: VOXEL_LAMP_BULB_COLOR, glow: true },
+    {
+      x: 0,
+      z: 0,
+      y: 1.74,
+      w: 0.4,
+      h: 0.01,
+      d: 0.4,
+      color: VOXEL_LAMP_BULB_COLOR,
+      glow: true,
+      shape: 'cyl',
+    },
   ];
 }
 
@@ -1557,10 +1891,31 @@ function neonSign({ width }: ModelInput): ModelBox[] {
 
 function beanBag({ palette }: ModelInput): ModelBox[] {
   const c = palette.main;
+  // Tara HQ2: a slouched sack: a wide soft base and a raised back, all fabric.
   return [
-    { x: 0, z: 0.04, y: 0, w: 0.78, h: 0.22, d: 0.72, color: c },
-    { x: 0, z: 0.08, y: 0.22, w: 0.6, h: 0.1, d: 0.5, color: shade(c, 1.12) },
-    { x: 0, z: -0.24, y: 0.22, w: 0.66, h: 0.3, d: 0.24, color: c },
+    { x: 0, z: 0.04, y: 0, w: 0.82, h: 0.38, d: 0.78, color: c, finish: 'fabric', shape: 'ball' },
+    {
+      x: 0,
+      z: -0.18,
+      y: 0.12,
+      w: 0.7,
+      h: 0.5,
+      d: 0.42,
+      color: shade(c, 0.95),
+      finish: 'fabric',
+      shape: 'ball',
+    },
+    {
+      x: 0,
+      z: 0.1,
+      y: 0.2,
+      w: 0.5,
+      h: 0.14,
+      d: 0.4,
+      color: shade(c, 1.1),
+      finish: 'fabric',
+      shape: 'ball',
+    },
   ];
 }
 

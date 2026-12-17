@@ -20,6 +20,7 @@ import {
   spritePalette,
   surfaceHeight,
 } from './furnitureModels.js';
+import { finishFor } from './kindFinish.js';
 import { blockPosition } from './roomBlocks.js';
 
 /**
@@ -154,7 +155,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       palette: spritePalette(item.sprite),
     });
     for (const box of model) {
-      const turned = turn(box, turns);
+      const turned = turn({ ...box, finish: box.finish ?? finishFor(item.kind, box) }, turns);
       const placed = {
         ...turned,
         x: turned.x + centerX,
@@ -213,6 +214,8 @@ function addClutter(
           h: 0.008,
           d: 0.3,
           color: VOXEL_PAPER_COLOR,
+          finish: 'paper',
+          shape: 'box',
         });
       }
     } else if (roll < 0.85) {
@@ -227,6 +230,8 @@ function addClutter(
           h: 0.006,
           d: 0.08,
           color: VOXEL_NOTE_COLORS[Math.floor(random() * VOXEL_NOTE_COLORS.length)],
+          finish: 'paper',
+          shape: 'box',
         });
       }
     } else {
@@ -239,6 +244,7 @@ function addClutter(
         h: 0.02,
         d: 0.26,
         color: VOXEL_NOTE_COLORS[3],
+        finish: 'paper',
       });
       boxes.push({
         x: x + dx + 0.03,
@@ -248,6 +254,7 @@ function addClutter(
         h: 0.015,
         d: 0.18,
         color: VOXEL_PEN_COLOR,
+        finish: 'plastic',
       });
     }
   });
