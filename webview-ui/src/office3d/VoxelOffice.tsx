@@ -32,6 +32,7 @@ import { roomBounds } from './roomBlocks.js';
 import { RoomLabels } from './RoomLabels.js';
 import { RoomList } from './RoomList.js';
 import { officeRooms } from './rooms.js';
+import { RoomStudio } from './RoomStudio.js';
 import { Sky } from './Sky.js';
 import { TeamPanel } from './TeamPanel.js';
 import { TimePanel } from './TimePanel.js';
@@ -66,11 +67,14 @@ export function VoxelOffice({
   onLayoutEdit,
 }: VoxelOfficeProps) {
   const [editFurniture, setEditFurniture] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [roomsOpen, setRoomsOpen] = useState(false);
   const [selection, setSelection] = useState<FurnitureSelection>();
   const [dockLeft, setDockLeft] = useState(false);
   const pickFurniture = useCallback((item: FurnitureSelection, rightOfCenter: boolean) => {
     setSelection(item);
     setDockLeft(rightOfCenter);
+    setStudioOpen(false);
     setEditFurniture(true);
   }, []);
   const mode = useVoxelCameraMode();
@@ -108,6 +112,7 @@ export function VoxelOffice({
   const pickRoom = useCallback((label: string | null) => {
     setFollowId(null);
     setFocusLabel(label);
+    setRoomsOpen(false);
   }, []);
 
   return (
@@ -161,13 +166,22 @@ export function VoxelOffice({
       </Canvas>
       {/* Left: below the sidebar toggle and zoom buttons, above the toolbar. The
           room list scrolls when the window is too short for both panels. */}
-      <div className="absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none">
+      <button
+        className="hq-map-toggle"
+        aria-expanded={roomsOpen}
+        onClick={() => setRoomsOpen(!roomsOpen)}
+      >
+        {roomsOpen ? 'Close rooms' : 'Rooms'}
+      </button>
+      <div
+        className={`hq-voxel-left ${roomsOpen ? 'hq-rooms-open' : ''} absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none`}
+      >
         <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
         <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
       </div>
       {/* Right: beside the column of agent cards, never under it. */}
       <div
-        className="pointer-events-none absolute right-8 top-8 z-10 flex flex-col items-end gap-8 md:right-[var(--voxel-office-right)]"
+        className="hq-voxel-controls pointer-events-none absolute right-8 top-8 z-10 flex flex-col items-end gap-8 md:right-[var(--voxel-office-right)]"
         style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
       >
         <div className="flex items-center gap-8 pointer-events-auto">
@@ -181,7 +195,7 @@ export function VoxelOffice({
             {mode === 'side' ? 'Dollhouse view' : 'Side view'}
           </Button>
           <div className="bg-accent-bright text-white text-sm py-3 px-8 border-2 border-accent shadow-pixel pointer-events-none">
-            3D view (beta)
+            Tara HQ
           </div>
         </div>
         <TimePanel />
@@ -190,12 +204,38 @@ export function VoxelOffice({
             size="sm"
             className="pointer-events-auto"
             aria-expanded={editFurniture}
-            onClick={() => setEditFurniture(!editFurniture)}
+            onClick={() => {
+              setStudioOpen(false);
+              setEditFurniture(!editFurniture);
+            }}
           >
             {editFurniture ? 'Close furniture editor' : 'Edit furniture'}
           </Button>
         )}
       </div>
+      {onLayoutEdit && (
+        <button
+          className="hq-studio-toggle"
+          aria-expanded={studioOpen}
+          onClick={() => {
+            setEditFurniture(false);
+            setStudioOpen(!studioOpen);
+          }}
+        >
+          {studioOpen ? 'Close room studio' : 'Rooms & style'}
+        </button>
+      )}
+      {studioOpen && onLayoutEdit && (
+        <div className="hq-studio-panel">
+          <header>
+            <strong>Room studio</strong>
+            <button aria-label="Close room studio" onClick={() => setStudioOpen(false)}>
+              ×
+            </button>
+          </header>
+          <RoomStudio layout={layout} onEdit={onLayoutEdit} onPickRoom={pickRoom} />
+        </div>
+      )}
       {editFurniture && onLayoutEdit && (
         <div
           style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}

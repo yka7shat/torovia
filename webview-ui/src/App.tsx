@@ -11,7 +11,6 @@ import {
 
 import { toMajorMinor } from './changelogData.js';
 import { CharactersView } from './characters/ui/CharactersView.js';
-import { AgentCardBar } from './components/AgentCardBar.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
@@ -22,8 +21,6 @@ import { IntroBubble } from './components/IntroBubble.js';
 import { LoadingScene } from './components/LoadingScene.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
 import { SettingsModal } from './components/SettingsModal.js';
-import { TerminalDrawer } from './components/TerminalDrawer.js';
-import { TerminalHideRibbon } from './components/TerminalHideRibbon.js';
 import { Tooltip } from './components/Tooltip.js';
 import { Modal } from './components/ui/Modal.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
@@ -31,7 +28,6 @@ import { MobileZoomLevel, ZoomControls } from './components/ZoomControls.js';
 import { CONVERSATION_SIDEBAR_WIDTH_PX, OFFICE_CANVAS_TEST_ID } from './constants.js';
 import type { ConversationSearchScope } from './conversations/ConversationList.js';
 import { ConversationSearch } from './conversations/ConversationSearch.js';
-import { ConversationSidebar } from './conversations/ConversationSidebar.js';
 import { useConversationSidebar } from './conversations/useConversationSidebar.js';
 import { useDirectoryEditor } from './hooks/useDirectoryEditor.js';
 import { useEditorActions } from './hooks/useEditorActions.js';
@@ -43,6 +39,7 @@ import { useKeyboardViewport } from './hooks/useKeyboardViewport.js';
 import { useLaunchActions } from './hooks/useLaunchActions.js';
 import { popClass, usePresence } from './hooks/usePresence.js';
 import { useTerminalDrawer } from './hooks/useTerminalDrawer.js';
+import { HqWorkspace } from './hq/HqWorkspace.js';
 import { MobileMenu, MobileMenuButton } from './mobile/MobileMenu.js';
 import { MobileShell } from './mobile/MobileShell.js';
 import { useMobileMenu } from './mobile/useMobileMenu.js';
@@ -559,7 +556,9 @@ function App() {
       ref={containerRef}
       className={`relative h-full overflow-hidden ${isMobile ? 'w-full' : 'flex-1 min-w-0'}`}
     >
-      {isBrowserRuntime && !import.meta.env.DEV && <TaraPanel officeState={officeState} />}
+      {isMobile && isBrowserRuntime && !import.meta.env.DEV && (
+        <TaraPanel officeState={officeState} initiallyOpen={false} />
+      )}
       {voxelView ? (
         <Suspense fallback={null}>
           <VoxelOffice
@@ -602,7 +601,7 @@ function App() {
             <ZoomControls
               zoom={editor.zoom}
               onZoomChange={editor.handleZoomChange}
-              sidebar={hasSidebar ? { open: sidebar.open, onToggle: sidebar.toggle } : undefined}
+              sidebar={undefined}
             />
           )}
 
@@ -854,59 +853,26 @@ function App() {
           menuSwipe={officeReadOnly ? undefined : menu.swipe}
         />
       ) : (
-        <>
-          {hasSidebar && (
-            <ConversationSidebar
-              open={sidebar.open}
-              onResume={resumeAndFocus}
-              onOpenAgent={openAgentFromSidebar}
-              statusFor={terminalDrawer.statusFor}
-              isSettingsOpen={isSettingsOpen}
-              onToggleSettings={() => setIsSettingsOpen((v) => !v)}
-              onSearch={setConversationSearch}
-            />
-          )}
-
-          {officeRegion}
-
-          {/* The same cards, in the same order, as the phone's bar: every
-              main agent, external sessions included. A card with a terminal
-              pane is its tab (standalone); any other raises the agent's
-              editor terminal where there is one (VS Code) and selects its
-              character. */}
-          {!(isDebugMode && !terminalAvailable) && (
-            <AgentCardBar
-              agentIds={cardAgents}
-              activeAgentId={terminalAvailable ? terminalDrawer.shownAgentId : null}
-              focusedAgentId={focusedAgentId}
-              getAppearance={terminalDrawer.getAppearance}
-              statusFor={terminalDrawer.statusFor}
-              onSelect={handleCardSelect}
-              onClose={handleCloseAgent}
-              onReorder={officeReadOnly ? undefined : saveCardOrder}
-              trailing={
-                terminalAvailable && terminalAgentIds.length > 0 ? (
-                  <TerminalHideRibbon shown={terminalDrawer.isOpen} onHide={terminalDrawer.close} />
-                ) : undefined
-              }
-            />
-          )}
-
-          {/* Standalone with a terminal: terminalAvailable is only ever true when
-              the server reports a working PTY to a tokened session, which VS
-              Code's surface never does. In flow as a flex sibling so the office
-              region reflows beside it instead of being overlaid. */}
-          {terminalAvailable && (
-            <TerminalDrawer
-              agentIds={terminalAgentIds}
-              shownAgentId={terminalDrawer.shownAgentId}
-              isOpen={terminalDrawer.isOpen}
-              widthPx={terminalDrawer.widthPx}
-              onResizeStart={terminalDrawer.onResizeStart}
-              onStatusChange={terminalDrawer.onStatusChange}
-            />
-          )}
-        </>
+        <HqWorkspace
+          office={officeRegion}
+          officeState={officeState}
+          terminalIds={terminalAgentIds}
+          agentIds={cardAgents}
+          selectedId={terminalDrawer.shownAgentId}
+          tools={agentTools}
+          terminalAvailable={terminalAvailable}
+          unavailableReason={terminalUnavailableReason}
+          directories={directories}
+          onLaunch={launchIntoDirectory}
+          onAddDirectory={directoryEditor.add}
+          onSelect={handleCardSelect}
+          onCloseAgent={handleCloseAgent}
+          onSettings={() => setIsSettingsOpen(true)}
+          onExport={handleExportLayout}
+          onImport={handleImportLayout}
+          readOnly={officeReadOnly}
+          onStatusChange={terminalDrawer.onStatusChange}
+        />
       )}
 
       {/* Hooks info modal. Top level, beside the other modals: inside the

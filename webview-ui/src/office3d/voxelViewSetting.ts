@@ -13,7 +13,7 @@ let enabled = readStored();
 
 function readStored(): boolean {
   try {
-    return localStorage.getItem(VOXEL_VIEW_KEY) === '1';
+    return localStorage.getItem(VOXEL_VIEW_KEY) !== '0';
   } catch {
     return false;
   }
@@ -27,7 +27,7 @@ export function setVoxelViewEnabled(next: boolean): void {
   enabled = next;
   try {
     if (next) localStorage.setItem(VOXEL_VIEW_KEY, '1');
-    else localStorage.removeItem(VOXEL_VIEW_KEY);
+    else localStorage.setItem(VOXEL_VIEW_KEY, '0');
   } catch {
     // Not remembered; it still switches for this visit.
   }

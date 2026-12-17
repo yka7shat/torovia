@@ -5,7 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import type { AgentRuntime } from './agentRuntime.js';
-import type { AgentStateStore } from './agentStateStore.js';
+import { AgentStateStore } from './agentStateStore.js';
 import type {
   AssetCache,
   ReloadAssetsSideEffect,
@@ -112,7 +112,10 @@ export class PixelAgentsServer {
       }
     }
     const candidate = registry.find(
-      (e) => e.servesSpa === wantsSpa && sameStandaloneAccess(e.standalone, standalone),
+      (e) =>
+        e.servesSpa === wantsSpa &&
+        (options?.port === undefined || e.port === options.port) &&
+        sameStandaloneAccess(e.standalone, standalone),
     );
     if (candidate) {
       this.config = candidate;
@@ -130,7 +133,7 @@ export class PixelAgentsServer {
     const token = embedded
       ? crypto.randomUUID()
       : loadOrCreateStandaloneToken({ rotate: options?.rotateToken ?? false });
-    const store = options?.store;
+    const store = options?.store ?? new AgentStateStore();
 
     const { app, port } = await createHttpServer({
       embedded,

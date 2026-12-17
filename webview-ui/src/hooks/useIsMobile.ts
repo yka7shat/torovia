@@ -28,6 +28,8 @@ export function useIsMobile(): boolean {
     const query = window.matchMedia(MOBILE_MEDIA_QUERY);
     const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
     query.addEventListener('change', onChange);
+    // A resize can land between the initial render and this subscription.
+    setIsMobile(query.matches);
     return () => query.removeEventListener('change', onChange);
   }, []);
 

@@ -1360,3 +1360,10 @@ export const VOXEL_HEADLIGHT_POOL_RADIUS = 2.6;
 
 /** How much of the office the camera frames while following an agent (blocks). */
 export const VOXEL_FOLLOW_FRAME = { width: 12, depth: 9 };
+
+export const HQ_ROOM_THEMES = [
+  { name: 'Cedar', wood: '#996c4e', accent: '#6c826c' },
+  { name: 'Slate', wood: '#53616a', accent: '#8aa9b6' },
+  { name: 'Clay', wood: '#ad775f', accent: '#c19476' },
+  { name: 'Midnight', wood: '#363e51', accent: '#8c83b2' },
+];

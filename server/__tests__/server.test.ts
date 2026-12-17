@@ -194,6 +194,18 @@ describe('PixelAgentsServer', () => {
     server2.stop();
   });
 
+  it('honors an explicit port instead of reusing a different preview', async () => {
+    const first = await server.start({ embedded: false });
+    const second = new PixelAgentsServer();
+    try {
+      const next = await second.start({ embedded: false, port: 0 });
+      expect(next.port).not.toBe(first.port);
+      expect((await fetch(`http://127.0.0.1:${next.port}/api/health`)).ok).toBe(true);
+    } finally {
+      second.stop();
+    }
+  });
+
   // 13. Capability mismatch: a standalone caller never reuses an embedded server
   it('standalone does not reuse an existing embedded server; starts its own', async () => {
     const config1 = await server.start({ embedded: true });

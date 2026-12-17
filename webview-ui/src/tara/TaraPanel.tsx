@@ -34,8 +34,14 @@ async function request(method = 'GET', body?: { prompt: string }): Promise<TaraS
   return response.json() as Promise<TaraSnapshot>;
 }
 
-export function TaraPanel({ officeState }: { officeState: OfficeState }) {
-  const [open, setOpen] = useState(true);
+export function TaraPanel({
+  officeState,
+  initiallyOpen = true,
+}: {
+  officeState: OfficeState;
+  initiallyOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
   const [snapshot, setSnapshot] = useState<TaraSnapshot | null>(null);
   const [prompt, setPrompt] = useState('');
   const [error, setError] = useState('');
