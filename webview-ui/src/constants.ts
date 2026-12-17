@@ -821,61 +821,9 @@ export const loadingShade = (alpha: number): string => `rgba(0, 0, 0, ${alpha})`
 export const LOADING_DOTS_MS = 400;
 export const LOADING_MAX_DOTS = 3;
 
-// ── Office radio (procedural 8-bit background music, music/) ──
-/** How far ahead of the audio clock notes are scheduled. */
-export const MUSIC_LOOKAHEAD_SEC = 0.2;
-/** Lookahead while the tab is hidden, where timers can run late. */
-export const MUSIC_LOOKAHEAD_HIDDEN_SEC = 1.5;
-/** The scheduler's tick. */
-export const MUSIC_TICK_MS = 25;
-/** How long a skipped tune takes to fade out. */
-export const MUSIC_SKIP_FADE_SEC = 0.25;
-/** A low-pass over the whole mix that rounds off the square waves. */
-export const MUSIC_TONE_CUTOFF_HZ = 4000;
-/** Starting volume, 0-1. */
-export const MUSIC_DEFAULT_VOLUME = 0.45;
-/** A new tune's name won't repeat any of this many before it (it rerolls up to MUSIC_NAME_REROLLS times). */
-export const MUSIC_RECENT_NAMES = 12;
-export const MUSIC_NAME_REROLLS = 8;
-/** localStorage key for the radio's volume and mood (per browser). */
-export const MUSIC_STORAGE_KEY = 'pixel-agents.radio';
-/** The compact player's width. */
-export const MUSIC_PLAYER_WIDTH_PX = 364;
-/** The player's visualizer: how many bars, and the band of the mix they span. */
-export const MUSIC_VISUALIZER_BARS = 14;
-export const MUSIC_VISUALIZER_LOW_HZ = 70;
-export const MUSIC_VISUALIZER_HIGH_HZ = 4500;
-/** The tallest visualizer bar and the volume slider's track, in CSS px. */
-export const MUSIC_VISUALIZER_HEIGHT_PX = 20;
-export const MUSIC_VOLUME_SLIDER_HEIGHT_PX = 88;
-/** Gap between the player and the office's foot. */
-export const MUSIC_PLAYER_BOTTOM_PX = 10;
-/** Desktop: the office width kept for the bottom-left toolbar when sizing the
- *  player beside it: the toolbar's right edge at its widest (342 px, with
- *  Settings), a 10 px gap and the player's 10 px right margin. */
-export const MUSIC_PLAYER_TOOLBAR_ROOM_PX = 362;
-/** The player without its visualizer (82 px and a 6 px gap less). */
-export const MUSIC_PLAYER_NO_VISUALIZER_WIDTH_PX = 276;
-/** The narrowest player that still shows the tune's name and mood; with less
- *  room they go too. */
-export const MUSIC_PLAYER_TITLE_MIN_WIDTH_PX = 226;
-/** The player down to its buttons: play, skip, volume, settings. */
-export const MUSIC_PLAYER_BARE_WIDTH_PX = 154;
-/** Desktop: the narrowest office that fits the toolbar and the bare player
- *  side by side. The terminal drawer is never dragged wider than leaves it. */
-export const OFFICE_MIN_WIDTH_PX = MUSIC_PLAYER_TOOLBAR_ROOM_PX + MUSIC_PLAYER_BARE_WIDTH_PX;
-/** Phone: a release faster than this (px/ms) settles the player the way it was flicked. */
-export const MUSIC_FLICK_PX_PER_MS = 0.4;
-/** Phone: a release slower than this long ago (ms) counts as no flick. */
-export const MUSIC_FLICK_MAX_AGE_MS = 100;
-/** Phone: how long the player takes to settle open or shut after a release or a tap. */
-export const MUSIC_SHEET_SETTLE_MS = 220;
-export const MUSIC_SHEET_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-/** Gap between the player's bar and the version label riding above it. */
-export const MUSIC_VERSION_GAP_PX = 6;
-/** The version label's spot in the office's bottom-right corner, with no player under it. */
+/** Minimum office width beside the legacy terminal drawer. */
+export const OFFICE_MIN_WIDTH_PX = 516;
 export const VERSION_LABEL_BOTTOM_PX = 10;
-/** The update notice / changelog tooltip, this far above the label's spot. */
 export const VERSION_NOTICE_ABOVE_PX = 34;
 
 // ── Torovia: 3D voxel office (beta) ──────────────────────────

@@ -22,7 +22,6 @@ import {
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
 import { hookProviderById } from './providers/index.js';
-import { registerTaraRoutes } from './taraManager.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import type { AgentState } from './types.js';
@@ -119,9 +118,6 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   const host = options.host ?? '127.0.0.1';
   const allowedHostnames = privilegedHostnames(host, options.allowedHosts ?? []);
 
-  if (!options.embedded) {
-    registerTaraRoutes(app, { token: options.token, store: options.store, allowedHostnames });
-  }
   registerHealthRoute(app);
   registerHookRoute(app, options);
   registerUsageRoute(app, options);

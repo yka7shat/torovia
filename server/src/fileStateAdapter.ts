@@ -78,7 +78,8 @@ export class FileStateAdapter implements StateAdapter {
   // ── Agents + seats (adapter-scoped file) ────────────────────
 
   loadAgents(): PersistedAgent[] {
-    return this.readState().agents;
+    // The retired example manager is not a user-created agent.
+    return this.readState().agents.filter((agent) => agent.sessionId !== 'torovia-tara-manager');
   }
 
   saveAgents(agents: PersistedAgent[]): void {

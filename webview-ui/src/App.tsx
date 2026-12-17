@@ -11,6 +11,7 @@ import {
 
 import { toMajorMinor } from './changelogData.js';
 import { CharactersView } from './characters/ui/CharactersView.js';
+import { MobileChat } from './chat/ChatPanel.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
@@ -44,7 +45,6 @@ import { MobileMenu, MobileMenuButton } from './mobile/MobileMenu.js';
 import { MobileShell } from './mobile/MobileShell.js';
 import { useMobileMenu } from './mobile/useMobileMenu.js';
 import { useMobileShell } from './mobile/useMobileShell.js';
-import { MusicPlayer } from './music/MusicPlayer.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
 import { ToolOverlay } from './office/components/ToolOverlay.js';
 import { EditorState } from './office/editor/editorState.js';
@@ -58,7 +58,6 @@ import { getPetCount } from './office/sprites/petSpriteData.js';
 import { EditTool, type OfficeLayout, TILE_SIZE } from './office/types.js';
 import { useVoxelViewEnabled } from './office3d/voxelViewSetting.js';
 import { isBrowserRuntime, isE2E } from './runtime.js';
-import { TaraPanel } from './tara/TaraPanel.js';
 import { installTestHooks } from './testHooks.js';
 import { transport } from './transport/index.js';
 import { UsageBars } from './usage/UsageBars.js';
@@ -556,9 +555,7 @@ function App() {
       ref={containerRef}
       className={`relative h-full overflow-hidden ${isMobile ? 'w-full' : 'flex-1 min-w-0'}`}
     >
-      {isMobile && isBrowserRuntime && !import.meta.env.DEV && (
-        <TaraPanel officeState={officeState} initiallyOpen={false} />
-      )}
+      {isMobile && <MobileChat />}
       {voxelView ? (
         <Suspense fallback={null}>
           <VoxelOffice
@@ -784,9 +781,6 @@ function App() {
       {isMobile && !isDebugMode && !officeReadOnly && (
         <MobileMenuButton active={menu.open} onClick={menu.show} />
       )}
-
-      {/* The office radio: bottom-right, centred on a phone (the version label sits above it). */}
-      {!isDebugMode && <MusicPlayer mobile={isMobile} />}
 
       <VersionIndicator
         currentVersion={extensionVersion}

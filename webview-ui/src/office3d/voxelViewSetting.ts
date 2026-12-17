@@ -4,7 +4,7 @@ import { VOXEL_CAMERA_MODE_KEY, VOXEL_VIEW_KEY } from '../constants.js';
 
 /**
  * Torovia: whether this browser shows the 3D voxel office (beta) instead of
- * the 2D one. Remembered per browser, like the radio's volume. Settings flips
+ * the 2D one. Remembered per browser. Settings flips
  * it; App reads it to pick which office to draw.
  */
 

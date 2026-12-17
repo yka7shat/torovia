@@ -2,15 +2,15 @@ import './hq.css';
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
+import { ChatPanel } from '../chat/ChatPanel.js';
 import { TerminalPane } from '../components/TerminalPane.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
-import { TaraPanel } from '../tara/TaraPanel.js';
 import type { TerminalConnectionStatus } from '../terminal/terminalClient.js';
 
 type View = 'office' | 'split' | 'terminals';
-type Dock = 'tara' | 'activity' | number;
+type Dock = 'chat' | 'activity' | number;
 
 interface Props {
   office: ReactNode;
@@ -47,7 +47,7 @@ function initialView(): View {
 export function HqWorkspace(props: Props) {
   const importInput = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<View>(initialView);
-  const [dock, setDock] = useState<Dock>(() => (initialView() === 'terminals' ? -1 : 'tara'));
+  const [dock, setDock] = useState<Dock>(() => (initialView() === 'terminals' ? -1 : 'chat'));
   const [grid, setGrid] = useState(false);
   const [launchOpen, setLaunchOpen] = useState(false);
   const [width, setWidth] = useState(390);
@@ -286,9 +286,11 @@ export function HqWorkspace(props: Props) {
               <button
                 onClick={() => {
                   setGrid(!grid);
-                  if (dock === 'tara' || dock === 'activity') setDock(currentTerminal ?? -1);
+                  if (dock === 'chat' || dock === 'activity') setDock(currentTerminal ?? -1);
                 }}
                 aria-pressed={grid}
+                className="hq-terminal-control"
+                disabled={props.terminalIds.length === 0}
                 title="Show all terminal panes"
               >
                 {grid ? 'Single pane' : 'Grid'}
@@ -299,8 +301,8 @@ export function HqWorkspace(props: Props) {
             </div>
           </header>
           <nav className="hq-dock-tabs" aria-label="Agent workspace panels">
-            <button aria-pressed={dock === 'tara'} onClick={() => setDock('tara')}>
-              Tara
+            <button aria-pressed={dock === 'chat'} onClick={() => setDock('chat')}>
+              Chat
             </button>
             <button
               aria-pressed={typeof dock === 'number'}
@@ -313,8 +315,8 @@ export function HqWorkspace(props: Props) {
             </button>
           </nav>
           <div className="hq-dock-content">
-            <div className="hq-tara-slot" hidden={dock !== 'tara'}>
-              <TaraPanel officeState={props.officeState} />
+            <div className="hq-chat-slot" hidden={dock !== 'chat'}>
+              <ChatPanel />
             </div>
             <div
               className={`hq-terminals ${grid ? 'hq-terminal-grid' : ''}`}

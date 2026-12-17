@@ -1,13 +1,23 @@
 # Tara HQ baseline
 
-Tara HQ builds on the original voxel office, the furniture workshop, and Tara's existing manager connection.
+Tara HQ builds on the original voxel office and furniture workshop, with a general model-ready chat workspace.
 
 ## Workspace
 
 - Office, Split, and Terminals layouts, with browser-style workspace and agent tabs.
-- A resizable agent dock with Tara, terminals, and live tool activity.
+- A resizable dock with Chat, terminals, and live tool activity.
 - A terminal grid and a companion browser tab for keeping the office and terminals separate.
 - Existing authenticated terminal launch and connection handling; no simulated agent output.
+
+## Chat
+
+- ChatGPT and Claude provider selection, saved conversation history, saved drafts, and message copy/reuse controls.
+- Enter adds a message to the local preview; Shift + Enter inserts a line break. Composition events do not trigger sending.
+- Attachments store the actual file data locally, up to four files of 500 KB each per message. Nothing is uploaded to a provider.
+- The interface distinguishes local messages from delivered messages. No model responses are fabricated; provider connections are deferred.
+- Local conversations sync across workspace tabs. Storage errors are shown instead of silently claiming persistence.
+- The example Tara manager, its automatic avatar, and its server routes were removed. Previous manager conversation files are not used by the new chat.
+- The procedural music composer, audio engine, player, and music settings were deleted.
 
 ## Office design
 
@@ -17,7 +27,7 @@ Tara HQ builds on the original voxel office, the furniture workshop, and Tara's 
 - Existing content and podcast rooms include specialized furniture in the catalog.
 - Changes use the existing layout save and undo infrastructure.
 - Office files can be exported, imported, and shared. There is no hosted community gallery or multiplayer service in this baseline.
-- Small screens retain the mobile office/terminal workflow; room navigation and Tara are collapsible.
+- Small screens retain the mobile office/terminal workflow; room navigation and the chat panel are collapsible.
 
 ## Local preview
 
@@ -27,9 +37,9 @@ Use the private URL printed by the CLI for editing and terminal access. Never co
 ## Verification
 
 - Production build and focused lint checks passed.
-- 447 webview tests passed.
-- 1,063 server tests passed, including explicit-port preview isolation.
-- Browser checks exercised room rename persistence (then restored the original name), furniture search and detailed controls, a real terminal launch/close, and office/terminal layout switching.
+- 425 webview tests passed, including local chat validation and persistence state.
+- 1,057 server tests passed, including retired-manager restore filtering and explicit-port preview isolation.
+- Browser checks exercised room rename persistence (then restored the original name), furniture search and detailed controls, a real terminal launch/close, and office/terminal layout switching. The replacement chat was checked for provider selection, multiline drafts, reload persistence, local sending, history, attachment persistence/removal, and phone rendering.
 
 ## Beyond this baseline
 
