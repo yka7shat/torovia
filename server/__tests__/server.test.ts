@@ -1,3 +1,5 @@
+import { createServer } from 'node:net';
+
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -192,6 +194,25 @@ describe('PixelAgentsServer', () => {
     expect(config2.port).toBe(config1.port);
     expect(registryFiles()).toHaveLength(1);
     server2.stop();
+  });
+
+  it('honors an explicit port when another compatible office is running', async () => {
+    const first = await server.start({ embedded: false });
+    const reservation = createServer();
+    await new Promise<void>((resolve) => reservation.listen(0, '127.0.0.1', resolve));
+    const address = reservation.address();
+    if (!address || typeof address === 'string') throw new Error('No test port');
+    const port = address.port;
+    await new Promise<void>((resolve) => reservation.close(() => resolve()));
+    const second = new PixelAgentsServer();
+    try {
+      const config = await second.start({ embedded: false, port });
+      expect(config.port).toBe(port);
+      expect(config.port).not.toBe(first.port);
+      expect(registryFiles()).toHaveLength(2);
+    } finally {
+      second.stop();
+    }
   });
 
   // 13. Capability mismatch: a standalone caller never reuses an embedded server

@@ -119,7 +119,7 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   const host = options.host ?? '127.0.0.1';
   const allowedHostnames = privilegedHostnames(host, options.allowedHosts ?? []);
 
-  if (!options.embedded) {
+  if (!options.embedded && options.store) {
     registerTaraRoutes(app, { token: options.token, store: options.store, allowedHostnames });
   }
   registerHealthRoute(app);
