@@ -4,20 +4,16 @@ import { type RefObject, useRef } from 'react';
 import { Color, type DirectionalLight, type HemisphereLight } from 'three';
 
 import {
-  BLOCKY_BLOOM_STRENGTH,
-  BLOCKY_VIGNETTE_DARKNESS,
   VOXEL_BLOOM_NIGHT_STRENGTH,
-  VOXEL_BLOOM_STRENGTH,
   VOXEL_SHADOW_BIAS,
   VOXEL_SHADOW_MAP_SIZE,
   VOXEL_SHADOW_MARGIN,
   VOXEL_SHADOW_NORMAL_BIAS,
-  VOXEL_VIGNETTE_DARKNESS,
 } from '../constants.js';
 import type { Vec3 } from './cameraFit.js';
 import { skyAt } from './dayNight.js';
 import { applyOutdoorTint, liveLight } from './liveLight.js';
-import { isBlocky } from './officeStyleSetting.js';
+import { getStyleTheme } from './styleTheme.js';
 import { currentHour } from './timeSetting.js';
 
 interface SkyProps {
@@ -44,9 +40,10 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
   const lastStep = useRef<number | null>(null);
 
   // The style's day-time glow and lens edge (the scene is rebuilt when style changes).
-  const base = isBlocky()
-    ? { bloom: BLOCKY_BLOOM_STRENGTH, vignette: BLOCKY_VIGNETTE_DARKNESS }
-    : { bloom: VOXEL_BLOOM_STRENGTH, vignette: VOXEL_VIGNETTE_DARKNESS };
+  const base = {
+    bloom: getStyleTheme().post.bloomStrength,
+    vignette: getStyleTheme().post.vignette,
+  };
 
   useFrame(() => {
     const hour = currentHour();

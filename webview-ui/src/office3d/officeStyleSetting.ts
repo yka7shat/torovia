@@ -10,10 +10,12 @@ import { OFFICE_STYLE_KEY } from '../constants.js';
  * - realistic: real materials and shapes (oak, plaster, glass, fabric, chrome).
  * - blocky: the original Torovia voxel look (16-pixel textures, block models).
  */
-export type OfficeStyle = 'realistic' | 'blocky';
+export type OfficeStyle = 'minimal' | 'realistic' | 'clay' | 'blocky';
 
 export const OFFICE_STYLES: ReadonlyArray<{ id: OfficeStyle; label: string; hint: string }> = [
+  { id: 'minimal', label: 'Minimal', hint: 'Calm and clean: warm white, pale oak, no clutter' },
   { id: 'realistic', label: 'Realistic', hint: 'Real materials: oak, plaster, glass, fabric' },
+  { id: 'clay', label: 'Clay', hint: 'Soft matte pastels, like a little model' },
   { id: 'blocky', label: 'Blocky', hint: 'The original voxel look' },
 ];
 

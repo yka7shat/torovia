@@ -1,0 +1,40 @@
+# Office style rules (prompt)
+
+```
+You are changing the office styles of Tara HQ2's 3D view (Minimal, Realistic, Clay, Blocky).
+One office, one set of colours: every colour comes from the layout and the furniture code
+(sprite colours, floor tints, the wall/trim/cap constants). A style is only a look on top of
+those colours. A style may change: material (roughness, metalness, gloss, clearcoat), texture
+detail (grain, weave, brick shown or smoothed into its own average colour), shape detail
+(rounded vs blocky), clutter and wall art on or off, lighting (environment strength) and
+camera effects (ambient occlusion, bloom, vignette). A style may never change: any colour,
+hue or brightness of a part, which furniture exists, where it is, or the layout.
+Why: users pick a look, not a different office; their office must stay recognisably theirs
+in every style. Test: put two styles side by side at the same camera; every desk, chair,
+rug, floor, wall and tree must read as the same colour. When a look needs a texture removed
+(Clay), replace the texture with its own average colour times the material colour, so the
+colour stays the same. Output: the code change, then a side-by-side check of all styles.
+```
+
+Inputs: none (the code is the input). Assumption: glass and screens are left as they are in every style.
+
+## Round 2 (prompt)
+
+```
+Tara HQ2 has four office styles that must all draw the same office: same furniture, same walls,
+same colours (from the layout and the furniture code). Only the look differs.
+1. Minimal must be clearly different from Realistic at a glance: quiet surfaces (grain faded to
+   about a third, colour average kept), satin, crisp square edges, no desk clutter, no wall art,
+   no glass partitions, bright even high-key light, almost no vignette. Realistic stays the full,
+   detailed, glossy, lived-in look.
+2. Blocky must use the very same furniture recipes, walls (white plaster inside, brick outside),
+   floors and outdoor scene as the others. Its look: every part a sharp box (no rounding, no
+   cylinders or spheres) and textures shown as chunky pixels (downsampled, nearest filter), so
+   colours stay the same. Delete the old separate blocky models and textures.
+3. Find Torovia screenshots and junk on the Mac. List paths and sizes, move nothing until the
+   user confirms; use the Trash, not permanent deletion.
+4. Integrate the 3D office into the real Torovia app (Tara HQ) keeping its UI, terminals and
+   chats unchanged; ask the user before anything unclear.
+Check: same camera, four styles side by side; every part reads as the same colour and the same
+furniture. Output: the code change, the check, then questions for steps 3-4.
+```

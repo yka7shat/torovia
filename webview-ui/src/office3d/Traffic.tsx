@@ -13,7 +13,6 @@ import {
 } from '../constants.js';
 import { CAR_LENGTH, carParts } from './cars.js';
 import { liveLight, tintOutdoors } from './liveLight.js';
-import { isBlocky } from './officeStyleSetting.js';
 import { finishedMeshes } from './realMaterials.js';
 import { boxMesh, poolMesh } from './voxelMeshes.js';
 
@@ -104,9 +103,7 @@ function buildTraffic(street: Street): {
       const paint = VOXEL_CAR_COLORS[(n * 3 + laneIndex) % VOXEL_CAR_COLORS.length];
       const parts = carParts(paint, VOXEL_CAR_TRIM_COLOR);
       const group = new Group();
-      const bodies = isBlocky()
-        ? [boxMesh(parts.solid, new MeshStandardMaterial({ roughness: 0.55, metalness: 0.15 }))]
-        : finishedMeshes(parts.solid);
+      const bodies = finishedMeshes(parts.solid);
       for (const body of bodies) {
         body.castShadow = true;
         untints.push(tintOutdoors(body.material as MeshStandardMaterial));

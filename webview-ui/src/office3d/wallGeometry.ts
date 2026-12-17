@@ -9,7 +9,6 @@ import {
   VOXEL_WINDOW_TOP,
 } from '../constants.js';
 import { TileType } from '../office/types.js';
-import { isBlocky } from './officeStyleSetting.js';
 import { blockPosition, type RoomBlocks, type WallBlock } from './roomBlocks.js';
 
 /**
@@ -99,14 +98,7 @@ export function buildWallGeometry(room: RoomBlocks, tiles: readonly number[]): B
 
       // Top face.
       const isSillOrLintel = wall.window;
-      // Blocky keeps the original tops (brick outside, trim on low walls).
-      const topGroup = isBlocky()
-        ? isSillOrLintel || wall.interior
-          ? WALL_TRIM
-          : WALL_BRICK
-        : isSillOrLintel
-          ? WALL_TRIM
-          : WALL_CAP;
+      const topGroup = isSillOrLintel ? WALL_TRIM : WALL_CAP;
       quad(
         topGroup,
         [

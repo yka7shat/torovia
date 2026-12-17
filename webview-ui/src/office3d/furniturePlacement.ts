@@ -11,7 +11,6 @@ import { getColorizedSprite } from '../office/colorize.js';
 import { getCatalogEntry } from '../office/layout/furnitureCatalog.js';
 import type { OfficeLayout, PlacedFurniture, SpriteData } from '../office/types.js';
 import { TileType } from '../office/types.js';
-import { buildModel as buildBlockyModel } from './blocky/blockyModels.js';
 import {
   buildModel,
   computerScreenOn,
@@ -22,8 +21,8 @@ import {
   surfaceHeight,
 } from './furnitureModels.js';
 import { finishFor } from './kindFinish.js';
-import { isBlocky } from './officeStyleSetting.js';
 import { blockPosition } from './roomBlocks.js';
+import { getStyleTheme } from './styleTheme.js';
 
 /**
  * Torovia: where each piece of office furniture goes in 3D.
@@ -112,7 +111,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
   for (const item of items) {
     if (item.kind === 'wallPicture') {
       const picture = wallPicture(item, layout, tileAt);
-      if (picture) pictures.push(picture);
+      if (picture && getStyleTheme().wallArt) pictures.push(picture);
       continue;
     }
 
@@ -147,7 +146,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       continue;
     }
 
-    const model = (isBlocky() ? buildBlockyModel : buildModel)({
+    const model = buildModel({
       kind: item.kind,
       type: item.entry.type,
       // A sideways item's own "across" runs along the room's depth.
@@ -167,7 +166,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       boxes.push(placed);
       if (box.pool) pools.push({ x: placed.x, y: baseY, z: placed.z, ...box.pool });
     }
-    if (item.kind === 'desk') addClutter(item, layout, taken, boxes);
+    if (item.kind === 'desk' && getStyleTheme().clutter) addClutter(item, layout, taken, boxes);
     if (item.kind === 'computer' && !/_ON/.test(item.entry.type)) {
       const place = (box: ModelBox): ModelBox => {
         const turned = turn(box, turns);

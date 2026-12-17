@@ -5,23 +5,13 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import {
-  BLOCKY_BLOOM_STRENGTH,
-  BLOCKY_BLOOM_THRESHOLD,
-  BLOCKY_SSAO_INTENSITY,
-  BLOCKY_SSAO_RADIUS,
-  BLOCKY_VIGNETTE_DARKNESS,
   TERMINAL_SIDEBAR_WIDTH_PX,
   TILE_SIZE,
   VOXEL_BG_COLOR,
   VOXEL_BLOOM_RADIUS,
-  VOXEL_BLOOM_STRENGTH,
-  VOXEL_BLOOM_THRESHOLD,
   VOXEL_CAMERA_FOV,
   VOXEL_FOLLOW_FRAME,
   VOXEL_MAX_PIXEL_RATIO,
-  VOXEL_SSAO_INTENSITY,
-  VOXEL_SSAO_RADIUS,
-  VOXEL_VIGNETTE_DARKNESS,
 } from '../constants.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout, ToolActivity } from '../office/types.js';
@@ -38,6 +28,7 @@ import { RoomLabels } from './RoomLabels.js';
 import { RoomList } from './RoomList.js';
 import { officeRooms } from './rooms.js';
 import { Sky } from './Sky.js';
+import { getStyleTheme } from './styleTheme.js';
 import { TeamPanel } from './TeamPanel.js';
 import { TimePanel } from './TimePanel.js';
 import { currentHour } from './timeSetting.js';
@@ -66,7 +57,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
   const mode = useVoxelCameraMode();
   // Tara HQ2: the office's look. Changing it rebuilds the whole scene.
   const style = useOfficeStyle();
-  const blocky = style === 'blocky';
+  const post = getStyleTheme().post;
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
 
@@ -121,7 +112,7 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           focus={focus}
           follow={follow}
         />
-        {!blocky && <RealEnvironment />}
+        <RealEnvironment />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
         <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />
         <group position={[-bounds.centerX, 0, -bounds.centerZ]}>
@@ -135,25 +126,21 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
         <EffectComposer multisampling={0}>
           <N8AO
             halfRes
-            aoRadius={blocky ? BLOCKY_SSAO_RADIUS : VOXEL_SSAO_RADIUS}
-            intensity={blocky ? BLOCKY_SSAO_INTENSITY : VOXEL_SSAO_INTENSITY}
+            aoRadius={post.aoRadius}
+            intensity={post.aoIntensity}
             distanceFalloff={0.35}
             quality="high"
           />
           <Bloom
             ref={bloom}
             mipmapBlur
-            luminanceThreshold={blocky ? BLOCKY_BLOOM_THRESHOLD : VOXEL_BLOOM_THRESHOLD}
+            luminanceThreshold={post.bloomThreshold}
             luminanceSmoothing={0.1}
-            intensity={blocky ? BLOCKY_BLOOM_STRENGTH : VOXEL_BLOOM_STRENGTH}
+            intensity={post.bloomStrength}
             radius={VOXEL_BLOOM_RADIUS}
           />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          <Vignette
-            ref={vignette}
-            offset={0.3}
-            darkness={blocky ? BLOCKY_VIGNETTE_DARKNESS : VOXEL_VIGNETTE_DARKNESS}
-          />
+          <Vignette ref={vignette} offset={0.3} darkness={post.vignette} />
         </EffectComposer>
       </Canvas>
       {/* Left: below the sidebar toggle and zoom buttons, above the toolbar. The

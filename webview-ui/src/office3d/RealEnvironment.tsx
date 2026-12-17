@@ -4,9 +4,9 @@ import { PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 import { liveLight } from './liveLight.js';
+import { getStyleTheme } from './styleTheme.js';
 
 /** How strong the reflected surroundings are by day, and how much is left at night. */
-const DAY_INTENSITY = 0.42;
 const NIGHT_INTENSITY = 0.12;
 
 /**
@@ -33,9 +33,10 @@ export function RealEnvironment() {
     };
   }, [gl, scene]);
 
+  // How much the style wants (Minimal is airier); the scene is rebuilt on style change.
+  const day = getStyleTheme().environment;
   useFrame(() => {
-    scene.environmentIntensity =
-      DAY_INTENSITY + (NIGHT_INTENSITY - DAY_INTENSITY) * liveLight.night;
+    scene.environmentIntensity = day + (NIGHT_INTENSITY - day) * liveLight.night;
   });
 
   return null;

@@ -13,7 +13,6 @@ import {
 } from 'three';
 
 import {
-  BLOCKY_TRIM_COLOR,
   HQ2_WALL_CAP_COLOR,
   VOXEL_FLOOR_FALLBACK_COLOR,
   VOXEL_FLOOR_SIDE_SHADE,
@@ -26,18 +25,16 @@ import {
 import type { OfficeState } from '../office/engine/officeState.js';
 import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import type { OfficeLayout, SpriteData } from '../office/types.js';
-import * as blockyTex from './blocky/blockyTextures.js';
 import type { Vec3 } from './cameraFit.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
 import { GlassPartitions } from './GlassPartitions.js';
 import { Grounds } from './Grounds.js';
 import { tintOutdoors } from './liveLight.js';
-import { isBlocky } from './officeStyleSetting.js';
 import { blockPosition, buildRoomBlocks, type FloorBlock, type RoomBlocks } from './roomBlocks.js';
 import { RoomLights } from './RoomLights.js';
 import { Rugs } from './Rugs.js';
-import { spriteTexture } from './spriteTexture.js';
+import { getStyleTheme } from './styleTheme.js';
 import {
   concreteTexture,
   fabricTexture,
@@ -90,7 +87,7 @@ export function VoxelRoom({
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
-      {!isBlocky() && <GlassPartitions room={room} />}
+      <GlassPartitions room={room} />
       <Rugs layout={layout} />
       <FurnitureVoxels layout={layout} officeState={officeState} />
       <Grounds layout={layout} />
@@ -117,20 +114,13 @@ function buildMeshes(
   const meshes: Mesh[] = [];
   const untint: Untint = [];
   const placer = new Object3D();
-  const blocky = isBlocky();
-  const textures = blocky
-    ? {
-        planks: blockyTex.plankTexture(),
-        fabric: blockyTex.fabricTexture(),
-        tile: blockyTex.tileTexture(),
-        concrete: null,
-      }
-    : {
-        planks: plankTexture(),
-        fabric: fabricTexture(),
-        tile: tileTexture(),
-        concrete: concreteTexture(),
-      };
+  const theme = getStyleTheme();
+  const textures = {
+    planks: plankTexture(),
+    fabric: fabricTexture(),
+    tile: tileTexture(),
+    concrete: concreteTexture(),
+  };
 
   // Floors: group squares that look the same, so each look is one draw.
   const groups = new Map<string, FloorBlock[]>();
@@ -149,20 +139,8 @@ function buildMeshes(
     // Tara HQ2: real floor surfaces, mapped by world position so they run on
     // across the room. Still tinted by the floor's 2D colour.
     let top: MeshStandardMaterial;
-    let checker: [Color, Color] | null = null;
-    if (blocky) {
-      // The original look: crisp 16-pixel block textures, one per block.
-      if (look === 'planks') {
-        top = new MeshStandardMaterial({ map: textures.planks, color: tint, roughness: 0.72 });
-      } else if (look === 'fabric') {
-        top = new MeshStandardMaterial({ map: textures.fabric, color: tint, roughness: 1 });
-      } else if (look === 'checker') {
-        checker = lightAndDark(sprite);
-        top = new MeshStandardMaterial({ map: textures.tile, roughness: 0.45 });
-      } else {
-        top = new MeshStandardMaterial({ map: spriteTexture(sprite, VOXEL_FLOOR_FALLBACK_COLOR) });
-      }
-    } else if (look === 'planks') {
+    const checker: [Color, Color] | null = null;
+    if (look === 'planks') {
       top = new MeshPhysicalMaterial({
         map: textures.planks,
         color: tint,
@@ -189,7 +167,8 @@ function buildMeshes(
         clearcoat: 0.25,
       });
     }
-    if (!blocky) mapByWorldPosition(top, FLOOR_TEXTURE_METRES);
+    if (top.map) mapByWorldPosition(top, FLOOR_TEXTURE_METRES);
+    theme.surface(top); // The style's look; the floor keeps its colour.
     const side = new MeshStandardMaterial({
       color: tint.clone().multiplyScalar(VOXEL_FLOOR_SIDE_SHADE),
     });
@@ -214,26 +193,17 @@ function buildMeshes(
   // The outside (and the lawn) take the sky's tint, so they darken at night
   // while the lamp-lit inside stays warm.
   const outside = new MeshStandardMaterial({
-    map: blocky ? blockyTex.sidingTexture() : sidingTexture(),
-    roughness: blocky ? 0.9 : 0.88,
+    map: sidingTexture(),
+    roughness: 0.88,
   });
   untint.push(tintOutdoors(outside));
-  const walls = new Mesh(
-    buildWallGeometry(room, tiles),
-    blocky
-      ? [
-          outside,
-          new MeshStandardMaterial({ map: blockyTex.interiorWallTexture(), roughness: 0.9 }),
-          new MeshStandardMaterial({ color: BLOCKY_TRIM_COLOR, roughness: 0.8 }),
-          new MeshStandardMaterial({ color: BLOCKY_TRIM_COLOR, roughness: 0.8 }),
-        ]
-      : [
-          outside,
-          new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.82 }),
-          new MeshPhysicalMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.4, metalness: 0.4 }),
-          new MeshStandardMaterial({ color: HQ2_WALL_CAP_COLOR, roughness: 0.7 }),
-        ],
-  );
+  const walls = new Mesh(buildWallGeometry(room, tiles), [
+    outside,
+    new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.82 }),
+    new MeshPhysicalMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.4, metalness: 0.4 }),
+    new MeshStandardMaterial({ color: HQ2_WALL_CAP_COLOR, roughness: 0.7 }),
+  ]);
+  for (const m of walls.material as Material[]) theme.surface(m);
   walls.castShadow = true;
   walls.receiveShadow = true;
   meshes.push(walls);
@@ -241,10 +211,10 @@ function buildMeshes(
   // The lawn the office stands on, just under the floor tops.
   const lawnWidth = room.cols + VOXEL_GRASS_MARGIN * 2;
   const lawnDepth = room.rows + VOXEL_GRASS_MARGIN * 2;
-  const grass = blocky ? blockyTex.grassTexture() : grassTexture();
-  if (blocky) grass.repeat.set(lawnWidth, lawnDepth);
-  else grass.repeat.set(lawnWidth / 4, lawnDepth / 4);
+  const grass = grassTexture();
+  grass.repeat.set(lawnWidth / 4, lawnDepth / 4);
   const lawnMaterial = new MeshStandardMaterial({ map: grass, roughness: 1, vertexColors: true });
+  theme.surface(lawnMaterial);
   untint.push(tintOutdoors(lawnMaterial));
   const lawn = new Mesh(lawnGeometry(lawnWidth, lawnDepth), lawnMaterial);
   lawn.rotation.x = -Math.PI / 2;

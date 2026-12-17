@@ -1373,9 +1373,3 @@ export const HQ2_GLASS_TINT_COLOR = '#d6e6ee';
 export const OFFICE_STYLE_KEY = 'torovia.officeStyle';
 
 // ── Tara HQ2: the original blocky look's values (see officeStyleSetting.ts) ──
-export const BLOCKY_TRIM_COLOR = '#6a4a32';
-export const BLOCKY_SSAO_RADIUS = 0.6;
-export const BLOCKY_SSAO_INTENSITY = 2.2;
-export const BLOCKY_BLOOM_THRESHOLD = 0.92;
-export const BLOCKY_BLOOM_STRENGTH = 0.65;
-export const BLOCKY_VIGNETTE_DARKNESS = 0.38;
