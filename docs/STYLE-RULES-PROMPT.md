@@ -225,3 +225,13 @@ Do these ten things, in this order, and verify each in the preview:
 
 Then list anything else you saw that needs work, worst first, one line each.
 ```
+
+### Round 11: what was done
+
+- Street, cars and lamps removed; the grounds are a small green plot in a dark surround.
+- Daylight dimmed and greyed outside so the office is the brightest thing.
+- Idle agents stay seated and still. The headcount setting (everyone / only busy / a few, plus optional wandering) lives in the Agents tab of the side panel.
+- Clicking furniture opens a full-window editor (Item / Office / Rooms) with duplicate, delete, colours, size, parts, ground type, wall finish and colour, and per-room floors.
+- Chat: round, filled + and Tara controls; a greeting with three chips replaces the logo, title and four cards.
+- `office3d/` sorted into furniture / agents / world / lighting / styles / editor; see `docs/FILE-MAP.md`.
+- Homepage baseline: `homepage/index.html` (static; uses `homepage/office.jpg`).
