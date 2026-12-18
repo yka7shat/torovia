@@ -1039,8 +1039,10 @@ export const VOXEL_EYE_COLOR = '#1a1420';
 export const VOXEL_MOUTH_COLOR = '#8a4a3a';
 export const VOXEL_SHOE_COLOR = '#3a2a22';
 /** Floating status label above each agent. */
-export const VOXEL_LABEL_BG = '#1e1830';
-export const VOXEL_LABEL_TEXT = '#fff4dc';
+export const VOXEL_LABEL_BG = '#141619';
+export const VOXEL_LABEL_TEXT = '#ffffff';
+/** Second line of a tag (the activity), quieter than the name. */
+export const VOXEL_LABEL_SUBTEXT = '#c9ccd1';
 export const VOXEL_LABEL_ALERT = '#ffb347';
 export const VOXEL_LABEL_FONT =
   "600 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";

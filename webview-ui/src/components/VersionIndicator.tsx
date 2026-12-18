@@ -15,6 +15,8 @@ const LABEL_BOTTOM = VERSION_LABEL_BOTTOM_PX;
 const NOTICE_BOTTOM = VERSION_LABEL_BOTTOM_PX + VERSION_NOTICE_ABOVE_PX;
 
 interface VersionIndicatorProps {
+  /** Tara HQ: hide the small version label (the 3D office keeps its corner clear). */
+  hideLabel?: boolean;
   currentVersion: string;
   lastSeenVersion: string;
   /** Never show the "Updated to vX" notice -- a read-only office can't record
@@ -25,6 +27,7 @@ interface VersionIndicatorProps {
 }
 
 export function VersionIndicator({
+  hideLabel,
   currentVersion,
   lastSeenVersion,
   hideUpdateNotice,
@@ -106,19 +109,21 @@ export function VersionIndicator({
         </div>
       )}
       {/* Version label — always visible above the footer */}
-      <div
-        onMouseEnter={() => setLabelHovered(true)}
-        onMouseLeave={() => setLabelHovered(false)}
-        onClick={handleOpenChangelog}
-        className="absolute right-28 z-20 text-lg cursor-pointer select-none pr-2"
-        style={{
-          bottom: LABEL_BOTTOM,
-          opacity: labelHovered ? 0.8 : 0.4,
-          transition: `opacity 200ms`,
-        }}
-      >
-        <PixelText text={`v${currentMajorMinor}`} scale={3} />
-      </div>
+      {!hideLabel && (
+        <div
+          onMouseEnter={() => setLabelHovered(true)}
+          onMouseLeave={() => setLabelHovered(false)}
+          onClick={handleOpenChangelog}
+          className="absolute right-28 z-20 text-lg cursor-pointer select-none pr-2"
+          style={{
+            bottom: LABEL_BOTTOM,
+            opacity: labelHovered ? 0.8 : 0.4,
+            transition: `opacity 200ms`,
+          }}
+        >
+          <PixelText text={`v${currentMajorMinor}`} scale={3} />
+        </div>
+      )}
     </>
   );
 }

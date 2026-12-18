@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import {
   AdditiveBlending,
+  type Camera,
   CanvasTexture,
   Group,
   LinearFilter,
@@ -19,13 +20,13 @@ import {
   MATRIX_EFFECT_DURATION_SEC,
   MAX_DELTA_TIME_SEC,
   TILE_SIZE,
-  VOXEL_LABEL_ALERT,
   VOXEL_LABEL_BG,
   VOXEL_LABEL_FONT,
   VOXEL_LABEL_GROW_FROM,
   VOXEL_LABEL_GROW_MAX,
   VOXEL_LABEL_HEIGHT,
   VOXEL_LABEL_SCALE,
+  VOXEL_LABEL_SUBTEXT,
   VOXEL_LABEL_TEXT,
   VOXEL_SEAT_HEIGHT,
   VOXEL_STATUS_APPROVAL_COLOR,
@@ -55,8 +56,8 @@ interface Props {
   agentTools: Record<number, ToolActivity[]>;
   /** Tara HQ: an agent was clicked. */
   onPick?: (id: number) => void;
-  /** Tara HQ: how many real agents are stuck or waiting for you (called on change). */
-  onAttention?: (count: number) => void;
+  /** Tara HQ: the agents that are stuck or waiting for you (called on change). */
+  onNeedYou?: (agents: NeedYouAgent[]) => void;
 }
 
 /**
@@ -65,6 +66,20 @@ interface Props {
  * (yellow), stuck: needs your approval (orange), done: turn finished (green).
  */
 type Status = 'working' | 'waiting' | 'stuck' | 'done' | 'idle';
+
+/** An agent that needs you, for the Needs you tray. */
+export interface NeedYouAgent {
+  id: number;
+  name: string;
+  text: string;
+  status: 'stuck' | 'waiting';
+  isDemo: boolean;
+}
+
+/** Statuses that need the user: loud tags, a pulse, and a row in the tray. */
+function needsYou(status: Status): status is 'stuck' | 'waiting' {
+  return status === 'stuck' || status === 'waiting';
+}
 
 const STATUS_COLOR: Record<Status, string | null> = {
   working: VOXEL_STATUS_WORKING_COLOR,
@@ -80,6 +95,10 @@ interface Tracked {
   labelText: string;
   /** The tag's size before it grows with distance. */
   labelSize: [number, number];
+  /** How much the tag grows this frame (distance and urgency). */
+  grow: number;
+  name: string;
+  isDemo: boolean;
   status: Status;
   halo: Mesh;
   /** The coloured marker over the head (hidden while idle). */
@@ -171,8 +190,8 @@ const FACING: Record<number, number> = {
  * while the 3D view is showing. Characters are managed directly (not through
  * React) so 60 updates a second don't re-render the page.
  */
-export function AgentCharacters({ officeState, agentTools, onPick, onAttention }: Props) {
-  const attention = useRef(-1);
+export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou }: Props) {
+  const attention = useRef('');
   const group = useRef<Group>(null);
   const tracked = useRef(new Map<number, Tracked>());
   const tools = useRef(agentTools);
@@ -210,13 +229,17 @@ export function AgentCharacters({ officeState, agentTools, onPick, onAttention }
     if (officeState.greeter) characters.push(officeState.greeter);
 
     const seen = new Set<number>();
-    let needYou = 0;
+    const needYou: NeedYouAgent[] = [];
     for (const ch of characters) {
       seen.add(ch.id);
       let entry = tracked.current.get(ch.id);
       if (!entry) {
         const rig = buildChibi(ch.palette, ch.repeat);
-        const label = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true }));
+        // toneMapped off: the tag keeps its true dark colour instead of being
+        // washed toward lavender by the scene's tone mapping and grade.
+        const label = new Sprite(
+          new SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false }),
+        );
         label.renderOrder = 10;
         rig.root.add(label);
         const glow = new Mesh(
@@ -234,7 +257,12 @@ export function AgentCharacters({ officeState, agentTools, onPick, onAttention }
         glow.visible = false;
         rig.root.add(glow);
         const marker = new Sprite(
-          new SpriteMaterial({ map: markerMap(), depthTest: false, transparent: true }),
+          new SpriteMaterial({
+            map: markerMap(),
+            depthTest: false,
+            transparent: true,
+            toneMapped: false,
+          }),
         );
         marker.renderOrder = 11;
         marker.visible = false;
@@ -245,6 +273,9 @@ export function AgentCharacters({ officeState, agentTools, onPick, onAttention }
           label,
           labelText: '',
           labelSize: [1, 1],
+          grow: 1,
+          name: '',
+          isDemo: false,
           status: 'idle',
           halo: glow,
           marker,
@@ -259,10 +290,11 @@ export function AgentCharacters({ officeState, agentTools, onPick, onAttention }
       pose(entry, ch, officeState, time, delta);
       entry.rig.root.position.set(ch.x / TILE_SIZE - cols / 2, 0, ch.y / TILE_SIZE - rows / 2);
 
+      const name = ch.isGreeter ? '' : (ch.agentName ?? `Agent ${ch.id}`);
       const text = ch.isGreeter
         ? 'Hello!'
         : ch.isDemo && ch.demoText
-          ? `${ch.agentName ?? 'Demo'} · ${ch.demoText}`
+          ? ch.demoText
           : getActivityText(
               ch.id,
               tools.current,
@@ -273,11 +305,15 @@ export function AgentCharacters({ officeState, agentTools, onPick, onAttention }
       if (ch.isActive) entry.finished = false;
       else if (ch.bubbleType === 'waiting' && !ch.waitingAwaitingInput) entry.finished = true;
       const status = ch.isGreeter ? 'idle' : statusOf(ch, text, entry.finished);
-      if (!ch.isDemo && (status === 'stuck' || status === 'waiting')) needYou++;
+      entry.name = name;
+      entry.isDemo = !!ch.isDemo;
+      if (needsYou(status)) {
+        needYou.push({ id: ch.id, name, text, status, isDemo: !!ch.isDemo });
+      }
       if (text !== entry.labelText || status !== entry.status) {
         entry.labelText = text;
         entry.status = status;
-        entry.labelSize = drawLabel(entry.label, text, status);
+        entry.labelSize = drawLabel(entry.label, name, text, status);
         const color = STATUS_COLOR[status];
         entry.halo.visible = color !== null;
         entry.marker.visible = color !== null;
@@ -293,21 +329,38 @@ export function AgentCharacters({ officeState, agentTools, onPick, onAttention }
       const distance = state.camera.position.distanceTo(where.current);
       let grow = Math.min(VOXEL_LABEL_GROW_MAX, Math.max(1, distance / VOXEL_LABEL_GROW_FROM));
       // Agents that need you get a bigger tag, so their name reads from afar.
-      if (entry.status === 'stuck' || entry.status === 'waiting') grow *= 1.5;
+      if (needsYou(entry.status)) grow *= 1.35;
+      entry.grow = grow;
       entry.label.scale.set(entry.labelSize[0] * grow, entry.labelSize[1] * grow, 1);
-      // The marker floats just above the tag, bobbing gently.
-      const size = VOXEL_STATUS_MARKER_SIZE * grow;
+      // Their glow pulses so the eye finds them first.
+      const pulse = needsYou(entry.status) ? 1 + 0.25 * Math.sin(time * 4 + ch.id) : 1;
+      entry.halo.scale.set(
+        VOXEL_STATUS_HALO_RADIUS * 2 * pulse,
+        1,
+        VOXEL_STATUS_HALO_RADIUS * 2 * pulse,
+      );
+    }
+
+    declutter(tracked.current, state.camera, state.size, where.current);
+
+    for (const [id, entry] of tracked.current) {
+      if (!seen.has(id)) continue;
+      // The marker floats just above the tag, bobbing gently; it beats for
+      // agents that need you.
+      const beat = needsYou(entry.status) ? 1 + 0.18 * Math.sin(time * 5 + id) : 1;
+      const size = VOXEL_STATUS_MARKER_SIZE * entry.grow * beat;
       entry.marker.scale.set(size, size, 1);
       entry.marker.position.y =
         entry.label.position.y +
-        (entry.labelSize[1] * grow) / 2 +
+        (entry.labelSize[1] * entry.grow) / 2 +
         size * 0.75 +
-        Math.sin(time * 2.4 + ch.id) * 0.04;
+        Math.sin(time * 2.4 + id) * 0.04;
     }
 
-    if (needYou !== attention.current) {
-      attention.current = needYou;
-      onAttention?.(needYou);
+    const key = needYou.map((a) => `${a.id}:${a.status}:${a.text}`).join('|');
+    if (key !== attention.current) {
+      attention.current = key;
+      onNeedYou?.(needYou);
     }
 
     for (const [id, entry] of tracked.current) {
@@ -443,44 +496,114 @@ function pose(
 }
 
 /**
- * A small pixel-style tag with the agent's current activity, and a dot in its
- * status colour. Returns the tag's size in world blocks.
+ * A dark tag over the agent: a status dot, the name in white and what it is
+ * doing in grey. Agents that need you get a border in their status colour and
+ * a longer line of text. Returns the tag's size in world blocks.
  */
-function drawLabel(label: Sprite, text: string, status: Status): [number, number] {
+function drawLabel(label: Sprite, name: string, text: string, status: Status): [number, number] {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return [1, 1];
-  ctx.font = VOXEL_LABEL_FONT;
-  const shown = text.length > 34 ? `${text.slice(0, 33)}…` : text;
+  const loud = needsYou(status);
+  const limit = loud ? 40 : 26;
+  const detail = text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
   const dotColor = STATUS_COLOR[status];
-  const dot = dotColor ? 12 : 0;
-  const pad = 12;
-  const width = Math.ceil(ctx.measureText(shown).width) + pad * 2 + (dot ? dot + 8 : 0);
-  const height = 44;
+  const dot = dotColor ? 14 : 0;
+  const pad = 16;
+  const gap = 10;
+  ctx.font = VOXEL_LABEL_FONT;
+  const nameWidth = name ? ctx.measureText(name).width : 0;
+  const sep = name && detail ? '  ' : '';
+  const detailWidth = ctx.measureText(sep + detail).width;
+  const width = Math.ceil(pad * 2 + (dot ? dot + gap : 0) + nameWidth + detailWidth);
+  const height = 48;
   canvas.width = width;
   canvas.height = height;
-  ctx.font = VOXEL_LABEL_FONT;
+  const radius = height / 2;
+  ctx.beginPath();
+  ctx.roundRect(1, 1, width - 2, height - 2, radius - 1);
+  ctx.globalAlpha = 0.92;
   ctx.fillStyle = VOXEL_LABEL_BG;
-  ctx.fillRect(0, 0, width, height);
-  const alert = status === 'stuck';
-  // The strip along the bottom is the status colour, so it reads at a glance.
-  ctx.fillStyle = dotColor ?? (alert ? VOXEL_LABEL_ALERT : VOXEL_LABEL_TEXT);
-  ctx.fillRect(0, height - 5, width, 5);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  if (loud && dotColor) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = dotColor;
+    ctx.stroke();
+  }
+  let x = pad;
   if (dotColor) {
     ctx.fillStyle = dotColor;
-    ctx.fillRect(pad, (height - dot) / 2 - 2, dot, dot);
+    ctx.beginPath();
+    ctx.arc(x + dot / 2, height / 2, dot / 2, 0, Math.PI * 2);
+    ctx.fill();
+    x += dot + gap;
   }
-  ctx.fillStyle = alert ? VOXEL_LABEL_ALERT : VOXEL_LABEL_TEXT;
+  ctx.font = VOXEL_LABEL_FONT;
   ctx.textBaseline = 'middle';
-  ctx.fillText(shown, pad + (dot ? dot + 8 : 0), height / 2 - 1);
+  if (name) {
+    ctx.fillStyle = VOXEL_LABEL_TEXT;
+    ctx.fillText(name, x, height / 2 + 1);
+    x += nameWidth;
+  }
+  ctx.fillStyle = loud && dotColor ? dotColor : VOXEL_LABEL_SUBTEXT;
+  ctx.fillText(sep + detail, x, height / 2 + 1);
 
   const material = label.material;
   material.map?.dispose();
   const texture = new CanvasTexture(canvas);
   texture.minFilter = LinearFilter;
+  texture.colorSpace = SRGBColorSpace;
   material.map = texture;
   material.needsUpdate = true;
   return [width * VOXEL_LABEL_SCALE, height * VOXEL_LABEL_SCALE];
+}
+
+const projected = new Vector3();
+const lifted = new Vector3();
+const cameraUp = new Vector3();
+
+/**
+ * Keeps tags from piling on top of each other: in screen space, each tag that
+ * overlaps one already placed is lifted above it. Tags that need you are
+ * placed first, so they keep their spot.
+ */
+function declutter(
+  tracked: Map<number, Tracked>,
+  camera: Camera,
+  size: { width: number; height: number },
+  scratch: Vector3,
+): void {
+  const entries = [...tracked.values()].filter((e) => e.rig.root.visible && e.labelText);
+  entries.sort((a, b) => Number(needsYou(b.status)) - Number(needsYou(a.status)));
+  cameraUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const placed: Array<[number, number, number, number]> = [];
+  for (const entry of entries) {
+    const worldHeight = entry.labelSize[1] * entry.grow;
+    entry.label.getWorldPosition(scratch);
+    projected.copy(scratch).project(camera);
+    if (projected.z > 1) continue;
+    lifted.copy(scratch).addScaledVector(cameraUp, worldHeight).project(camera);
+    const px = ((projected.x + 1) / 2) * size.width;
+    const py = ((1 - projected.y) / 2) * size.height;
+    const h = Math.abs(((projected.y - lifted.y) / 2) * size.height);
+    if (h < 1) continue;
+    const w = h * (entry.labelSize[0] / entry.labelSize[1]);
+    let lift = 0;
+    for (let tries = 0; tries < 5; tries++) {
+      const top = py - h / 2 - lift;
+      const hit = placed.some(
+        ([x, y, pw, ph]) => px - w / 2 < x + pw && px + w / 2 > x && top < y + ph && top + h > y,
+      );
+      if (!hit) break;
+      lift += h + 3;
+    }
+    placed.push([px - w / 2, py - h / 2 - lift, w, h]);
+    if (lift > 0) {
+      const scale = entry.rig.root.scale.y || 1;
+      entry.label.position.y += ((lift / h) * worldHeight) / scale;
+    }
+  }
 }
 
 function disposeEntry(entry: Tracked): void {

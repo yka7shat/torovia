@@ -846,3 +846,247 @@
     top: 104px;
   }
 }
+
+/* ── Tara HQ: slim toolbar menus, Needs you tray, zoom stack ── */
+.torovia-office .office-toolbar-clock {
+  margin-left: auto;
+}
+.torovia-office .office-view-camera {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #ffffff0d;
+}
+.torovia-office [data-testid='voxel-office'] .office-view-camera button {
+  min-height: 30px;
+  border: 0 !important;
+  border-radius: 8px;
+  background: transparent;
+  color: #b9b9b9;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.torovia-office [data-testid='voxel-office'] .office-view-camera button.is-on {
+  background: #ffffff24;
+  color: #fff;
+}
+.torovia-office .office-edit-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  width: 250px;
+  padding: 6px;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  background: #1b1c1ef7;
+  box-shadow: 0 16px 40px #0007;
+}
+.torovia-office [data-testid='voxel-office'] .office-edit-menu button {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0 !important;
+  border-radius: 8px;
+  background: transparent;
+  color: #ececec;
+  text-align: left;
+  cursor: pointer;
+}
+.torovia-office [data-testid='voxel-office'] .office-edit-menu button:hover {
+  background: #ffffff12;
+}
+.torovia-office .office-edit-menu :is(strong, small),
+.torovia-office .office-needs-you :is(button, strong, small, span) {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif !important;
+  letter-spacing: 0;
+}
+.torovia-office .office-edit-menu strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.torovia-office .office-edit-menu small {
+  color: #a9a9a9;
+  font-size: 12px;
+}
+
+.torovia-office .office-needs-you {
+  position: absolute;
+  top: 58px;
+  right: 12px;
+  z-index: 25;
+  width: 300px;
+  max-width: calc(100% - 24px);
+  border: 1px solid #ff8a3a66;
+  border-radius: 12px;
+  background: #1b1c1ef2;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px #0006;
+  overflow: hidden;
+}
+.torovia-office [data-testid='voxel-office'] .office-needs-you-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0 !important;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.torovia-office .office-needs-you-head strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.torovia-office .office-needs-you-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff8a3a;
+  animation: tara-needs-you-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tara-needs-you-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #ff8a3a99;
+  }
+  50% {
+    box-shadow: 0 0 0 6px #ff8a3a00;
+  }
+}
+.torovia-office .office-needs-you-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #ff8a3a;
+  color: #1a1a1a;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.torovia-office .office-needs-you-demo {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #ffffff1f;
+  color: #cfcfcf;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.torovia-office .office-needs-you-chevron {
+  margin-left: auto;
+  color: #a9a9a9;
+  font-size: 12px;
+}
+.torovia-office .office-needs-you ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+.torovia-office .office-needs-you li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  background: #ffffff08;
+}
+.torovia-office .office-needs-you-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff8a3a;
+}
+.torovia-office .office-needs-you li.is-waiting .office-needs-you-dot {
+  background: #f2d45c;
+}
+.torovia-office .office-needs-you-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.torovia-office .office-needs-you-text strong {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.torovia-office .office-needs-you-text small {
+  overflow: hidden;
+  color: #c9ccd1;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.torovia-office [data-testid='voxel-office'] .office-needs-you li button {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid #ffffff24 !important;
+  border-radius: 7px;
+  background: transparent;
+  color: #ececec;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.torovia-office [data-testid='voxel-office'] .office-needs-you li button.is-primary {
+  border-color: transparent !important;
+  background: #f2f2f2;
+  color: #141414;
+}
+
+.torovia-office .office-zoom {
+  position: absolute;
+  left: 12px;
+  bottom: 18px;
+  z-index: 24;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid #ffffff1f;
+  border-radius: 10px;
+  background: #1b1c1ee6;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 22px #0004;
+}
+.torovia-office [data-testid='voxel-office'] .office-zoom button {
+  width: 34px;
+  height: 32px;
+  border: 0 !important;
+  background: transparent;
+  color: #ececec;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+  font-size: 18px;
+  cursor: pointer;
+}
+.torovia-office [data-testid='voxel-office'] .office-zoom button + button {
+  border-top: 1px solid #ffffff14 !important;
+}
+.torovia-office [data-testid='voxel-office'] .office-zoom button:hover:not(:disabled) {
+  background: #ffffff14;
+}
+.torovia-office [data-testid='voxel-office'] .office-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (max-width: 768px) {
+  .torovia-office .office-needs-you {
+    top: auto;
+    bottom: 200px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+  }
+  .torovia-office .office-zoom {
+    display: none;
+  }
+}

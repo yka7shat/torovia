@@ -180,11 +180,10 @@ export function HqWorkspace(props: Props) {
           <span className="hq-logo" aria-hidden="true">
             <UiIcon name="office" size={19} />
           </span>
-          <strong>Torovia</strong>
-          <span className="hq-beta">3D beta</span>
+          <strong>Tara HQ</strong>
         </div>
         <div className="hq-titlebar-end">
-          <span className="hq-private">{props.readOnly ? 'View only' : 'Tara HQ'}</span>
+          {props.readOnly && <span className="hq-private">View only</span>}
           <div ref={officeMenu} className="hq-office-menu-root">
             <button
               ref={officeMenuTrigger}
@@ -506,7 +505,7 @@ export function HqWorkspace(props: Props) {
       <footer className="hq-statusbar">
         <span>
           <span className="hq-status-dot" />
-          Torovia <span className="hq-status-muted">/ 3D beta</span>
+          Tara HQ
         </span>
         <span>{notice}</span>
       </footer>

@@ -813,6 +813,7 @@ function App() {
         currentVersion={extensionVersion}
         lastSeenVersion={lastSeenVersion}
         hideUpdateNotice={officeReadOnly}
+        hideLabel={voxelView}
         onDismiss={handleWhatsNewDismiss}
         onOpenChangelog={handleOpenChangelog}
       />

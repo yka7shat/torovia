@@ -482,7 +482,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
             ref={input}
             value={thread.draft}
             maxLength={CHAT_MESSAGE_LIMIT}
-            placeholder="Message Torovia…"
+            placeholder="Message Tara…"
             onChange={(event) => patch({ draft: event.target.value })}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

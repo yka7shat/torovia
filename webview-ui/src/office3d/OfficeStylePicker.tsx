@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { Button } from '../components/ui/Button.js';
 import {
   OFFICE_STYLES,
@@ -62,14 +64,18 @@ export function OfficeStyleMenu({
   onClose,
   onCustomizeFurniture,
   onCustomizeLayout,
+  header,
 }: {
   onClose: () => void;
+  /** Shown above the style cards (the View menu puts the camera choice here). */
+  header?: ReactNode;
   onCustomizeFurniture?: () => void;
   onCustomizeLayout?: () => void;
 }) {
   const style = useOfficeStyle();
   return (
-    <div className="office-style-menu" role="dialog" aria-label="Office style">
+    <div className="office-style-menu" role="dialog" aria-label="Office view">
+      {header}
       <div role="radiogroup" aria-label="Office style" className="office-style-cards">
         {OFFICE_STYLES.map((option) => {
           const selected = option.id === style;

@@ -2,11 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { Color, Group, PointLight } from 'three';
 
-import {
-  ROOM_LIGHT_INTENSITY,
-  ROOM_LIGHT_MAX,
-  VOXEL_WALL_HEIGHT,
-} from '../constants.js';
+import { ROOM_LIGHT_INTENSITY, ROOM_LIGHT_MAX, VOXEL_WALL_HEIGHT } from '../constants.js';
 import { liveLight } from './liveLight.js';
 import type { OfficeRoom } from './rooms.js';
 import { getStyleTheme } from './styleTheme.js';

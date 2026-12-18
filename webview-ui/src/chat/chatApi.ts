@@ -46,7 +46,7 @@ export function replyProblem(result: Exclude<TaraReply, { ok: true }>): string {
     case 'busy':
       return 'Tara is still answering two other messages. Try again in a moment.';
     case 'no-server':
-      return 'This page is not connected to your Torovia office. Open it from the Torovia launcher.';
+      return 'This page is not connected to your Tara HQ office. Open it from the Tara HQ launcher.';
     default:
       return `Tara could not answer${result.detail ? `: ${result.detail}` : '.'}`;
   }

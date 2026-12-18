@@ -239,7 +239,7 @@ export function SettingsModal({
         ))}
         <Checkbox
           label="3D View (beta)"
-          title="Torovia's 3D voxel office, work in progress"
+          title="The Tara HQ 3D office"
           checked={voxelView}
           onChange={() => setVoxelViewEnabled(!voxelView)}
         />
