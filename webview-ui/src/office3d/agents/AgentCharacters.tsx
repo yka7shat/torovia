@@ -82,6 +82,8 @@ export interface NeedYouAgent {
   text: string;
   status: 'stuck' | 'waiting';
   isDemo: boolean;
+  /** The AI company running it, for the Activity panel (which names no one). */
+  providerId?: string;
 }
 
 interface Tracked {
@@ -329,7 +331,14 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
         });
       }
       if (needsYou(status)) {
-        needYou.push({ id: ch.id, name, text, status, isDemo: !!ch.isDemo });
+        needYou.push({
+          id: ch.id,
+          name,
+          text,
+          status,
+          isDemo: !!ch.isDemo,
+          providerId: ch.providerId,
+        });
       }
       // The tag shows just the name (the greeter says hello); click the agent
       // for what it is doing.

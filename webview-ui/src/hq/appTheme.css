@@ -2004,3 +2004,38 @@
 .editor-panel legend {
   font-size: 12.5px !important;
 }
+
+/* Round 11: the Activity panel is solid neutral glass (the see-through tint
+   and orange edge turned brown over the wooden floor). */
+.torovia-office .office-needs-you {
+  background: #18191cf2;
+  border-color: #ffffff1a;
+}
+.torovia-office .office-needs-you-pulse {
+  background: #f2f2f2;
+  animation-name: tara-activity-pulse;
+}
+@keyframes tara-activity-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #ffffff66;
+  }
+  50% {
+    box-shadow: 0 0 0 6px #ffffff00;
+  }
+}
+.torovia-office .office-needs-you-count {
+  background: #f2f2f2;
+  color: #141414;
+}
+.torovia-office .office-needs-you-dot,
+.torovia-office .office-needs-you li.is-waiting .office-needs-you-dot {
+  background: #ffffff1f;
+  color: #f2f2f2;
+}
+.torovia-office .office-needs-you li {
+  background: #ffffff0a;
+}
+.torovia-office .office-needs-you-text small {
+  color: #9a9a9a;
+}

@@ -9,7 +9,7 @@ import { providerLook } from './characterModel.js';
 const SNOOZE_MS = 10 * 60_000;
 
 /**
- * Tara HQ: the agents waiting on you, pinned in the corner of the office so a
+ * Tara HQ: the office's Activity panel: the agents waiting on you, pinned in the corner of the office so a
  * blocked agent is never just a small tag among the desks. "Show" flies the
  * camera to the agent; "Open" opens its terminal, where you answer it.
  */
@@ -72,7 +72,7 @@ export function NeedsYouTray({
   return (
     <section
       className={calm ? 'office-needs-you is-calm' : 'office-needs-you'}
-      aria-label={calm ? 'Your team' : 'Agents that need you'}
+      aria-label="Activity"
       aria-live="polite"
     >
       <button
@@ -80,18 +80,12 @@ export function NeedsYouTray({
         aria-expanded={!collapsed}
         onClick={() => setCollapsed(!collapsed)}
       >
-        {calm ? (
-          <>
-            <strong>Your team</strong>
-            <span className="office-needs-you-team-count">{crew.length}</span>
-          </>
-        ) : (
-          <>
-            <span className="office-needs-you-pulse" aria-hidden />
-            <strong>Needs you</strong>
-            <span className="office-needs-you-count">{showing.length}</span>
-          </>
-        )}
+        {/* Round 11: one name for the panel, busy or calm; no agent names in it. */}
+        {!calm && <span className="office-needs-you-pulse" aria-hidden />}
+        <strong>Activity</strong>
+        <span className={calm ? 'office-needs-you-team-count' : 'office-needs-you-count'}>
+          {calm ? crew.length : showing.length}
+        </span>
         <span className="office-needs-you-chevron" aria-hidden>
           {collapsed ? '▾' : '▴'}
         </span>
@@ -109,19 +103,22 @@ export function NeedsYouTray({
               </span>
               <button
                 className="office-needs-you-text"
-                title={`Go to ${agent.name}`}
+                title="Show in the office"
                 onClick={() => onShow(agent.id)}
               >
                 <strong>
-                  {agent.name}
+                  {agent.text}
                   <em>{waited(agent.id)}</em>
                 </strong>
-                <small>{agent.text}</small>
+                <small>
+                  {agent.status === 'stuck' ? 'Needs approval' : 'Has a question'} ·{' '}
+                  {providerLook(agent.providerId).label}
+                </small>
               </button>
               <button
                 className="office-needs-you-later"
                 title="Hide for 10 minutes"
-                aria-label={`Snooze ${agent.name} for 10 minutes`}
+                aria-label="Hide for 10 minutes"
                 onClick={() => snooze(agent.id)}
               >
                 Later
@@ -154,13 +151,13 @@ export function NeedsYouTray({
             <ul>
               {team.map((agent) => (
                 <li key={agent.id}>
-                  <button title={`Go to ${agent.name}`} onClick={() => onShow(agent.id)}>
+                  <button title="Show in the office" onClick={() => onShow(agent.id)}>
                     <span
                       className="office-team-dot"
                       style={{ background: STATUS_COLOR[agent.status] ?? undefined }}
                       aria-hidden
                     />
-                    <strong>{agent.name}</strong>
+                    <strong>{agent.text || STATUS_WORDS[agent.status]}</strong>
                     <span
                       className="office-team-provider"
                       style={{ background: providerLook(agent.providerId).hoodie }}

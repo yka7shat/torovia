@@ -701,7 +701,7 @@ export function VoxelOffice({
       {demoShowing && welcomed && (
         <div className="office-demo-note" role="status">
           <span className="office-demo-tag">Demo</span>
-          <span>These are demo workers. Your agents will appear here.</span>
+          <span>This is a test bot. Your agents will appear here.</span>
           <button onClick={() => window.dispatchEvent(new Event(NEW_AGENT_EVENT))}>
             Start your first agent
           </button>

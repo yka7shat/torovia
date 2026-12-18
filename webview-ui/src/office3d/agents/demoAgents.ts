@@ -3,50 +3,24 @@ import { useEffect, useState } from 'react';
 import type { OfficeState } from '../../office/engine/officeState.js';
 
 /**
- * Tara HQ: demo workers, so a new office isn't empty. While no real agent is
- * connected, four labelled demo characters sit at desks, one in each status
- * (working, waiting for you, stuck, done), and swap statuses every few
- * seconds. They are marked `isDemo`, so agent lists and counts skip them, and
- * they leave as soon as a real agent joins.
+ * Tara HQ: a test bot, so a new office isn't empty. While no real agent is
+ * connected, one Claude Sonnet bot sits at a desk and steps through every
+ * status (working, waiting for you, stuck, done) every few seconds, so the
+ * office, the Activity panel and the work card can be tried out. It is marked
+ * `isDemo`, so agent lists and counts skip it, and it leaves as soon as a
+ * real agent joins. (Round 11: one bot instead of four named demo workers.)
  */
 
-const DEMO_IDS = [-9101, -9102, -9103, -9104];
+const DEMO_IDS = [-9101];
 
 const DEMO_PEOPLE: ReadonlyArray<{ name: string; tasks: Record<DemoStatus, string> }> = [
   {
-    name: 'Ava',
-    tasks: {
-      working: 'Writing the launch post',
-      waiting: 'Which headline do you like?',
-      stuck: 'Needs approval to publish',
-      done: 'Launch post drafted',
-    },
-  },
-  {
-    name: 'Leo',
+    name: 'Sonnet',
     tasks: {
       working: 'Fixing the login bug',
-      waiting: 'Merge to main?',
+      waiting: 'Merge the fix to main?',
       stuck: 'Needs approval to run tests',
       done: 'Login bug fixed',
-    },
-  },
-  {
-    name: 'Mia',
-    tasks: {
-      working: 'Reading customer emails',
-      waiting: 'Reply to 3 customers?',
-      stuck: 'Needs approval to send',
-      done: 'Inbox sorted',
-    },
-  },
-  {
-    name: 'Kai',
-    tasks: {
-      working: 'Building the pricing page',
-      waiting: 'Monthly or yearly first?',
-      stuck: 'Needs approval to deploy',
-      done: 'Pricing page ready',
     },
   },
 ];
@@ -75,8 +49,8 @@ function applyStatus(office: OfficeState, id: number, status: DemoStatus, text: 
   ch.bubbleTimer = STEP_SECONDS + 1;
 }
 
-/** Tara HQ: the demo workers' AI companies, in order. */
-const DEMO_PROVIDERS = ['claude', 'codex', 'gemini', 'grok'] as const;
+/** Tara HQ: the test bot's AI company. */
+const DEMO_PROVIDERS = ['claude'] as const;
 
 /**
  * Shows demo workers while `enabled` and no real agent is connected.
