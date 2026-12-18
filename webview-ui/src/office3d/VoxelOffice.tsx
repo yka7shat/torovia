@@ -18,13 +18,11 @@ import {
   ToneMappingMode,
   type VignetteEffect,
 } from 'postprocessing';
-import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
   SPOT_ZOOM_DEPTH,
   SPOT_ZOOM_WIDTH,
-  TERMINAL_SIDEBAR_WIDTH_PX,
   TILE_SIZE,
   VOXEL_BG_COLOR,
   VOXEL_BLOOM_RADIUS,
@@ -53,7 +51,7 @@ import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
 import { useDemoAgents } from './demoAgents.js';
 import { EdgeArrows } from './EdgeArrows.js';
-import { FurnitureInspector } from './FurnitureInspector.js';
+import { EditorPanel, type EditorTab } from './editor/EditorPanel.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
 import { NeedsYouTray } from './NeedsYouTray.js';
 import { NightRoomLights } from './NightRoomLights.js';
@@ -67,11 +65,9 @@ import { roomBounds } from './roomBlocks.js';
 import { RoomLabels } from './RoomLabels.js';
 import { RoomList } from './RoomList.js';
 import { officeRooms } from './rooms.js';
-import { RoomStudio } from './RoomStudio.js';
 import { Sky } from './Sky.js';
 import { StyleSnapshot } from './StyleSnapshot.js';
 import { getStyleTheme } from './styleTheme.js';
-import { TeamPanel } from './TeamPanel.js';
 import { moveOfficeTile, shiftOffice } from './tileOperations.js';
 import { TimePanel } from './TimePanel.js';
 import { currentHour } from './timeSetting.js';
@@ -140,6 +136,7 @@ export function VoxelOffice({
     if (start) window.dispatchEvent(new Event(NEW_AGENT_EVENT));
   };
   const [editFurniture, setEditFurniture] = useState(false);
+  const [editorTab, setEditorTab] = useState<EditorTab>('item');
   const [studioOpen, setStudioOpen] = useState(false);
   const tileEditorOpen = editMode && !!onLayoutEdit;
   const [worldLayer, setWorldLayer] = useState<'furniture' | 'tile' | 'office'>('furniture');
@@ -180,14 +177,14 @@ export function VoxelOffice({
     previewLayout === layout;
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [selection, setSelection] = useState<FurnitureSelection>();
-  const [dockLeft, setDockLeft] = useState(false);
   const pickFurniture = useCallback(
-    (item: FurnitureSelection, rightOfCenter: boolean) => {
+    (item: FurnitureSelection) => {
+      // Round 11: a click on furniture opens the editor on that piece.
       setSelection(item);
-      setDockLeft(rightOfCenter);
       setStudioOpen(false);
       setEditFurniture(false);
       setWorldLayer('furniture');
+      setEditorTab('item');
       setWorldNotice('Selected. Grab this piece and drag it to move.');
       if (!tileEditorOpen) onToggleEditMode?.();
     },
@@ -519,36 +516,25 @@ export function VoxelOffice({
           <Vignette ref={vignette} offset={0.3} darkness={post.vignette} />
         </EffectComposer>
       </Canvas>
-      {tileEditorOpen && (
-        <div className="world-edit-controls">
-          <strong>World editor</strong>
-          <div role="group" aria-label="Edit layer">
-            {(['furniture', 'tile', 'office'] as const).map((layer) => (
-              <button
-                key={layer}
-                aria-pressed={worldLayer === layer}
-                onClick={() => {
-                  setWorldLayer(layer);
-                  setSelection(undefined);
-                  dragRef.current = null;
-                  setDragTarget(null);
-                  setWorldNotice(
-                    layer === 'furniture'
-                      ? 'Grab and drag a piece of furniture in the office.'
-                      : 'Grab and drag an office square.',
-                  );
-                }}
-              >
-                {layer === 'furniture'
-                  ? 'Furniture & items'
-                  : layer === 'tile'
-                    ? 'Office tiles'
-                    : 'Whole office'}
-              </button>
-            ))}
-          </div>
-          <p aria-live="polite">{worldNotice}</p>
-        </div>
+      {tileEditorOpen && onLayoutEdit && onToggleEditMode && (
+        <EditorPanel
+          layout={layout}
+          tab={editorTab}
+          onTab={setEditorTab}
+          selected={selection?.uid ?? ''}
+          partIndex={selection?.part ?? 0}
+          onSelect={(uid) => setSelection(uid ? { uid } : undefined)}
+          onSelectPart={(part) => setSelection((current) => current && { ...current, part })}
+          onEdit={onLayoutEdit}
+          onPickRoom={pickRoom}
+          notice={worldNotice}
+          onDone={() => {
+            dragRef.current = null;
+            setDragTarget(null);
+            setSelection(undefined);
+            onToggleEditMode();
+          }}
+        />
       )}
       {/* Left: below the sidebar toggle and zoom buttons, above the toolbar. The
           room list scrolls when the window is too short for both panels. */}
@@ -623,72 +609,22 @@ export function VoxelOffice({
               Done editing
             </button>
           ) : (
-            onLayoutEdit && (
-              <div className="relative" ref={editMenu}>
-                <button
-                  className={studioOpen || editFurniture ? 'office-tool is-on' : 'office-tool'}
-                  aria-expanded={editMenuOpen}
-                  onClick={() => setEditMenuOpen(!editMenuOpen)}
-                >
-                  Edit ▾
-                </button>
-                {editMenuOpen && (
-                  <div className="office-edit-menu" role="menu">
-                    {onToggleEditMode && (
-                      <button
-                        role="menuitem"
-                        onClick={() => {
-                          setEditMenuOpen(false);
-                          dragRef.current = null;
-                          setDragTarget(null);
-                          setSelection(undefined);
-                          setEditFurniture(false);
-                          setStudioOpen(false);
-                          setWorldNotice('Grab and drag a piece of furniture in the office.');
-                          onToggleEditMode();
-                        }}
-                      >
-                        <strong>Move things</strong>
-                        <small>Drag furniture and floor in the office</small>
-                      </button>
-                    )}
-                    <button
-                      role="menuitem"
-                      onClick={() => {
-                        setEditMenuOpen(false);
-                        setStudioOpen(false);
-                        setEditFurniture(true);
-                      }}
-                    >
-                      <strong>Furniture</strong>
-                      <small>Pick pieces, colours and items</small>
-                    </button>
-                    <button
-                      role="menuitem"
-                      onClick={() => {
-                        setEditMenuOpen(false);
-                        setEditFurniture(false);
-                        setStudioOpen(true);
-                      }}
-                    >
-                      <strong>Rooms</strong>
-                      <small>Add, rename and resize rooms</small>
-                    </button>
-                  </div>
-                )}
-              </div>
+            onLayoutEdit &&
+            onToggleEditMode && (
+              <button
+                className="office-tool"
+                onClick={() => {
+                  dragRef.current = null;
+                  setDragTarget(null);
+                  setSelection(undefined);
+                  setEditorTab('office');
+                  setWorldLayer('furniture');
+                  onToggleEditMode();
+                }}
+              >
+                Edit
+              </button>
             )
-          )}
-          {(studioOpen || editFurniture) && (
-            <button
-              className="office-tool"
-              onClick={() => {
-                setStudioOpen(false);
-                setEditFurniture(false);
-              }}
-            >
-              Close
-            </button>
           )}
         </div>
         <div className="office-toolbar-group office-toolbar-clock">
@@ -775,46 +711,7 @@ export function VoxelOffice({
         className={`hq-voxel-left ${roomsOpen ? 'hq-rooms-open' : ''} absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none`}
       >
         <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
-        <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
       </div>
-      {studioOpen && onLayoutEdit && (
-        <div className="hq-studio-panel">
-          <header>
-            <strong>Room studio</strong>
-            <button aria-label="Close room studio" onClick={() => setStudioOpen(false)}>
-              ×
-            </button>
-          </header>
-          <RoomStudio layout={layout} onEdit={onLayoutEdit} onPickRoom={pickRoom} />
-        </div>
-      )}
-      {editFurniture && onLayoutEdit && (
-        <div
-          style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
-          className={`hq-furniture-panel absolute right-8 top-[150px] z-20 ${dockLeft ? 'md:left-8 md:right-auto' : 'md:right-[var(--voxel-office-right)]'} max-h-[62dvh] w-[300px] max-w-[calc(100vw-16px)] overflow-auto overscroll-contain border-2 border-border bg-bg-dark p-8 text-sm text-text-solid shadow-pixel`}
-        >
-          {!editMode && onToggleEditMode && (
-            <button
-              className="world-move-entry"
-              onClick={() => {
-                setEditFurniture(false);
-                setWorldLayer('furniture');
-                onToggleEditMode();
-              }}
-            >
-              Move furniture in the office
-            </button>
-          )}
-          <FurnitureInspector
-            layout={layout}
-            selected={selection?.uid ?? ''}
-            partIndex={selection?.part ?? 0}
-            onSelect={(uid) => setSelection({ uid })}
-            onSelectPart={(part) => setSelection((current) => current && { ...current, part })}
-            onEdit={onLayoutEdit}
-          />
-        </div>
-      )}
     </div>
   );
 }

@@ -38,6 +38,8 @@ interface Props {
   onExport: () => void;
   onImport: (file: File) => void;
   readOnly: boolean;
+  /** Round 11: the office editor is open: the office fills the window (no split). */
+  editing?: boolean;
   onStatusChange: (id: number, status: TerminalConnectionStatus | null) => void;
 }
 
@@ -160,7 +162,7 @@ export function HqWorkspace(props: Props) {
 
   return (
     <main
-      className={`hq-workspace hq-view-${view}`}
+      className={`hq-workspace hq-view-${props.editing ? 'office' : view}${props.editing ? ' hq-editing' : ''}`}
       style={{ '--hq-dock-width': `${width}px` } as React.CSSProperties}
     >
       <input
@@ -326,10 +328,18 @@ export function HqWorkspace(props: Props) {
         </section>
       )}
       <div className="hq-main">
-        <section className="hq-office-stage" aria-label="3D office" hidden={view === 'terminals'}>
+        <section
+          className="hq-office-stage"
+          aria-label="3D office"
+          hidden={view === 'terminals' && !props.editing}
+        >
           {props.office}
         </section>
-        <aside className="hq-dock" aria-label="Agent workspace" hidden={view === 'office'}>
+        <aside
+          className="hq-dock"
+          aria-label="Agent workspace"
+          hidden={view === 'office' || props.editing}
+        >
           {view === 'split' && (
             <div
               className="hq-resizer"

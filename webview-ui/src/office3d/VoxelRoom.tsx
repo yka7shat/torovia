@@ -20,12 +20,16 @@ import {
   VOXEL_FLOOR_TINT_BOOST,
   VOXEL_GRASS_MARGIN,
   VOXEL_LAWN_VARIATION,
+  VOXEL_NEUTRAL_WHITE,
+  VOXEL_PLAIN_WALL_COLOR,
+  VOXEL_TERRAIN_COLORS,
   VOXEL_TRIM_COLOR,
 } from '../constants.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { getColorizedFloorSprite } from '../office/floorTiles.js';
 import { type OfficeLayout, type SpriteData, TileType } from '../office/types.js';
 import type { Vec3 } from './cameraFit.js';
+import { useWorldSettings, type WorldSettings } from './editor/worldSettings.js';
 import { FloorOcclusion } from './FloorOcclusion.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
 import { FurnitureVoxels } from './FurnitureVoxels.js';
@@ -80,7 +84,12 @@ export function VoxelRoom({
     () => buildRoomBlocks({ cols, rows, tiles, tileColors }),
     [cols, rows, tiles, tileColors],
   );
-  const { meshes, untint } = useMemo(() => buildMeshes(room, layout.tiles), [room, layout.tiles]);
+  // Round 11: the editor's Office tab (terrain, walls) rebuilds the room.
+  const world = useWorldSettings();
+  const { meshes, untint } = useMemo(
+    () => buildMeshes(room, layout.tiles, world),
+    [room, layout.tiles, world],
+  );
 
   // Textures, materials and geometry are made by hand here, so free them by hand.
   useEffect(
@@ -126,6 +135,7 @@ type Untint = Array<() => void>;
 function buildMeshes(
   room: RoomBlocks,
   tiles: readonly number[],
+  world: WorldSettings,
 ): { meshes: Mesh[]; untint: Untint } {
   const meshes: Mesh[] = [];
   const untint: Untint = [];
@@ -208,14 +218,24 @@ function buildMeshes(
   // Walls: cedar siding outside, cedar slats inside, trim on sills and low walls.
   // The outside (and the lawn) take the sky's tint, so they darken at night
   // while the lamp-lit inside stays warm.
+  // Round 11: the editor can paint the walls and change their finish.
+  const wood = world.wallFinish === 'wood';
+  const wallBase = new Color(
+    world.wallColor ?? (wood ? VOXEL_NEUTRAL_WHITE : VOXEL_PLAIN_WALL_COLOR),
+  );
   const outside = new MeshStandardMaterial({
-    map: sidingTexture(),
-    roughness: 0.88,
+    map: wood ? sidingTexture() : null,
+    roughness: world.wallFinish === 'concrete' ? 0.96 : 0.88,
   });
-  untint.push(tintOutdoors(outside));
+  untint.push(tintOutdoors(outside, wallBase));
+  const inside = new MeshStandardMaterial({
+    map: wood ? interiorWallTexture() : null,
+    color: wallBase,
+    roughness: world.wallFinish === 'concrete' ? 0.96 : 0.82,
+  });
   const walls = new Mesh(buildWallGeometry(room, tiles), [
     outside,
-    new MeshStandardMaterial({ map: interiorWallTexture(), roughness: 0.82 }),
+    inside,
     new MeshPhysicalMaterial({ color: VOXEL_TRIM_COLOR, roughness: 0.4, metalness: 0.4 }),
     new MeshStandardMaterial({ color: HQ2_WALL_CAP_COLOR, roughness: 0.7 }),
   ]);
@@ -227,12 +247,21 @@ function buildMeshes(
   // The lawn the office stands on, just under the floor tops.
   const lawnWidth = room.cols + VOXEL_GRASS_MARGIN * 2;
   const lawnDepth = room.rows + VOXEL_GRASS_MARGIN * 2;
-  const grass = grassTexture();
-  grass.repeat.set(lawnWidth / 4, lawnDepth / 4);
-  const lawnMaterial = new MeshStandardMaterial({ map: grass, roughness: 1, vertexColors: true });
+  // Round 11: grass keeps its texture; other terrains are a plain ground colour.
+  const grassy = world.terrain === 'grass' || world.terrain === 'meadow';
+  const grass = grassy ? grassTexture() : null;
+  grass?.repeat.set(lawnWidth / 4, lawnDepth / 4);
+  const lawnMaterial = new MeshStandardMaterial({
+    map: grass,
+    roughness: world.terrain === 'snow' ? 0.7 : 1,
+    vertexColors: true,
+  });
   theme.surface(lawnMaterial);
   untint.push(tintOutdoors(lawnMaterial));
-  const lawn = new Mesh(lawnGeometry(lawnWidth, lawnDepth, room, tiles), lawnMaterial);
+  const lawn = new Mesh(
+    lawnGeometry(lawnWidth, lawnDepth, room, tiles, new Color(VOXEL_TERRAIN_COLORS[world.terrain])),
+    lawnMaterial,
+  );
   lawn.rotation.x = -Math.PI / 2;
   lawn.position.y = -0.1;
   lawn.receiveShadow = true;
@@ -249,6 +278,7 @@ function lawnGeometry(
   depth: number,
   room: RoomBlocks,
   tiles: readonly number[],
+  ground: Color,
 ): PlaneGeometry {
   const geometry = new PlaneGeometry(width, depth, width, depth);
   const position = geometry.getAttribute('position');
@@ -280,9 +310,9 @@ function lawnGeometry(
       0.3 * Math.sin(x * 0.57 - y * 0.41 + 1.3) +
       0.2 * Math.sin(x * 1.31 + y * 1.17);
     const v = 1 + VOXEL_LAWN_VARIATION * wave;
-    colors[i * 3] = v * 0.97;
-    colors[i * 3 + 1] = v;
-    colors[i * 3 + 2] = v * 0.94;
+    colors[i * 3] = v * 0.97 * ground.r;
+    colors[i * 3 + 1] = v * ground.g;
+    colors[i * 3 + 2] = v * 0.94 * ground.b;
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   return geometry;

@@ -18,16 +18,21 @@ export const liveLight = {
 /** A material whose colour is multiplied by the outdoor tint (lawn, siding, trees). */
 type Tintable = Material & { color: Color };
 
-const outdoor = new Set<Tintable>();
+/** Each outdoor material, with an optional base colour the tint multiplies (round 11: wall colour). */
+const outdoor = new Map<Tintable, Color | undefined>();
 
 /** Make a material follow the outdoor tint (it should be white-based). Returns an undo. */
-export function tintOutdoors(material: Tintable): () => void {
-  outdoor.add(material);
+export function tintOutdoors(material: Tintable, base?: Color): () => void {
+  outdoor.set(material, base);
   material.color.copy(liveLight.outdoorTint);
+  if (base) material.color.multiply(base);
   return () => outdoor.delete(material);
 }
 
 /** Called by the sky each frame after it updates the tint. */
 export function applyOutdoorTint(): void {
-  for (const material of outdoor) material.color.copy(liveLight.outdoorTint);
+  for (const [material, base] of outdoor) {
+    material.color.copy(liveLight.outdoorTint);
+    if (base) material.color.multiply(base);
+  }
 }

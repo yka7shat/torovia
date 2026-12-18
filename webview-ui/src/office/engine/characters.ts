@@ -94,6 +94,15 @@ export function createCharacter(
   };
 }
 
+/**
+ * Tara HQ round 11: whether idle agents stroll around. Off (the default), an
+ * agent with nothing to do sits at its desk; set from the office settings.
+ */
+let idleWander = false;
+export function setIdleWander(on: boolean): void {
+  idleWander = on;
+}
+
 export function updateCharacter(
   ch: Character,
   dt: number,
@@ -110,8 +119,9 @@ export function updateCharacter(
         ch.frameTimer -= TYPE_FRAME_DURATION_SEC;
         ch.frame = (ch.frame + 1) % 2;
       }
-      // If no longer active, stand up and start wandering (after seatTimer expires)
-      if (!ch.isActive) {
+      // If no longer active, stand up and start wandering (after seatTimer expires).
+      // With wandering off, an idle agent stays seated at its desk.
+      if (!ch.isActive && (idleWander || !ch.seatId)) {
         if (ch.seatTimer > 0) {
           ch.seatTimer -= dt;
           break;
@@ -168,6 +178,33 @@ export function updateCharacter(
       }
       // Countdown wander timer
       ch.wanderTimer -= dt;
+      if (!idleWander) {
+        // Idle and not wandering: walk back to the desk once, then stay put.
+        const seat = ch.seatId ? seats.get(ch.seatId) : undefined;
+        if (
+          ch.wanderTimer <= 0 &&
+          seat &&
+          (ch.tileCol !== seat.seatCol || ch.tileRow !== seat.seatRow)
+        ) {
+          const path = findPath(
+            ch.tileCol,
+            ch.tileRow,
+            seat.seatCol,
+            seat.seatRow,
+            tileMap,
+            blockedTiles,
+          );
+          if (path.length > 0) {
+            ch.path = path;
+            ch.moveProgress = 0;
+            ch.state = CharacterState.WALK;
+            ch.frame = 0;
+            ch.frameTimer = 0;
+          }
+          ch.wanderTimer = WANDER_PAUSE_MAX_SEC;
+        }
+        break;
+      }
       if (ch.wanderTimer <= 0) {
         // Check if we've wandered enough — return to seat for a rest
         if (ch.wanderCount >= ch.wanderLimit && ch.seatId) {

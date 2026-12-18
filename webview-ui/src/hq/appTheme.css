@@ -1706,3 +1706,301 @@
     bottom: 76px;
   }
 }
+
+/* Round 11: "In the office" settings at the top of the Agents tab. */
+.agents-office-settings {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff14;
+  border-radius: 12px;
+  background: #ffffff08;
+  font-size: 13px;
+  color: #d6d6d6;
+}
+.agents-office-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.agents-office-row > span {
+  flex: 1;
+}
+.agents-office-row input[type='range'] {
+  flex: 1;
+  accent-color: #e8e8e8;
+}
+.agents-segment {
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #00000040;
+}
+.agents-segment button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #a8a8a8;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.agents-segment button.is-on {
+  background: #ffffff1f;
+  color: #fff;
+}
+
+/* ── Round 11: the office editor (one panel on the right) ───────────── */
+.torovia-office .editor-panel,
+.editor-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100% - 24px));
+  border: 1px solid #ffffff1a;
+  border-radius: 16px;
+  background: #18191cd9;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    0 18px 44px #00000066;
+  color: #ececec;
+  font:
+    13px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Inter,
+    sans-serif !important;
+  animation: tara-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.editor-panel * {
+  font-family: inherit !important;
+}
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 8px;
+  font-size: 15px;
+}
+.editor-done {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f2f2f2;
+  color: #141414;
+  font-weight: 600;
+  cursor: pointer;
+}
+.editor-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 16px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #0000004d;
+}
+.editor-tabs button,
+.editor-segment button {
+  flex: 1;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #a9a9a9;
+  cursor: pointer;
+}
+.editor-tabs button.is-on,
+.editor-segment button[aria-pressed='true'] {
+  background: #ffffff1f;
+  color: #fff;
+}
+.editor-body {
+  flex: 1;
+  overflow: auto;
+  padding: 14px 16px 18px;
+  overscroll-behavior: contain;
+}
+.editor-foot {
+  padding: 10px 16px;
+  border-top: 1px solid #ffffff12;
+  color: #a9a9a9;
+  font-size: 12px;
+}
+.editor-hint,
+.editor-note {
+  color: #a9a9a9;
+}
+.editor-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+.editor-item-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.editor-item-title button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff14;
+  color: #ddd;
+  cursor: pointer;
+}
+.editor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.editor-actions button,
+.editor-panel .editor-inspector button:not([style]),
+.editor-panel select {
+  padding: 7px 10px;
+  border: 1px solid #ffffff1a !important;
+  border-radius: 10px;
+  background: #ffffff0d !important;
+  color: #ececec !important;
+  cursor: pointer;
+}
+.editor-actions button:hover,
+.editor-panel .editor-inspector button:not([style]):hover {
+  background: #ffffff1f !important;
+}
+.editor-actions .is-danger {
+  color: #ff8a80 !important;
+}
+.editor-inspector {
+  margin-top: 14px;
+}
+.editor-inspector > section > label:first-child {
+  /* The piece list: the editor shows the selected piece's name instead. */
+  display: none;
+}
+.editor-inspector fieldset {
+  border-color: #ffffff12 !important;
+}
+.editor-inspector legend {
+  color: #fff;
+}
+.editor-inspector [style*='background-color'] {
+  border-radius: 999px;
+  border-color: #ffffff26 !important;
+}
+.editor-office section + section {
+  margin-top: 18px;
+}
+.editor-office h3 {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.editor-segment {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #0000004d;
+}
+.editor-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.editor-swatches .is-dot {
+  width: 26px;
+  height: 26px;
+  border: 2px solid #ffffff26;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.editor-swatches .is-dot[aria-pressed='true'] {
+  border-color: #fff;
+}
+.editor-swatches .is-original {
+  padding: 4px 10px;
+  border: 1px solid #ffffff1a;
+  border-radius: 999px;
+  background: #ffffff0d;
+  color: #ddd;
+  cursor: pointer;
+}
+.editor-swatches .is-original[aria-pressed='true'] {
+  border-color: #fff;
+}
+.editor-swatches.is-big {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.editor-swatches.is-big button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #bdbdbd;
+  font-size: 11px;
+  cursor: pointer;
+}
+.editor-swatches.is-big button[aria-pressed='true'] {
+  border-color: #ffffff40;
+  background: #ffffff0d;
+  color: #fff;
+}
+.editor-swatches.is-big span {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #0003;
+}
+.editor-swatches.is-big .is-grass {
+  background: #6fae3c !important;
+}
+.editor-floor {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid #ffffff0f;
+}
+.editor-floor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.editor-floor-head strong {
+  flex: 1;
+  font-weight: 500;
+}
+.editor-room-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+/* While the editor is open the office's other floating panels step aside. */
+.hq-editing .office-needs-you,
+.hq-editing .office-work-card,
+.hq-editing .office-demo-note {
+  display: none;
+}
+.editor-panel button,
+.editor-panel select,
+.editor-panel input,
+.editor-panel label,
+.editor-panel legend {
+  font-size: 12.5px !important;
+}

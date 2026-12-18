@@ -26,24 +26,21 @@ import { MessageText } from './MessageText.js';
 const providerName = { chatgpt: 'ChatGPT', claude: 'Claude' };
 
 /** Starting points on an empty chat: a click fills the message box. */
+/** Round 11: a few short starters, shown as chips under a plain greeting. */
 const SUGGESTIONS = [
-  { title: 'Plan my day', detail: 'from open tasks', prompt: 'Plan my day from my open tasks.' },
-  {
-    title: 'Fix a bug',
-    detail: 'find and patch it',
-    prompt: 'Find and fix the bug where ',
-  },
-  {
-    title: 'Write a post',
-    detail: 'for a launch',
-    prompt: 'Write a short launch post for ',
-  },
-  {
-    title: 'Review the code',
-    detail: 'what changed today',
-    prompt: "Review today's code changes and list any problems.",
-  },
+  { title: 'Plan my day', prompt: 'Plan my day from my open tasks.' },
+  { title: 'Fix a bug', prompt: 'Find and fix the bug where ' },
+  { title: "Review today's code", prompt: "Review today's code changes and list any problems." },
 ];
+
+/** A greeting by the time of day. */
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 5) return 'Working late?';
+  if (hour < 12) return 'Good morning.';
+  if (hour < 18) return 'Good afternoon.';
+  return 'Good evening.';
+}
 
 function readState(): ChatState {
   try {
@@ -319,14 +316,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
       <div ref={transcript} className="chat-transcript" role="log" aria-label="Chat messages">
         {!thread.messages.length ? (
           <div className="chat-welcome">
-            <div className="torovia-chat-map" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <h2>Make your next move.</h2>
-            <p>Plan, write or fix something with your team.</p>
+            <h2>{greeting()}</h2>
+            <p>What should the team work on?</p>
             <div className="chat-suggestions">
               {SUGGESTIONS.map((item) => (
                 <button
@@ -337,8 +328,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
                     input.current?.focus();
                   }}
                 >
-                  <strong>{item.title}</strong>
-                  <span>{item.detail}</span>
+                  {item.title}
                 </button>
               ))}
             </div>

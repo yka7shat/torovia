@@ -44,6 +44,7 @@ import { getActivityText } from '../office/components/activityText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { Character, ToolActivity } from '../office/types.js';
 import { CharacterState, Direction } from '../office/types.js';
+import { type AgentOfficeSettings, getAgentOfficeSettings } from './agentSettings.js';
 import { type AgentStatus, needsYou, STATUS_COLOR, statusOf } from './agentStatus.js';
 import { buildChibi, CHIBI_HIP, type ChibiRig, providerLook } from './characterModel.js';
 import { type EdgeItem, edgeState } from './edgeStore.js';
@@ -377,6 +378,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       );
     }
 
+    applyHeadcount(tracked.current, seen, getAgentOfficeSettings());
     declutter(tracked.current, state.camera, state.size, where.current);
     pointAtHidden(tracked.current, state.camera, state.size, where.current);
 
@@ -451,7 +453,8 @@ function pose(
   const walking = ch.state === CharacterState.WALK;
   const seated =
     !walking && seat !== undefined && seat.seatCol === ch.tileCol && seat.seatRow === ch.tileRow;
-  const typing = ch.state === CharacterState.TYPE;
+  // Round 11: seated and idle is not typing; hands rest until work starts.
+  const typing = ch.state === CharacterState.TYPE && (ch.isActive || !!ch.isSubagent);
 
   // Turn smoothly toward the facing direction (the short way round).
   const target = FACING[ch.dir] ?? 0;
@@ -626,6 +629,36 @@ const cameraUp = new Vector3();
  * overlaps one already placed is lifted above it. Tags that need you are
  * placed first, so they keep their spot.
  */
+/** How busy a status is, for picking who stays when the office shows only a few. */
+const BUSY: Record<string, number> = { stuck: 4, waiting: 3, working: 2, done: 1, idle: 0 };
+
+/**
+ * Round 11: hide agents the office settings leave out. 'working' keeps agents
+ * that are working or need you; 'some' keeps the busiest `limit` agents.
+ */
+function applyHeadcount(
+  tracked: Map<number, Tracked>,
+  seen: Set<number>,
+  settings: AgentOfficeSettings,
+): void {
+  const entries = [...tracked].filter(([id]) => seen.has(id));
+  let keep: Set<number>;
+  if (settings.show === 'all') keep = new Set(entries.map(([id]) => id));
+  else if (settings.show === 'working') {
+    keep = new Set(
+      entries.filter(([, e]) => e.status === 'working' || needsYou(e.status)).map(([id]) => id),
+    );
+  } else {
+    keep = new Set(
+      entries
+        .sort(([ia, a], [ib, b]) => (BUSY[b.status] ?? 0) - (BUSY[a.status] ?? 0) || ia - ib)
+        .slice(0, settings.limit)
+        .map(([id]) => id),
+    );
+  }
+  for (const [id, entry] of entries) entry.rig.root.visible = keep.has(id) || entry.name === '';
+}
+
 function declutter(
   tracked: Map<number, Tracked>,
   camera: Camera,

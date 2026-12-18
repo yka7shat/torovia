@@ -10,7 +10,11 @@ import assert from 'node:assert/strict';
 
 import { beforeAll, test } from 'vitest';
 
-import { createCharacter, getCharacterSprite } from '../src/office/engine/characters.js';
+import {
+  createCharacter,
+  getCharacterSprite,
+  setIdleWander,
+} from '../src/office/engine/characters.js';
 import { restoreAgent } from '../src/office/engine/existingAgents.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
 import type { LoadedAssetData } from '../src/office/layout/furnitureCatalog.js';
@@ -104,11 +108,26 @@ test('a restored agent rests in its chair until the replay says it is working', 
   assert.equal(getCharacterSprite(ch, sprites), sprites.typing[ch.dir][ch.frame % 2]);
 });
 
-test('a turn that ends stands the agent up', () => {
+test('a turn that ends stands the agent up when idle wandering is on', () => {
+  setIdleWander(true);
+  try {
+    const os = new OfficeState(layoutWithChair());
+    os.addAgent(1, undefined, undefined, 'a', true);
+    const ch = os.characters.get(1)!;
+    os.setAgentActive(1, false);
+    run(os, 0.1);
+    assert.equal(ch.state, CharacterState.IDLE);
+  } finally {
+    setIdleWander(false);
+  }
+});
+
+test('with idle wandering off (the default), an idle agent stays seated', () => {
   const os = new OfficeState(layoutWithChair());
   os.addAgent(1, undefined, undefined, 'a', true);
   const ch = os.characters.get(1)!;
   os.setAgentActive(1, false);
-  run(os, 0.1);
-  assert.equal(ch.state, CharacterState.IDLE);
+  run(os, 30);
+  assert.equal(ch.state, CharacterState.TYPE);
+  assert.equal(ch.isActive, false);
 });

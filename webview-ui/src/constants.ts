@@ -905,7 +905,8 @@ export const VOXEL_SKIRTING_HEIGHT = 0.16;
 export const VOXEL_TRIM_COLOR = '#4e5157';
 /** The lawn the office stands on, and how far it reaches past the walls (blocks). */
 export const VOXEL_GRASS_COLOR = '#6fae3c';
-export const VOXEL_GRASS_MARGIN = 68;
+// Round 11: a small plot, so the office is the centre of attention.
+export const VOXEL_GRASS_MARGIN = 12;
 
 export const VOXEL_FURNITURE_SWATCHES = {
   Walnut: '#975a38',
@@ -1002,6 +1003,45 @@ export const VOXEL_DESK_PHONE_COLOR = '#1d1f24';
 export const VOXEL_DESK_PLANT_COLOR = '#5f8f4e';
 export const VOXEL_DESK_POT_COLOR = '#e9e2d6';
 /** Tara HQ: how dark the soft shadow under furniture is. */
+/** Tara HQ round 11: ground colours for the editor's terrain choice (no texture except grass). */
+export const VOXEL_TERRAIN_COLORS = {
+  grass: '#ffffff',
+  meadow: '#f2e7a6',
+  sand: '#d9c39a',
+  snow: '#eef2f5',
+  stone: '#8d8f8c',
+} as const;
+/** Wall colours offered in the editor (null in settings: the walls' own colour). */
+export const VOXEL_WALL_SWATCHES = [
+  '#f2efe9',
+  '#d9d4cb',
+  '#9aa5ad',
+  '#5f6b73',
+  '#2f3437',
+  '#c9b39a',
+  '#a86a4f',
+  '#6f8a6b',
+] as const;
+/** Floor colours offered per room in the editor: a swatch to show, and the floor colour it sets. */
+export const VOXEL_FLOOR_PRESETS = [
+  { name: 'Oak', swatch: '#b88a5a', value: { h: 32, s: 45, b: 8, c: 0, colorize: true } },
+  { name: 'Walnut', swatch: '#6e4a32', value: { h: 25, s: 45, b: -28, c: 0, colorize: true } },
+  { name: 'Cream', swatch: '#e6dcc8', value: { h: 40, s: 22, b: 38, c: 0, colorize: true } },
+  { name: 'Slate', swatch: '#5d6670', value: { h: 210, s: 12, b: -18, c: 0, colorize: true } },
+  { name: 'Sage', swatch: '#8fa287', value: { h: 105, s: 18, b: 4, c: 0, colorize: true } },
+  { name: 'Clay', swatch: '#b0644a', value: { h: 15, s: 50, b: -6, c: 0, colorize: true } },
+] as const;
+/** Multiplies a texture by nothing: it shows as drawn. */
+export const VOXEL_NEUTRAL_WHITE = '#ffffff';
+/** The plain wall surface (paint and concrete finishes). */
+export const VOXEL_PLAIN_WALL_COLOR = '#ebe7e0';
+/** Tara HQ round 11: the office is the brightest thing by day; the grounds fall away. */
+export const VOXEL_SURROUND_COLOR = '#1a1f1b';
+export const VOXEL_SURROUND_MIX = 0.82;
+export const VOXEL_OUTDOOR_DAY_DIM = 0.45;
+export const VOXEL_OUTDOOR_DESATURATE = 0.5;
+export const VOXEL_SUN_DAY_SCALE = 0.86;
+export const VOXEL_DAY_VIGNETTE = 0.14;
 /** Tara HQ round 9: per-style signature effects. */
 export const VOXEL_TILT_BLUR = 0.14;
 export const VOXEL_PIXEL_SIZE = 2;
@@ -1271,10 +1311,6 @@ export const VOXEL_BRASS_COLOR = '#d4a040';
 
 // ── Torovia 3D: the grounds around the building ─────────────────
 export const VOXEL_PATH_COLORS: readonly string[] = ['#8d8a84', '#9a968e', '#7f7c76', '#a5a199'];
-export const VOXEL_SIDEWALK_COLOR = '#b3ada2';
-export const VOXEL_ROAD_COLOR = '#2c2d31';
-export const VOXEL_ROAD_LINE_COLOR = '#e8d27a';
-export const VOXEL_KERB_COLOR = '#d0cabe';
 export const VOXEL_TRUNK_COLOR = '#5e4330';
 export const VOXEL_LEAF_COLORS: readonly string[] = [
   '#4f8f3a',
@@ -1292,23 +1328,14 @@ export const VOXEL_FLOWER_COLORS: readonly string[] = [
   '#ffffff',
   '#9a7ad8',
 ];
-export const VOXEL_CAR_COLORS: readonly string[] = [
-  '#d8d8dc',
-  '#2b2d33',
-  '#b8382e',
-  '#3a6ad6',
-  '#e8b04a',
-];
 export const VOXEL_CAR_GLASS_COLOR = '#25324a';
 export const VOXEL_TYRE_COLOR = '#1b1b1f';
 export const VOXEL_HEADLIGHT_COLOR = '#fff2c8';
 export const VOXEL_TAILLIGHT_COLOR = '#ff3a2a';
 export const VOXEL_STREET_LAMP_COLOR = '#2f3038';
-export const VOXEL_STREET_LIGHT_COLOR = '#ffcf7a';
-export const VOXEL_STREET_POOL_RADIUS = 3.2;
 /** How many trees to scatter on the lawn, and the closest two may stand. */
-export const VOXEL_TREE_COUNT = 70;
-export const VOXEL_TREE_SPACING = 3.6;
+export const VOXEL_TREE_COUNT = 34;
+export const VOXEL_TREE_SPACING = 2.8;
 /** Lawn colour variation: how much lighter and darker the patches get. */
 export const VOXEL_LAWN_VARIATION = 0.16;
 
@@ -1348,11 +1375,6 @@ export const VOXEL_LOGO_POOL_RADIUS = 2.4;
 
 // ── Torovia 3D: traffic ───────────────────────────────────────────
 export const VOXEL_WHEEL_RIM_COLOR = '#c9ccd2';
-export const VOXEL_CAR_TRIM_COLOR = '#2a2c31';
-export const VOXEL_ROAD_EDGE_COLOR = '#e8e4da';
-export const VOXEL_ROAD_CENTER_COLOR = '#e8c15a';
-export const VOXEL_ROAD_PATCH_COLOR = '#3a3b40';
-export const VOXEL_MANHOLE_COLOR = '#2a2b2f';
 /** Cars driving along the street: how many each way, and their speed in blocks a second. */
 export const VOXEL_TRAFFIC_PER_LANE = 4;
 export const VOXEL_TRAFFIC_SPEED_MIN = 3.2;
@@ -1403,7 +1425,8 @@ export const PREVIEW_CLEAR = 'rgba(255, 255, 255, 0)';
 
 // ── Tara HQ: night surroundings and real room lights ──
 /** The open land around the plot. */
-export const NIGHT_CITY_GROUND = '#9aa58c';
+// Round 11: dark earth past the plot, so the eye stays on the office.
+export const NIGHT_CITY_GROUND = '#3b4339';
 export const NIGHT_STAR_COLOR = '#f4f1ff';
 /** Ceiling light in each room at night (Realistic and Blocky only). */
 export const ROOM_LIGHT_COLOR = '#ffd9a8';

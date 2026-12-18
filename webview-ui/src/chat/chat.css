@@ -1032,3 +1032,77 @@
 .chat-suggestions span {
   color: #b4b4b4;
 }
+
+/* ── Round 11: round controls and a quiet empty state ───────────────── */
+.chat-composer-actions .chat-attach {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff14 !important;
+  color: #e6e6e6;
+}
+.chat-composer-actions .chat-attach:hover {
+  background: #ffffff24 !important;
+}
+.chat-composer-actions .chat-model-button,
+.chat-model-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 12px 0 14px;
+  border-radius: 999px;
+  background: #ffffff14 !important;
+  color: #e6e6e6 !important;
+}
+.chat-composer-actions .chat-model-button:hover {
+  background: #ffffff24 !important;
+}
+.chat-welcome {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 6px;
+  min-height: 100%;
+  padding: 0 4px 18px;
+  text-align: left;
+}
+.chat-welcome h2,
+.hq-view-terminals .chat-welcome h2 {
+  margin: 0;
+  color: #f2f2f2;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.chat-welcome > p {
+  margin: 0 0 10px;
+  color: #9a9a9a;
+  font-size: 14px;
+}
+.chat-suggestions,
+.chat-panel .chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-template-columns: none;
+}
+.chat-panel .chat-suggestions button {
+  width: auto;
+  min-height: 0;
+  padding: 7px 14px;
+  border: 1px solid #ffffff1f;
+  border-radius: 999px;
+  background: transparent;
+  color: #d6d6d6;
+  font-size: 13px;
+  text-align: center;
+}
+.chat-panel .chat-suggestions button:hover {
+  border-color: #ffffff40;
+  background: #ffffff0d;
+  color: #fff;
+}

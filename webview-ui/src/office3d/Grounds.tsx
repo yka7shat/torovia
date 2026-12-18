@@ -3,22 +3,13 @@ import { useEffect, useMemo } from 'react';
 import { type InstancedMesh, type Material, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 
 import {
-  VOXEL_CAR_COLORS,
-  VOXEL_CAR_TRIM_COLOR,
   VOXEL_FLOWER_COLORS,
+  VOXEL_GRASS_MARGIN,
   VOXEL_HEDGE_COLOR,
-  VOXEL_KERB_COLOR,
   VOXEL_LEAF_COLORS,
-  VOXEL_MANHOLE_COLOR,
   VOXEL_PATH_COLORS,
-  VOXEL_ROAD_CENTER_COLOR,
-  VOXEL_ROAD_COLOR,
-  VOXEL_ROAD_EDGE_COLOR,
-  VOXEL_ROAD_PATCH_COLOR,
-  VOXEL_SIDEWALK_COLOR,
   VOXEL_STREET_LAMP_COLOR,
-  VOXEL_STREET_LIGHT_COLOR,
-  VOXEL_STREET_POOL_RADIUS,
+  VOXEL_TERRAIN_COLORS,
   VOXEL_TREE_COUNT,
   VOXEL_TREE_SPACING,
   VOXEL_TRUNK_COLOR,
@@ -26,42 +17,41 @@ import {
 } from '../constants.js';
 import type { OfficeLayout } from '../office/types.js';
 import { TileType } from '../office/types.js';
-import { carParts, placeCar } from './cars.js';
+import { type Terrain, useWorldSettings } from './editor/worldSettings.js';
 import type { ModelBox } from './furnitureModels.js';
 import type { LightPool } from './furniturePlacement.js';
 import { liveLight, tintOutdoors } from './liveLight.js';
 import { finishedMeshes } from './realMaterials.js';
 import { blockPosition } from './roomBlocks.js';
-import { type Street, Traffic } from './Traffic.js';
 import { boxMesh, poolMesh } from './voxelMeshes.js';
 
-/** Widths (in blocks) of the bands in front of the building, from its wall outward. */
+/** Widths (in blocks): the stone path round the building, and the front walk's length. */
 const PATH_WIDTH = 1.5;
-const LAWN_STRIP = 2;
-const SIDEWALK = 2;
-const ROAD = 7;
+const FRONT_WALK = 4;
 
 interface GroundsScene {
   solid: ModelBox[];
   glow: ModelBox[];
   pools: LightPool[];
-  /** Where cars drive: the street's ends and its two lanes (null: no building yet). */
-  street: Street | null;
 }
 
 /**
- * Torovia: the grounds around the office, so it sits in a place. A stone path
- * all round the building, a front walk from the door out to a street with
- * parked cars, street lamps that light up at night, hedges along the walls,
- * flower beds by the door, benches, and trees scattered over the lawn.
+ * Torovia: the grounds around the office. Round 11: a small green plot only:
+ * a stone path round the building, a short front walk with flower beds and
+ * benches, hedges along the walls, and trees and bushes on the lawn. No
+ * street, no cars: the office is the centre of attention.
  *
- * Everything outdoors takes the sky's tint (darker and bluer at night); the
- * street lamps and car lights glow once it gets dark. All of it is made of
- * plain boxes in two instanced meshes, so it costs almost nothing to draw.
+ * Everything outdoors takes the sky's tint (darker and bluer at night). All of
+ * it is made of plain boxes in a few instanced meshes, so it costs almost
+ * nothing to draw.
  */
 export function Grounds({ layout }: { layout: OfficeLayout }) {
   const { cols, rows, tiles } = layout;
-  const grounds = useMemo(() => buildGrounds({ cols, rows, tiles }), [cols, rows, tiles]);
+  const { terrain } = useWorldSettings();
+  const grounds = useMemo(
+    () => buildGrounds({ cols, rows, tiles }, terrain),
+    [cols, rows, tiles, terrain],
+  );
   const objects = useMemo(() => buildObjects(grounds), [grounds]);
   useEffect(
     () => () => {
@@ -92,7 +82,6 @@ export function Grounds({ layout }: { layout: OfficeLayout }) {
       {objects.meshes.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
-      <Traffic street={grounds.street} />
     </>
   );
 }
@@ -134,7 +123,10 @@ function random(seed: number): () => number {
 }
 
 /** The grounds as boxes, worked out from where the building stands and where its front door is. */
-function buildGrounds(layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles'>): GroundsScene {
+function buildGrounds(
+  layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles'>,
+  terrain: Terrain,
+): GroundsScene {
   const { cols, rows, tiles } = layout;
   const solid: ModelBox[] = [];
   const glow: ModelBox[] = [];
@@ -154,7 +146,7 @@ function buildGrounds(layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles'>): Gr
       maxRow = Math.max(maxRow, row);
     }
   }
-  if (maxCol < 0) return { solid, glow, pools, street: null };
+  if (maxCol < 0) return { solid, glow, pools };
   const doorCols: number[] = [];
   for (let col = minCol; col <= maxCol; col++) {
     const tile = tiles[maxRow * cols + col];
@@ -203,81 +195,14 @@ function buildGrounds(layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles'>): Gr
     }
   }
 
-  // The street along the front: sidewalk, kerb, road with a dashed line, far sidewalk.
-  const streetX0 = x0 - 62;
-  const streetX1 = x1 + 62;
-  const sidewalkZ = z1 + PATH_WIDTH + LAWN_STRIP;
-  const roadZ = sidewalkZ + SIDEWALK;
-  const farZ = roadZ + ROAD;
-  const streetW = streetX1 - streetX0;
-  const streetMid = (streetX0 + streetX1) / 2;
-  slab(streetMid, sidewalkZ + SIDEWALK / 2, streetW, SIDEWALK, VOXEL_SIDEWALK_COLOR);
-  slab(streetMid, roadZ + ROAD / 2, streetW, ROAD, VOXEL_ROAD_COLOR, -0.014);
-  slab(streetMid, farZ + SIDEWALK / 2, streetW, SIDEWALK, VOXEL_SIDEWALK_COLOR);
-  for (const z of [roadZ, farZ]) {
-    solid.push({
-      x: streetMid,
-      z,
-      y: -0.03,
-      w: streetW,
-      h: 0.06,
-      d: 0.18,
-      color: VOXEL_KERB_COLOR,
-      finish: 'concrete',
-    });
-  }
-  // Lanes: a parking strip by the near kerb, then one lane each way.
-  const parkZ = roadZ + 1.3;
-  const eastZ = roadZ + 3.6;
-  const westZ = roadZ + 5.85;
-  const centerZ = roadZ + 4.75;
-  // Asphalt repairs and manholes, so the road isn't one flat colour.
-  for (let i = 0; i < 26; i++) {
-    const x = streetX0 + rand() * streetW;
-    slab(
-      x,
-      roadZ + 0.6 + rand() * (ROAD - 1.2),
-      0.8 + rand() * 2.4,
-      0.5 + rand() * 1.2,
-      VOXEL_ROAD_PATCH_COLOR,
-      -0.012,
-    );
-  }
-  for (let x = streetX0 + 7; x < streetX1; x += 17) {
-    slab(x, eastZ + 0.4, 0.62, 0.62, VOXEL_MANHOLE_COLOR, -0.0115);
-  }
-  // Dashed yellow centre line, solid white edge line by the parking strip.
-  for (let x = streetX0 + 1; x < streetX1; x += 3) {
-    slab(x, centerZ, 1.5, 0.12, VOXEL_ROAD_CENTER_COLOR, -0.01);
-  }
-  slab(streetMid, roadZ + 2.55, streetW, 0.08, VOXEL_ROAD_EDGE_COLOR, -0.01);
-  slab(streetMid, farZ - 0.3, streetW, 0.08, VOXEL_ROAD_EDGE_COLOR, -0.01);
-  // Parking bays.
-  for (let x = Math.ceil(streetX0); x < streetX1; x += 5) {
-    slab(x, roadZ + 1.3, 0.08, 2.4, VOXEL_ROAD_EDGE_COLOR, -0.01);
-  }
-  const street: Street = {
-    x0: streetX0,
-    x1: streetX1,
-    lanes: [
-      { z: eastZ, turned: false },
-      { z: westZ, turned: true },
-    ],
-  };
-  // Sidewalk paving lines.
-  for (let x = Math.ceil(streetX0); x < streetX1; x += 2) {
-    slab(x, sidewalkZ + SIDEWALK / 2, 0.05, SIDEWALK, VOXEL_KERB_COLOR, -0.005);
-    slab(x, farZ + SIDEWALK / 2, 0.05, SIDEWALK, VOXEL_KERB_COLOR, -0.005);
-  }
-
-  // Front walk from the door to the sidewalk, flanked by flower beds and benches.
-  let crossingX = Number.NaN;
+  // Front walk from the door a few steps out, flanked by flower beds and benches.
+  const walkEnd = z1 + FRONT_WALK;
   if (doorCols.length > 0) {
     const left = blockPosition(Math.min(...doorCols), maxRow, cols, rows).x - 0.5;
     const right = blockPosition(Math.max(...doorCols), maxRow, cols, rows).x + 0.5;
     const walkX = (left + right) / 2;
     const width = right - left + 1;
-    for (let z = z1; z < sidewalkZ; z += 1) {
+    for (let z = z1; z < walkEnd; z += 1) {
       slab(walkX, z + 0.5, width, 1, pick(VOXEL_PATH_COLORS), -0.004);
     }
     for (const side of [-1, 1]) {
@@ -305,12 +230,7 @@ function buildGrounds(layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles'>): Gr
           shape: 'ball',
         });
       }
-      bench(solid, walkX + side * (width / 2 + 3.6), sidewalkZ - 0.7);
-    }
-    // A zebra crossing from the front walk over the road.
-    crossingX = walkX;
-    for (let z = roadZ + 0.45; z < farZ - 0.3; z += 0.9) {
-      slab(walkX, z, 3.2, 0.45, VOXEL_ROAD_EDGE_COLOR, -0.009);
+      bench(solid, walkX + side * (width / 2 + 3.6), walkEnd - 0.7);
     }
   }
 
@@ -342,118 +262,38 @@ function buildGrounds(layout: Pick<OfficeLayout, 'cols' | 'rows' | 'tiles'>): Gr
     });
   }
 
-  // Street lamps along the near sidewalk.
-  for (let x = streetX0 + 4; x < streetX1; x += 9) {
-    const z = roadZ - 0.35;
-    solid.push({
-      x,
-      z,
-      y: 0,
-      w: 0.12,
-      h: 3.2,
-      d: 0.12,
-      color: VOXEL_STREET_LAMP_COLOR,
-      finish: 'metal',
-      shape: 'cyl',
-    });
-    solid.push({
-      x,
-      z: z + 0.35,
-      y: 3.1,
-      w: 0.08,
-      h: 0.07,
-      d: 0.8,
-      color: VOXEL_STREET_LAMP_COLOR,
-      finish: 'metal',
-    });
-    solid.push({
-      x,
-      z: z + 0.7,
-      y: 2.95,
-      w: 0.45,
-      h: 0.18,
-      d: 0.45,
-      color: VOXEL_STREET_LAMP_COLOR,
-      finish: 'metal',
-    });
-    glow.push({
-      x,
-      z: z + 0.7,
-      y: 2.9,
-      w: 0.34,
-      h: 0.06,
-      d: 0.34,
-      color: VOXEL_STREET_LIGHT_COLOR,
-    });
-    pools.push({
-      x,
-      y: -0.03,
-      z: z + 0.7,
-      radius: VOXEL_STREET_POOL_RADIUS,
-      strength: 0.55,
-      color: VOXEL_STREET_LIGHT_COLOR,
-    });
-  }
-
-  // Parked cars along the near kerb.
-  // Parked cars in the bays along the near kerb (never on the crossing).
-  const parked = [
-    streetX0 + 7.5,
-    streetX0 + 22.5,
-    mid(x0, x1) - 12.5,
-    mid(x0, x1) + 2.5,
-    x1 + 12.5,
-  ];
-  parked
-    .filter((x) => !(Math.abs(x - crossingX) < 4))
-    .forEach((x, i) => {
-      const parts = carParts(VOXEL_CAR_COLORS[i % VOXEL_CAR_COLORS.length], VOXEL_CAR_TRIM_COLOR);
-      solid.push(...placeCar(parts.solid, x, parkZ, i % 2 === 1));
-      glow.push(...placeCar(parts.glow, x, parkZ, i % 2 === 1));
-    });
-
-  // Trees: scattered over the lawn, never on the path, the street or each other.
+  // Round 11: trees and bushes on a small lawn around the building only:
+  // never on the path, the front walk or each other, and inside the plot.
   const trees: Array<[number, number]> = [];
+  const reach = VOXEL_GRASS_MARGIN - 1.5;
   const keepOut = (x: number, z: number): boolean =>
-    (x > x0 - 4 && x < x1 + 4 && z > z0 - 4 && z < z1 + 3) || (z > z1 && z < farZ + SIDEWALK + 2);
-  for (let tries = 0; trees.length < VOXEL_TREE_COUNT && tries < VOXEL_TREE_COUNT * 40; tries++) {
-    const x = x0 - 26 + rand() * (x1 - x0 + 52);
-    const z = z0 - 24 + rand() * (farZ - z0 + 40);
+    x > x0 - PATH_WIDTH - 1.2 &&
+    x < x1 + PATH_WIDTH + 1.2 &&
+    z > z0 - PATH_WIDTH - 1.2 &&
+    z < walkEnd + 1.2;
+  for (let tries = 0; trees.length < VOXEL_TREE_COUNT && tries < VOXEL_TREE_COUNT * 60; tries++) {
+    const x = x0 - reach + rand() * (x1 - x0 + reach * 2);
+    const z = z0 - reach + rand() * (z1 - z0 + reach * 2);
     if (keepOut(x, z)) continue;
     if (trees.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < VOXEL_TREE_SPACING)) continue;
     trees.push([x, z]);
   }
-  // A row of street trees between the sidewalk and the lawn.
-  for (let x = streetX0 + 8.5; x < streetX1; x += 9) {
-    if (Math.abs(x - mid(x0, x1)) < 3) continue;
-    trees.push([x, sidewalkZ - 0.9]);
+  // Round 11: sand and stone grow only a few bushes; snow frosts the leaves.
+  const bare = terrain === 'sand' || terrain === 'stone';
+  for (const [x, z] of trees) {
+    if (bare) {
+      if (rand() < 0.3) bush(solid, x, z, rand, pick);
+    } else if (rand() < 0.35) bush(solid, x, z, rand, pick);
+    else tree(solid, x, z, rand, pick);
   }
-  // A public garden behind the building, reached by a paved loop.
-  const gardenZ = z0 - 24;
-  const gardenX = (x0 + x1) / 2;
-  for (const z of [gardenZ - 7, gardenZ + 7]) {
-    for (let dx = -16; dx < 16; dx++) {
-      slab(gardenX + dx + 0.5, z, 1, 2, pick(VOXEL_PATH_COLORS));
+  if (terrain === 'snow') {
+    for (const box of solid) {
+      if (box.finish === 'leaf') box.color = mixHex(box.color, VOXEL_TERRAIN_COLORS.snow, 0.6);
     }
   }
-  for (const dx of [-16, 16]) {
-    for (let dz = -6; dz < 6; dz++) {
-      slab(gardenX + dx, gardenZ + dz + 0.5, 2, 1, pick(VOXEL_PATH_COLORS));
-    }
-  }
-  for (let z = gardenZ + 8; z < z0 - PATH_WIDTH; z++) {
-    slab(gardenX, z + 0.5, 2, 1, pick(VOXEL_PATH_COLORS));
-  }
-  for (const dx of [-12, -6, 6, 12]) {
-    bench(solid, gardenX + dx, gardenZ + 5);
-    trees.push([gardenX + dx, gardenZ - 4]);
-  }
-  for (const [x, z] of trees) tree(solid, x, z, rand, pick);
 
-  return { solid, glow, pools, street };
+  return { solid, glow, pools };
 }
-
-const mid = (a: number, b: number): number => (a + b) / 2;
 
 /**
  * Tara HQ2: a real-looking tree: a tapering round trunk with a couple of
@@ -519,6 +359,32 @@ function tree(
   });
 }
 
+/** A low round bush: three or four leaf balls in one green. */
+function bush(
+  solid: ModelBox[],
+  x: number,
+  z: number,
+  rand: () => number,
+  pick: <T>(list: readonly T[]) => T,
+): void {
+  const leaves = pick(VOXEL_LEAF_COLORS.slice(0, 4));
+  const n = 3 + Math.floor(rand() * 2);
+  for (let i = 0; i < n; i++) {
+    const r = 0.35 + rand() * 0.3;
+    solid.push({
+      x: x + (rand() - 0.5) * 0.9,
+      z: z + (rand() - 0.5) * 0.9,
+      y: -0.05,
+      w: r * 2,
+      h: r * 1.6,
+      d: r * 2,
+      color: shadeHex(leaves, 0.85 + rand() * 0.3),
+      finish: 'leaf',
+      shape: 'ball',
+    });
+  }
+}
+
 function bench(solid: ModelBox[], x: number, z: number): void {
   // Slatted timber bench on cast-iron ends.
   for (const dz of [-0.16, -0.05, 0.06, 0.17]) {
@@ -567,6 +433,16 @@ function bench(solid: ModelBox[], x: number, z: number): void {
       finish: 'metal',
     });
   }
+}
+
+/** A blend of two hex colours (t = 0: a, 1: b). */
+function mixHex(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1, 7), 16);
+  const pb = parseInt(b.slice(1, 7), 16);
+  const c = [16, 8, 0].map((shift) =>
+    Math.round(((pa >> shift) & 255) * (1 - t) + ((pb >> shift) & 255) * t),
+  );
+  return `#${((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1)}`;
 }
 
 function shadeHex(hex: string, factor: number): string {

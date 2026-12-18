@@ -5,6 +5,11 @@ import { useEffect, useState } from 'react';
 import { UiIcon } from '../hq/UiIcon.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
+import {
+  type AgentOfficeSettings,
+  setAgentOfficeSettings,
+  useAgentOfficeSettings,
+} from '../office3d/agentSettings.js';
 import { NEW_AGENT_EVENT } from '../office3d/officeEvents.js';
 import {
   AGENT_GROUPS_KEY,
@@ -163,6 +168,7 @@ export function AgentsPanel({
           {manage ? 'Close groups' : 'Groups'}
         </button>
       </header>
+      <OfficeHeadcount />
       {purposeOpen || purpose ? (
         <label className="agent-purpose">
           Office purpose
@@ -469,5 +475,59 @@ export function MobileAgents({
       <UiIcon name="agents" size={17} />
       Agents <span>{agents.length}</span>
     </button>
+  );
+}
+
+/**
+ * Tara HQ round 11: who shows in the 3D office and what idle agents do.
+ * Lives here, next to the crew, not on the office itself.
+ */
+function OfficeHeadcount() {
+  const settings = useAgentOfficeSettings();
+  const options: Array<[AgentOfficeSettings['show'], string]> = [
+    ['all', 'Everyone'],
+    ['working', 'Only busy'],
+    ['some', 'A few'],
+  ];
+  return (
+    <section className="agents-office-settings" aria-label="In the office">
+      <div className="agents-office-row">
+        <span>In the office</span>
+        <div className="agents-segment" role="radiogroup" aria-label="Who shows in the office">
+          {options.map(([value, label]) => (
+            <button
+              key={value}
+              role="radio"
+              aria-checked={settings.show === value}
+              className={settings.show === value ? 'is-on' : ''}
+              onClick={() => setAgentOfficeSettings({ show: value })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {settings.show === 'some' && (
+        <label className="agents-office-row">
+          <span>Show up to</span>
+          <input
+            type="range"
+            min={1}
+            max={20}
+            value={settings.limit}
+            onChange={(event) => setAgentOfficeSettings({ limit: Number(event.target.value) })}
+          />
+          <strong>{settings.limit}</strong>
+        </label>
+      )}
+      <label className="agents-office-row">
+        <span>Idle agents walk around</span>
+        <input
+          type="checkbox"
+          checked={settings.wander}
+          onChange={(event) => setAgentOfficeSettings({ wander: event.target.checked })}
+        />
+      </label>
+    </section>
   );
 }

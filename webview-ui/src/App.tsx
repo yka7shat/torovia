@@ -655,7 +655,9 @@ function App() {
             </div>
           )}
 
+          {/* The 3D office has its own editor panel; this toolbar is the 2D office's. */}
           {editorPanel.mounted &&
+            !voxelView &&
             (() => {
               const selUid = editorState.selectedFurnitureUid;
               const selColor = selUid
@@ -877,6 +879,7 @@ function App() {
       ) : (
         <HqWorkspace
           office={officeRegion}
+          editing={editor.isEditMode}
           officeState={officeState}
           terminalIds={terminalAgentIds}
           agentIds={cardAgents}

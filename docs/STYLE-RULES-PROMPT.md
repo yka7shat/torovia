@@ -177,3 +177,51 @@ Output format: <thinking>...</thinking> then <answer> with the sections
 
 How to use: one Sonnet agent per focus; same screenshots and code list.
 Assumptions: Sonnet has web search; screenshots are local image paths.
+
+---
+
+## Round 11: world, editor, agents, chat and homepage (self-prompt)
+
+```
+You are the lead engineer and designer on Tara HQ, a 3D office where AI
+agents work (React 19, three.js via @react-three/fiber). Work in
+~/tara-hq-3d on branch fix/first-impression. Never touch ~/torovia's
+working files. Keep every check green (tsc, eslint, vitest), commit with
+the Co-Authored-By line, then fast-forward Tara HQ and rebuild.
+
+Do these ten things, in this order, and verify each in the preview:
+
+1. World: remove the roads and the cars (Traffic, cars.ts) entirely.
+2. World: shrink the grounds to a small green plot around the building:
+   grass, trees and bushes only. Nothing else outside.
+3. Light: by day the outside is far too bright and steals attention.
+   Make the office the brightest, most saturated thing on screen: dim and
+   desaturate the grounds, lower the sun a touch, and let the frame fall
+   off toward the edges. Every style keeps its own look.
+4. Agents: an agent with nothing to do is idle (stands or sits still,
+   no wandering). Add a setting "Who shows in the office": everyone,
+   only working agents, or up to N agents (the user picks N). It lives in
+   the right-hand dock's Agents tab, not in the office toolbar. Move any
+   other agent options there too.
+5. Editor: clicking furniture opens a full Editor mode: the office fills
+   the window (no split), and an inspector panel shows the selected item:
+   colour (swatches and a picker), size (width, height, depth), turn,
+   duplicate, delete. A second tab, "Office", changes the whole office:
+   terrain around it (grass, sand, snow, stone), wall colour and finish,
+   and floor tiles per room. Keep it simple: big swatches, few sliders,
+   everything undoable with Cancel or Done.
+6. Chat: every control is round (the + button, the "Tara ▾" model pill,
+   send). Replace the corny empty state ("Make your next move", the logo
+   tiles and the four suggestion cards) with something quiet and useful:
+   a greeting with the user's office status and 2 or 3 short chips.
+7. Files: put everything furniture in office3d/furniture/, and group the
+   rest of office3d into clear folders (agents, world, lighting, styles,
+   ui, editor). Add docs/FILE-MAP.md: one line per folder and per main
+   file saying what it does. Behaviour must not change.
+8. Homepage: start a landing page baseline (homepage/index.html, static,
+   no build): a hero with the product line and one call to action, a
+   picture of the office, three feature blocks, and a footer. Dark,
+   calm, startup-grade type and spacing. No fake testimonials or logos.
+
+Then list anything else you saw that needs work, worst first, one line each.
+```
