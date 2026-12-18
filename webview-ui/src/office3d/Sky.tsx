@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import type { BloomEffect, VignetteEffect } from 'postprocessing';
+import type { BloomEffect, BrightnessContrastEffect, VignetteEffect } from 'postprocessing';
 import { type RefObject, useRef } from 'react';
 import { Color, type DirectionalLight, type HemisphereLight } from 'three';
 
@@ -23,6 +23,8 @@ interface SkyProps {
   onSunMoved: (direction: Vec3) => void;
   bloom: RefObject<BloomEffect | null>;
   vignette: RefObject<VignetteEffect | null>;
+  /** Torovia: the final grade, moved toward the style's night grade after dark. */
+  grade?: RefObject<BrightnessContrastEffect | null>;
 }
 
 /** Re-aim the sunbeams every this many hours of sun movement (10 minutes). */
@@ -33,7 +35,7 @@ const BEAM_STEP_HOURS = 1 / 6;
  * every frame without re-rendering React. Also tells the rest of the office how
  * dark it is (liveLight), so lamps and windows can glow.
  */
-export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
+export function Sky({ size, onSunMoved, bloom, vignette, grade }: SkyProps) {
   const sun = useRef<DirectionalLight>(null);
   const fill = useRef<HemisphereLight>(null);
   const scene = useThree((state) => state.scene);
@@ -45,6 +47,7 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
     bloom: getStyleTheme().post.bloomStrength,
     vignette: getStyleTheme().post.vignette,
   };
+  const { post, night: nightLook } = getStyleTheme();
 
   useFrame(() => {
     const hour = currentHour();
@@ -66,7 +69,7 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
       hemi.groundColor.copy(sky.fillGround);
       // With real room lights, the flat fill dims at night so lamps model the
       // furniture with real light and shade.
-      hemi.intensity = sky.fillIntensity * (realLights ? 1 - 0.4 * sky.night : 1);
+      hemi.intensity = sky.fillIntensity * (realLights ? 1 - nightLook.fillDim * sky.night : 1);
     }
     if (scene.background instanceof Color) scene.background.copy(sky.background);
 
@@ -81,6 +84,10 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
     }
     if (vignette.current) {
       vignette.current.darkness = base.vignette + 0.15 * sky.night;
+    }
+    if (grade?.current) {
+      grade.current.brightness = post.brightness + nightLook.brightness * sky.night;
+      grade.current.contrast = post.contrast + nightLook.contrast * sky.night;
     }
 
     // Sunbeams are built from the sun's direction; rebuild them only now and then.

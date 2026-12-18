@@ -9,7 +9,12 @@ import {
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
-import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postprocessing';
+import {
+  type BloomEffect,
+  type BrightnessContrastEffect,
+  ToneMappingMode,
+  type VignetteEffect,
+} from 'postprocessing';
 import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
@@ -172,6 +177,7 @@ export function VoxelOffice({
   const size = Math.max(bounds.width, bounds.depth, 1);
   const bloom = useRef<BloomEffect>(null);
   const vignette = useRef<VignetteEffect>(null);
+  const grade = useRef<BrightnessContrastEffect>(null);
   // Where the sunbeams through the windows point; the sky moves it now and then.
   const [beamSun, setBeamSun] = useState(() => skyAt(currentHour()).lightDirection);
   const onSunMoved = useCallback((direction: Vec3) => setBeamSun(direction), []);
@@ -242,7 +248,7 @@ export function VoxelOffice({
           follow={follow}
         />
         <RealEnvironment />
-        <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
+        <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} grade={grade} />
         {!focus && <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />}
         <NightSurroundings size={size} />
         <StyleSnapshot style={style} />
@@ -444,7 +450,7 @@ export function VoxelOffice({
             radius={VOXEL_BLOOM_RADIUS}
           />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          <BrightnessContrast brightness={post.brightness} contrast={post.contrast} />
+          <BrightnessContrast ref={grade} brightness={post.brightness} contrast={post.contrast} />
           <Vignette ref={vignette} offset={0.3} darkness={post.vignette} />
         </EffectComposer>
       </Canvas>

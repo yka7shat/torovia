@@ -3,13 +3,13 @@ import { useEffect, useMemo } from 'react';
 import { Color, Group, PointLight } from 'three';
 
 import {
-  ROOM_LIGHT_COLOR,
   ROOM_LIGHT_INTENSITY,
   ROOM_LIGHT_MAX,
   VOXEL_WALL_HEIGHT,
 } from '../constants.js';
 import { liveLight } from './liveLight.js';
 import type { OfficeRoom } from './rooms.js';
+import { getStyleTheme } from './styleTheme.js';
 
 /**
  * Tara HQ: real ceiling lights for every style. Each room gets soft point
@@ -31,7 +31,9 @@ export function NightRoomLights({
 }) {
   const group = useMemo(() => {
     const root = new Group();
-    const color = new Color(ROOM_LIGHT_COLOR);
+    // Torovia: each style's own night light (styleTheme.ts); the scene is rebuilt on a style change.
+    const night = getStyleTheme().night;
+    const color = new Color(night.lightColor);
     // Just under the ceiling: the (invisible) roof casts shadows and would block it.
     const height = VOXEL_WALL_HEIGHT - 0.2;
     let budget = ROOM_LIGHT_MAX;
@@ -52,7 +54,8 @@ export function NightRoomLights({
           const light = new PointLight(color, 0, reach * 2.4 + 5, 2);
           light.position.set(x, height, z);
           light.visible = false;
-          light.userData.strength = ROOM_LIGHT_INTENSITY * Math.min(1.6, Math.max(0.7, reach / 5));
+          light.userData.strength =
+            ROOM_LIGHT_INTENSITY * night.lights * Math.min(1.6, Math.max(0.7, reach / 5));
           root.add(light);
         }
       }
@@ -74,7 +77,7 @@ export function NightRoomLights({
         const light = new PointLight(color, 0, step * 2 + 5, 2);
         light.position.set(x, height, z);
         light.visible = false;
-        light.userData.strength = ROOM_LIGHT_INTENSITY * 1.2;
+        light.userData.strength = ROOM_LIGHT_INTENSITY * night.lights * 1.2;
         root.add(light);
       }
     }

@@ -10,6 +10,9 @@ import {
 } from 'three';
 
 import {
+  NIGHT_LIGHT_AMBER,
+  NIGHT_LIGHT_NEUTRAL,
+  NIGHT_LIGHT_WARM,
   PREVIEW_ACCENT,
   PREVIEW_CLEAR,
   PREVIEW_DESK,
@@ -18,6 +21,7 @@ import {
   PREVIEW_LAMP,
   PREVIEW_SHADOW,
   PREVIEW_SHINE,
+  ROOM_LIGHT_COLOR,
 } from '../constants.js';
 import { getOfficeStyle, type OfficeStyle } from './officeStyleSetting.js';
 import type { Shape } from './realMaterials.js';
@@ -58,6 +62,21 @@ export interface StyleTheme {
     /** A light grade on the final image: lift (+) or deepen (-) every tone. */
     brightness: number;
   };
+  /**
+   * Torovia: how night looks in this style, so the four nights differ.
+   * Light only: material and furniture colours never change.
+   */
+  night: {
+    /** Room lights' strength (1: as built). */
+    lights: number;
+    /** Room lights' colour: warm or neutral white. */
+    lightColor: string;
+    /** How much the flat sky fill dims at full night (0: not at all, 1: off). */
+    fillDim: number;
+    /** Added to the final grade at full night. */
+    contrast: number;
+    brightness: number;
+  };
 }
 
 const isGlassy = (m: Material): boolean => m.transparent || m.opacity < 1;
@@ -82,6 +101,14 @@ const REALISTIC: StyleTheme = {
     vignette: 0.2,
     contrast: 0.05,
     brightness: 0,
+  },
+  // Warm lamps in a darker room: deep, cosy contrast.
+  night: {
+    lights: 1.15,
+    lightColor: NIGHT_LIGHT_WARM,
+    fillDim: 0.6,
+    contrast: 0.1,
+    brightness: -0.02,
   },
 };
 
@@ -122,6 +149,14 @@ const MINIMAL: StyleTheme = {
     vignette: 0.08,
     contrast: -0.03,
     brightness: 0.02,
+  },
+  // Bright, even, neutral light: everything stays easy to read.
+  night: {
+    lights: 1.45,
+    lightColor: NIGHT_LIGHT_NEUTRAL,
+    fillDim: 0.15,
+    contrast: -0.04,
+    brightness: 0.05,
   },
 };
 
@@ -222,6 +257,8 @@ const CLAY: StyleTheme = {
     contrast: 0,
     brightness: 0.01,
   },
+  // Soft, as before: a gentle warm glow.
+  night: { lights: 1, lightColor: ROOM_LIGHT_COLOR, fillDim: 0.4, contrast: 0, brightness: 0 },
 };
 
 // ── Blocky: the same office, built from blocks ────────────────────
@@ -256,6 +293,14 @@ const BLOCKY: StyleTheme = {
     vignette: 0.3,
     contrast: 0.08,
     brightness: 0,
+  },
+  // Amber lamps and strong contrast, like a lit voxel game at night.
+  night: {
+    lights: 1.2,
+    lightColor: NIGHT_LIGHT_AMBER,
+    fillDim: 0.65,
+    contrast: 0.12,
+    brightness: -0.03,
   },
 };
 

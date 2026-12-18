@@ -1362,6 +1362,10 @@ export const NIGHT_CITY_GROUND = '#9aa58c';
 export const NIGHT_STAR_COLOR = '#f4f1ff';
 /** Ceiling light in each room at night (Realistic and Blocky only). */
 export const ROOM_LIGHT_COLOR = '#ffd9a8';
+/** Torovia: each style's night lamp colour (styleTheme.ts); light only, never furniture. */
+export const NIGHT_LIGHT_WARM = '#ffc88a';
+export const NIGHT_LIGHT_NEUTRAL = '#fff4e6';
+export const NIGHT_LIGHT_AMBER = '#ffb06a';
 export const ROOM_LIGHT_INTENSITY = 9;
 /** At most this many ceiling fixtures in all (each one costs shading time). */
 export const ROOM_LIGHT_MAX = 28;
