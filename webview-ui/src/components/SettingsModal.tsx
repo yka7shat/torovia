@@ -98,6 +98,51 @@ export function SettingsModal({
             Open Sessions Folder
           </MenuItem>
         )}
+        {voxelView && (
+          <div className="flex items-center justify-between gap-8 w-full py-2 px-10">
+            <span title="How the 3D office looks. Your layout stays the same.">Office Style</span>
+            <OfficeStylePicker />
+          </div>
+        )}
+        <Checkbox
+          label="Sound Notifications"
+          checked={soundLocal}
+          onChange={() => {
+            const newVal = !isSoundEnabled();
+            setSoundEnabled(newVal);
+            setSoundLocal(newVal);
+            transport.send({ type: 'setSoundEnabled', enabled: newVal });
+          }}
+        />
+        <Checkbox
+          label="Always Show Labels"
+          checked={alwaysShowOverlay}
+          onChange={onToggleAlwaysShowOverlay}
+        />
+        {usageBridge && (
+          <>
+            <Checkbox
+              label="Usage Bars"
+              title={`Your ${usageBridge.providerName} plan's weekly and 5-hour usage, top-left`}
+              checked={usageBridge.installed}
+              onChange={() => {
+                if (usagePending) return;
+                if (usageBridge.installed) setUsageBars(false);
+                else setConfirmUsageBars(true);
+              }}
+            />
+            {usageBridge.error && (
+              <div className="px-10 pb-4 text-xs text-status-error">{usageBridge.error}</div>
+            )}
+          </>
+        )}
+        {showAreasAvailable && (
+          <Checkbox label="Show Areas" checked={showAreas} onChange={onToggleShowAreas} />
+        )}
+        {/* Everyday settings above; switches for developers below. */}
+        <div className="mt-8 border-t-2 border-border px-10 pt-8 pb-2 text-xs uppercase tracking-wide text-text-muted">
+          Developer
+        </div>
         <MenuItem
           onClick={() => {
             if (isBrowserRuntime) {
@@ -193,27 +238,11 @@ export function SettingsModal({
           </div>
         ))}
         <Checkbox
-          label="Sound Notifications"
-          checked={soundLocal}
-          onChange={() => {
-            const newVal = !isSoundEnabled();
-            setSoundEnabled(newVal);
-            setSoundLocal(newVal);
-            transport.send({ type: 'setSoundEnabled', enabled: newVal });
-          }}
-        />
-        <Checkbox
           label="3D View (beta)"
           title="Torovia's 3D voxel office, work in progress"
           checked={voxelView}
           onChange={() => setVoxelViewEnabled(!voxelView)}
         />
-        {voxelView && (
-          <div className="flex items-center justify-between gap-8 w-full py-2 px-10">
-            <span title="How the 3D office looks. Your layout stays the same.">Office Style</span>
-            <OfficeStylePicker />
-          </div>
-        )}
         <Checkbox
           label="Watch All Sessions"
           checked={watchAllSessions}
@@ -224,28 +253,6 @@ export function SettingsModal({
           checked={hooksInstalled}
           onChange={onToggleHooksEnabled}
         />
-        {usageBridge && (
-          <>
-            <Checkbox
-              label="Usage Bars"
-              title={`Your ${usageBridge.providerName} plan's weekly and 5-hour usage, top-left`}
-              checked={usageBridge.installed}
-              onChange={() => {
-                if (usagePending) return;
-                if (usageBridge.installed) setUsageBars(false);
-                else setConfirmUsageBars(true);
-              }}
-            />
-            {usageBridge.error && (
-              <div className="px-10 pb-4 text-xs text-status-error">{usageBridge.error}</div>
-            )}
-          </>
-        )}
-        <Checkbox
-          label="Always Show Labels"
-          checked={alwaysShowOverlay}
-          onChange={onToggleAlwaysShowOverlay}
-        />
         {/* Headless agents are the office's only terminal-less citizens in VS Code.
           Standalone has no terminals at all, so nothing there would ever ghost. */}
         {!isBrowserRuntime && (
@@ -254,9 +261,6 @@ export function SettingsModal({
             checked={ghostHeadlessAgents}
             onChange={onToggleGhostHeadlessAgents}
           />
-        )}
-        {showAreasAvailable && (
-          <Checkbox label="Show Areas" checked={showAreas} onChange={onToggleShowAreas} />
         )}
         {/* Permission posture, set once instead of per launch: while on, the host
           adds the CLI's skip-permissions flag to every agent it launches. */}
