@@ -31,6 +31,8 @@ export interface StyleTheme {
   clutter: boolean;
   /** Paintings, posters, clocks and whiteboards on walls. */
   wallArt: boolean;
+  /** Pools of lamp light on the floor around lamps. */
+  lightPools: boolean;
   /** Reflected surroundings' strength by day. */
   environment: number;
   post: {
@@ -39,6 +41,10 @@ export interface StyleTheme {
     bloomThreshold: number;
     bloomStrength: number;
     vignette: number;
+    /** A light grade on the final image: -0.1 (softer) to 0.1 (punchier). */
+    contrast: number;
+    /** A light grade on the final image: lift (+) or deepen (-) every tone. */
+    brightness: number;
   };
 }
 
@@ -53,46 +59,55 @@ const REALISTIC: StyleTheme = {
   shape: sameShape,
   clutter: true,
   wallArt: true,
-  environment: 0.42,
+  lightPools: true,
+  environment: 0.45,
   post: {
-    aoRadius: 0.45,
-    aoIntensity: 1.6,
+    aoRadius: 0.5,
+    aoIntensity: 1.8,
     bloomThreshold: 1.0,
-    bloomStrength: 0.4,
-    vignette: 0.22,
+    bloomStrength: 0.32,
+    vignette: 0.2,
+    contrast: 0.05,
+    brightness: 0,
   },
 };
 
 // ── Minimal: the same office, calmer ──────────────────────────────
 
 /**
- * Same colours; quiet surfaces. Grain, weave and brick are faded two thirds of
- * the way into their own average colour (so the colour stays), satin instead
- * of gloss, crisp square edges, and bright, even, high-key light.
+ * Realistic's materials, calmed: the real grain, weave and brick stay (a
+ * quarter faded toward their own average, so nothing reads busy or fake),
+ * rounded edges stay, and every surface is satin: no varnish, lacquer or
+ * chrome shine to catch the eye.
  */
 function minimalSurface(material: Material): void {
   if (isGlassy(material) || !(material instanceof MeshStandardMaterial)) return;
-  if (material.map) material.map = redraw(material.map, 'quiet') ?? material.map;
-  material.roughness = Math.max(material.roughness, 0.6);
+  if (material.map) material.map = redraw(material.map, 'calm') ?? material.map;
+  material.roughness = Math.max(material.roughness, 0.5);
+  material.metalness *= 0.6;
   if (material instanceof MeshPhysicalMaterial) {
     material.clearcoat = 0;
-    material.sheen *= 0.4;
+    material.sheen *= 0.6;
   }
   material.needsUpdate = true;
 }
 
 const MINIMAL: StyleTheme = {
   surface: minimalSurface,
-  shape: (shape) => (shape === 'round' ? 'box' : shape),
+  shape: sameShape,
   clutter: false,
   wallArt: false,
-  environment: 0.85,
+  lightPools: false,
+  environment: 0.5,
   post: {
-    aoRadius: 0.35,
-    aoIntensity: 0.7,
+    // Soft, wide contact shadows; no glare; a clean, light frame.
+    aoRadius: 0.65,
+    aoIntensity: 1.35,
     bloomThreshold: 1.0,
-    bloomStrength: 0.15,
-    vignette: 0.03,
+    bloomStrength: 0.08,
+    vignette: 0.08,
+    contrast: -0.03,
+    brightness: 0.02,
   },
 };
 
@@ -103,11 +118,11 @@ const redrawn = new Map<string, CanvasTexture>();
 /**
  * A texture redrawn for a look, keeping its average colour:
  * - flat: one pixel of its average colour (Clay: no grain at all);
- * - quiet: faded two thirds of the way to its average (Minimal);
+ * - calm: a quarter faded toward its average (Minimal);
  * - pixel: shrunk to 64 pixels and shown as crisp blocks (Blocky).
  * Wrapping, repeat and colour space are kept, so it maps exactly as before.
  */
-function redraw(texture: Texture, mode: 'flat' | 'quiet' | 'pixel'): CanvasTexture | null {
+function redraw(texture: Texture, mode: 'flat' | 'calm' | 'pixel'): CanvasTexture | null {
   const key = `${texture.uuid}:${mode}`;
   const cached = redrawn.get(key);
   if (cached) return cached;
@@ -140,8 +155,8 @@ function redraw(texture: Texture, mode: 'flat' | 'quiet' | 'pixel'): CanvasTextu
   } else {
     out.imageSmoothingEnabled = true;
     out.drawImage(image, 0, 0, size, size);
-    if (mode === 'quiet') {
-      out.globalAlpha = 0.65;
+    if (mode === 'calm') {
+      out.globalAlpha = 0.25;
       out.fillStyle = average;
       out.fillRect(0, 0, size, size);
     }
@@ -177,9 +192,11 @@ function claySurface(material: Material): void {
 
 const CLAY: StyleTheme = {
   surface: claySurface,
-  shape: sameShape,
+  // Every edge soft, like modelled clay: no hard boxes.
+  shape: (shape) => (shape === 'box' ? 'round' : shape),
   clutter: true,
   wallArt: true,
+  lightPools: true,
   environment: 0.32,
   post: {
     aoRadius: 0.9,
@@ -187,6 +204,8 @@ const CLAY: StyleTheme = {
     bloomThreshold: 1.0,
     bloomStrength: 0.2,
     vignette: 0.14,
+    contrast: 0,
+    brightness: 0.01,
   },
 };
 
@@ -196,7 +215,8 @@ const CLAY: StyleTheme = {
 function blockySurface(material: Material): void {
   if (isGlassy(material) || !(material instanceof MeshStandardMaterial)) return;
   if (material.map) material.map = redraw(material.map, 'pixel') ?? material.map;
-  material.roughness = Math.max(material.roughness, 0.75);
+  material.roughness = Math.max(material.roughness, 0.8);
+  material.metalness *= 0.5;
   if (material instanceof MeshPhysicalMaterial) {
     material.clearcoat = 0;
     material.sheen = 0;
@@ -209,13 +229,17 @@ const BLOCKY: StyleTheme = {
   shape: () => 'box',
   clutter: true,
   wallArt: true,
-  environment: 0.25,
+  lightPools: true,
+  environment: 0.28,
   post: {
-    aoRadius: 0.6,
-    aoIntensity: 2.2,
-    bloomThreshold: 0.92,
-    bloomStrength: 0.65,
-    vignette: 0.38,
+    // Deep voxel corners, a warm glow on lamps and screens, a punchy grade.
+    aoRadius: 0.75,
+    aoIntensity: 2.6,
+    bloomThreshold: 0.9,
+    bloomStrength: 0.6,
+    vignette: 0.3,
+    contrast: 0.08,
+    brightness: 0,
   },
 };
 

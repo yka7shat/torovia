@@ -38,3 +38,22 @@ same colours (from the layout and the furniture code). Only the look differs.
 Check: same camera, four styles side by side; every part reads as the same colour and the same
 furniture. Output: the code change, the check, then questions for steps 3-4.
 ```
+
+## Round 3: polish (prompt)
+
+```
+Polish all four office styles of Tara HQ without breaking the rule: same furniture, same
+colours, only the look changes. Read styleTheme.ts, realMaterials.ts and VoxelOffice.tsx first.
+1. Minimal is bland and uncanny because its textures are washed into flat colour and its
+   edges are hard CG boxes, under over-bright, shadowless light. Rebuild it from Realistic:
+   keep real textures (lightly calmed, not erased), rounded edges and soft contact shadows;
+   make it minimal by removing noise: no clutter, no wall art, no gloss or clearcoat, no glare
+   or bloom, a gentle even daylight, a clean light vignette.
+2. Realistic: polish light and contrast (contact shadows, reflections, exposure) so it reads
+   rich but not busy.
+3. Blocky is the favourite: keep its pixel textures and sharp boxes; strengthen what makes it
+   good (crisp pixels, deep voxel AO, warm glow) without changing colours.
+4. Clay: soften every edge (no hard boxes), keep it matte and smooth.
+Give each style its own exposure. Check all four at the same camera; each must look finished
+and clearly different. Output: the change, the check, and commit to feature/tara-hq-office3d.
+```

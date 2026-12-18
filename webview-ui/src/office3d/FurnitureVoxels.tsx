@@ -26,6 +26,7 @@ import {
 import { liveLight } from './liveLight.js';
 import { finishedMeshes } from './realMaterials.js';
 import { spriteTexture } from './spriteTexture.js';
+import { getStyleTheme } from './styleTheme.js';
 import { boxMesh, POOL_MESH_NAME, poolMesh } from './voxelMeshes.js';
 
 /**
@@ -156,7 +157,8 @@ function buildObjects(layout: OfficeLayout): {
     objects.push(mesh);
   }
 
-  if (scene.pools.length > 0) objects.push(poolMesh(scene.pools));
+  // Pools of lamp light on the floor (Minimal leaves them out: a calmer floor).
+  if (scene.pools.length > 0 && getStyleTheme().lightPools) objects.push(poolMesh(scene.pools));
 
   for (const picture of scene.pictures) {
     const material = new MeshStandardMaterial({

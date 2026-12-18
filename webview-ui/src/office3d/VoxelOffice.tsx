@@ -1,7 +1,14 @@
 import './tileEditor.css';
 
 import { Canvas } from '@react-three/fiber';
-import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
+import {
+  Bloom,
+  BrightnessContrast,
+  EffectComposer,
+  N8AO,
+  ToneMapping,
+  Vignette,
+} from '@react-three/postprocessing';
 import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postprocessing';
 import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -367,6 +374,7 @@ export function VoxelOffice({
             radius={VOXEL_BLOOM_RADIUS}
           />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          <BrightnessContrast brightness={post.brightness} contrast={post.contrast} />
           <Vignette ref={vignette} offset={0.3} darkness={post.vignette} />
         </EffectComposer>
       </Canvas>
