@@ -1,0 +1,13 @@
+{
+  "id": "LOGO_WALL",
+  "name": "Logo Wall",
+  "category": "decor",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 96,
+  "height": 32,
+  "footprintW": 6,
+  "footprintH": 1
+}

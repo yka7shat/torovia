@@ -1,20 +1,48 @@
 import {
   VOXEL_APPLIANCE_COLOR,
   VOXEL_APPLIANCE_SHADE_COLOR,
+  VOXEL_ARCADE_MARQUEE_COLOR,
+  VOXEL_ARCADE_SCREEN_COLOR,
+  VOXEL_BALL_COLOR,
+  VOXEL_BEDSHEET_COLOR,
+  VOXEL_BRASS_COLOR,
   VOXEL_BURNER_COLOR,
+  VOXEL_CABINET_COLOR,
+  VOXEL_CABINET_LABEL_COLOR,
   VOXEL_CHAIR_FRAME_COLOR,
+  VOXEL_CHART_COLOR,
+  VOXEL_CHART_FILL_COLOR,
+  VOXEL_CHART_TEXT_COLOR,
+  VOXEL_CINEMA_HERO_COLOR,
+  VOXEL_CINEMA_HILL_COLOR,
+  VOXEL_CINEMA_SKY_COLORS,
   VOXEL_DESK_HEIGHT,
+  VOXEL_DUMBBELL_COLORS,
+  VOXEL_FLOOR_LAMP_POOL_RADIUS,
+  VOXEL_FLOOR_LAMP_POOL_STRENGTH,
+  VOXEL_FLOOR_LAMP_SHADE_COLOR,
+  VOXEL_FOOSBALL_BLUE,
+  VOXEL_FOOSBALL_RED,
   VOXEL_FURNITURE_FALLBACK_COLOR,
+  VOXEL_GLASS_NIGHT_COLOR,
+  VOXEL_GYM_RED,
   VOXEL_LAMP_BULB_COLOR,
   VOXEL_LAMP_COLOR,
   VOXEL_LAMP_POOL_RADIUS,
   VOXEL_LAMP_POOL_STRENGTH,
   VOXEL_LED_COLORS,
+  VOXEL_LINE_WHITE,
+  VOXEL_LOGO_POOL_RADIUS,
+  VOXEL_LOGO_SLAB_COLOR,
   VOXEL_LOW_TABLE_HEIGHT,
   VOXEL_METAL_COLOR,
   VOXEL_MONITOR_COLOR,
+  VOXEL_NEON_COLORS,
   VOXEL_RACK_TRIM_COLOR,
+  VOXEL_RING_LIGHT_COLOR,
+  VOXEL_RUBBER_COLOR,
   VOXEL_SCREEN_IDLE_COLOR,
+  VOXEL_SCREEN_PANEL_COLOR,
   VOXEL_SCREEN_POOL_RADIUS,
   VOXEL_SCREEN_POOL_STRENGTH,
   VOXEL_SCREEN_UI_BG,
@@ -23,6 +51,8 @@ import {
   VOXEL_SINK_COLOR,
   VOXEL_SPLASHBACK_COLOR,
   VOXEL_STATUS_LED_COLOR,
+  VOXEL_STONE_TOP_COLOR,
+  VOXEL_TABLE_TENNIS_COLOR,
   VOXEL_TV_CITY_COLOR,
   VOXEL_TV_FRAME_COLOR,
   VOXEL_TV_SKY_COLORS,
@@ -63,6 +93,10 @@ export interface ModelBox {
 /** What a piece of furniture is, as far as the 3D view cares. */
 export type FurnitureKind =
   | 'desk'
+  | 'filingCabinet'
+  | 'foosball'
+  | 'reception'
+  | 'logoWall'
   | 'lowTable'
   | 'chair'
   | 'cushionedChair'
@@ -83,12 +117,48 @@ export type FurnitureKind =
   | 'fridge'
   | 'lamp'
   | 'officeChair'
+  | 'revenueScreen'
+  | 'cinemaScreen'
+  | 'treadmill'
+  | 'dumbbellRack'
+  | 'weightBench'
+  | 'punchingBag'
+  | 'arcade'
+  | 'pingPong'
+  | 'camera'
+  | 'ringLight'
+  | 'mic'
+  | 'bed'
+  | 'floorLamp'
+  | 'neonSign'
+  | 'beanBag'
+  | 'gong'
   | 'wallPicture'
   | 'unknown';
 
 /** Match the furniture's asset id to a kind. Unknown items are shown as a flat picture. */
 const KIND_RULES: Array<[RegExp, FurnitureKind]> = [
-  [/PAINTING|CLOCK|WHITEBOARD|KANBAN/, 'wallPicture'],
+  [/PAINTING|CLOCK|WHITEBOARD|KANBAN|ACOUSTIC/, 'wallPicture'],
+  [/^REVENUE_SCREEN/, 'revenueScreen'],
+  [/^FILING_CABINET/, 'filingCabinet'],
+  [/^FOOSBALL/, 'foosball'],
+  [/^RECEPTION_DESK/, 'reception'],
+  [/^LOGO_WALL/, 'logoWall'],
+  [/^CINEMA_SCREEN/, 'cinemaScreen'],
+  [/^TREADMILL/, 'treadmill'],
+  [/^DUMBBELL_RACK/, 'dumbbellRack'],
+  [/^WEIGHT_BENCH/, 'weightBench'],
+  [/^PUNCHING_BAG/, 'punchingBag'],
+  [/^ARCADE/, 'arcade'],
+  [/^PING_PONG/, 'pingPong'],
+  [/^CAMERA_RIG/, 'camera'],
+  [/^RING_LIGHT/, 'ringLight'],
+  [/^PODCAST_MIC/, 'mic'],
+  [/^BED/, 'bed'],
+  [/^FLOOR_LAMP/, 'floorLamp'],
+  [/^NEON_SIGN/, 'neonSign'],
+  [/^BEAN_BAG/, 'beanBag'],
+  [/^GONG/, 'gong'],
   [/^SERVER_RACK/, 'serverRack'],
   [/^TV_CONSOLE/, 'tv'],
   [/^KITCHEN_COUNTER/, 'counter'],
@@ -119,7 +189,7 @@ export function furnitureKind(type: string): FurnitureKind {
 
 /** Height of the top of a desk-like kind, or null if things can't sit on it. */
 export function surfaceHeight(kind: FurnitureKind): number | null {
-  if (kind === 'desk') return VOXEL_DESK_HEIGHT;
+  if (kind === 'desk' || kind === 'reception') return VOXEL_DESK_HEIGHT;
   if (kind === 'lowTable') return VOXEL_LOW_TABLE_HEIGHT;
   return null;
 }
@@ -263,6 +333,46 @@ export function buildModel(input: ModelInput): ModelBox[] {
       return lamp();
     case 'officeChair':
       return officeChair(input);
+    case 'revenueScreen':
+      return revenueScreen(input);
+    case 'cinemaScreen':
+      return cinemaScreen(input);
+    case 'treadmill':
+      return treadmill();
+    case 'dumbbellRack':
+      return dumbbellRack(input);
+    case 'weightBench':
+      return weightBench();
+    case 'punchingBag':
+      return punchingBag();
+    case 'arcade':
+      return arcade(input);
+    case 'pingPong':
+      return pingPong(input);
+    case 'camera':
+      return camera();
+    case 'ringLight':
+      return ringLight();
+    case 'mic':
+      return mic();
+    case 'bed':
+      return bed(input);
+    case 'floorLamp':
+      return floorLamp();
+    case 'neonSign':
+      return neonSign(input);
+    case 'beanBag':
+      return beanBag(input);
+    case 'gong':
+      return gong();
+    case 'filingCabinet':
+      return filingCabinet();
+    case 'foosball':
+      return foosball(input);
+    case 'reception':
+      return reception(input);
+    case 'logoWall':
+      return logoWall(input);
     default:
       return [];
   }
@@ -283,21 +393,35 @@ function legs(w: number, d: number, height: number, size: number, color: string)
 function table({ width, depth, palette }: ModelInput, height: number): ModelBox[] {
   const w = width - 0.1;
   const d = depth - 0.1;
-  const top = 0.1;
+  const top = 0.045;
   return [
     { x: 0, z: 0, y: height - top, w, h: top, d, color: palette.main },
-    // A darker trim under the top's edge gives it a chunky, carved look.
-    { x: 0, z: 0, y: height - top - 0.06, w: w - 0.1, h: 0.06, d: d - 0.1, color: palette.dark },
-    ...legs(w - 0.2, d - 0.2, height - top, 0.12, palette.dark),
+    // A thin edge band in a lighter shade catches the light like a real oak top.
+    {
+      x: 0,
+      z: d / 2 - 0.006,
+      y: height - top,
+      w,
+      h: top,
+      d: 0.012,
+      color: shade(palette.main, 1.12),
+    },
+    // A slim apron under the top, set back from the edge.
+    { x: 0, z: 0, y: height - top - 0.05, w: w - 0.16, h: 0.05, d: d - 0.16, color: palette.dark },
+    ...legs(w - 0.12, d - 0.12, height - top, 0.055, palette.dark),
   ];
 }
 
 function chair({ width, depth, palette }: ModelInput, cushioned: boolean): ModelBox[] {
-  const size = Math.min(width, depth) * 0.62;
-  const seat = cushioned ? 0.14 : 0.08;
+  const size = Math.min(width, depth) * 0.56;
+  const seat = cushioned ? 0.1 : 0.04;
   const seatY = VOXEL_SEAT_HEIGHT - seat;
-  return [
-    ...legs(size - 0.04, size - 0.04, seatY, 0.08, palette.dark),
+  const back = -size / 2 + 0.025;
+  const boxes: ModelBox[] = [
+    ...legs(size - 0.04, size - 0.04, seatY, 0.04, palette.dark),
+    // Thin rails between the legs, like a real wooden chair.
+    { x: 0, z: size / 2 - 0.04, y: 0.14, w: size - 0.08, h: 0.025, d: 0.025, color: palette.dark },
+    { x: 0, z: back + 0.015, y: 0.14, w: size - 0.08, h: 0.025, d: 0.025, color: palette.dark },
     {
       x: 0,
       z: 0,
@@ -307,26 +431,52 @@ function chair({ width, depth, palette }: ModelInput, cushioned: boolean): Model
       d: size,
       color: cushioned ? palette.light : palette.main,
     },
-    // Backrest at the back (-z); the sitter faces front (+z).
+    // Back posts carry on from the back legs, with a curved-looking top rail.
     {
-      x: 0,
-      z: -size / 2 + 0.05,
+      x: -size / 2 + 0.02,
+      z: back,
       y: VOXEL_SEAT_HEIGHT,
-      w: size,
-      h: 0.5,
-      d: 0.1,
-      color: palette.main,
-    },
-    {
-      x: 0,
-      z: -size / 2 + 0.05,
-      y: VOXEL_SEAT_HEIGHT + 0.5,
-      w: size + 0.04,
-      h: 0.08,
-      d: 0.14,
+      w: 0.04,
+      h: 0.46,
+      d: 0.04,
       color: palette.dark,
     },
+    {
+      x: size / 2 - 0.02,
+      z: back,
+      y: VOXEL_SEAT_HEIGHT,
+      w: 0.04,
+      h: 0.46,
+      d: 0.04,
+      color: palette.dark,
+    },
+    { x: 0, z: back, y: VOXEL_SEAT_HEIGHT + 0.36, w: size, h: 0.1, d: 0.035, color: palette.main },
   ];
+  if (cushioned) {
+    boxes.push({
+      x: 0,
+      z: back + 0.04,
+      y: VOXEL_SEAT_HEIGHT + 0.06,
+      w: size - 0.1,
+      h: 0.3,
+      d: 0.06,
+      color: palette.light,
+    });
+  } else {
+    // Three slim slats in the back.
+    for (const x of [-size / 4, 0, size / 4]) {
+      boxes.push({
+        x,
+        z: back,
+        y: VOXEL_SEAT_HEIGHT + 0.06,
+        w: 0.035,
+        h: 0.3,
+        d: 0.025,
+        color: palette.main,
+      });
+    }
+  }
+  return boxes;
 }
 
 function stool({ width, depth, palette }: ModelInput): ModelBox[] {
@@ -340,28 +490,57 @@ function stool({ width, depth, palette }: ModelInput): ModelBox[] {
 
 function sofa({ width, depth, palette }: ModelInput): ModelBox[] {
   const w = width - 0.12;
-  const d = Math.min(depth, 1) - 0.12;
-  const arm = 0.2;
-  const back = 0.25;
+  const d = Math.min(depth, 1) - 0.14;
+  const arm = 0.13;
+  const back = 0.16;
   const body = palette.main;
-  const cushion = palette.light;
-  return [
-    // Base, seat cushions, backrest and arms.
-    { x: 0, z: 0, y: 0.08, w, h: VOXEL_SEAT_HEIGHT - 0.2, d, color: body },
+  const cushion = shade(palette.main, 1.12);
+  const baseY = 0.12;
+  const seatTop = VOXEL_SEAT_HEIGHT;
+  const boxes: ModelBox[] = [
+    // A slim base on tapered wooden legs.
+    { x: 0, z: 0, y: baseY, w, h: 0.16, d, color: body },
+    // Backrest and arms, with a soft rounded top (a lighter cap).
+    { x: 0, z: -d / 2 + back / 2, y: baseY, w, h: 0.74, d: back, color: body },
     {
       x: 0,
-      z: back / 2,
-      y: VOXEL_SEAT_HEIGHT - 0.12,
-      w: w - arm * 2,
-      h: 0.12,
-      d: d - back,
+      z: -d / 2 + back / 2,
+      y: baseY + 0.74,
+      w: w - 0.04,
+      h: 0.03,
+      d: back - 0.03,
       color: cushion,
     },
-    { x: 0, z: -d / 2 + back / 2, y: 0.08, w, h: 0.85, d: back, color: body },
-    { x: -w / 2 + arm / 2, z: 0, y: 0.08, w: arm, h: 0.6, d, color: body },
-    { x: w / 2 - arm / 2, z: 0, y: 0.08, w: arm, h: 0.6, d, color: body },
-    ...legs(w - 0.1, d - 0.1, 0.08, 0.1, palette.dark),
+    { x: -w / 2 + arm / 2, z: 0.01, y: baseY, w: arm, h: 0.48, d: d - 0.02, color: body },
+    { x: w / 2 - arm / 2, z: 0.01, y: baseY, w: arm, h: 0.48, d: d - 0.02, color: body },
+    ...legs(w - 0.08, d - 0.08, baseY, 0.05, VOXEL_WOOD_DARK_COLOR),
   ];
+  // Seat and back cushions, one per seat, with small gaps between them.
+  const inner = w - arm * 2;
+  const seats = Math.max(1, Math.round(inner / 0.75));
+  const each = inner / seats;
+  for (let i = 0; i < seats; i++) {
+    const x = -inner / 2 + each * (i + 0.5);
+    boxes.push({
+      x,
+      z: back / 2 + 0.01,
+      y: baseY + 0.16,
+      w: each - 0.03,
+      h: seatTop - baseY - 0.16,
+      d: d - back - 0.04,
+      color: cushion,
+    });
+    boxes.push({
+      x,
+      z: -d / 2 + back + 0.06,
+      y: seatTop,
+      w: each - 0.05,
+      h: 0.34,
+      d: 0.1,
+      color: cushion,
+    });
+  }
+  return boxes;
 }
 
 function shelf({ width, depth, spriteHeight, palette }: ModelInput): ModelBox[] {
@@ -562,18 +741,7 @@ function computer({ type }: ModelInput): ModelBox[] {
   if (on) {
     // App windows: a title bar and a few lines of text, in the UI colours.
     const ui = VOXEL_SCREEN_UI_COLORS;
-    const lines: Array<[number, number, number, number]> = [
-      // x, y (from screen bottom), width, colour index
-      [-0.18, 0.29, 0.2, 0],
-      [0.12, 0.29, 0.28, 0],
-      [-0.2, 0.22, 0.14, 1],
-      [-0.2, 0.17, 0.18, 0],
-      [-0.2, 0.12, 0.1, 2],
-      [0.1, 0.2, 0.3, 3],
-      [0.1, 0.12, 0.3, 0],
-      [0.08, 0.06, 0.22, 2],
-    ];
-    for (const [x, y, w, c] of lines) {
+    for (const [x, y, w, c] of SCREEN_LINES) {
       boxes.push({
         x,
         z: front + 0.008,
@@ -588,6 +756,53 @@ function computer({ type }: ModelInput): ModelBox[] {
   }
   return boxes;
 }
+
+/**
+ * A monitor's screen as it looks in use: the bright app colour and a few lines
+ * of app windows, just in front of the idle screen. Shown over a monitor while
+ * an agent works at it.
+ */
+export function computerScreenOn(): ModelBox[] {
+  const screenY = 0.2;
+  const front = -0.02;
+  const boxes: ModelBox[] = [
+    {
+      x: 0,
+      z: front + 0.004,
+      y: screenY,
+      w: 0.6,
+      h: 0.34,
+      d: 0.01,
+      color: VOXEL_SCREEN_UI_BG,
+      glow: true,
+    },
+  ];
+  for (const [x, y, w, c] of SCREEN_LINES) {
+    boxes.push({
+      x,
+      z: front + 0.012,
+      y: screenY + y,
+      w,
+      h: 0.025,
+      d: 0.004,
+      color: VOXEL_SCREEN_UI_COLORS[c % VOXEL_SCREEN_UI_COLORS.length],
+      glow: true,
+    });
+  }
+  return boxes;
+}
+
+/** App windows on a screen in use: x, y (from the screen's bottom), width, colour index. */
+const SCREEN_LINES: ReadonlyArray<[number, number, number, number]> = [
+  [-0.18, 0.29, 0.2, 0],
+  [0.12, 0.29, 0.28, 0],
+  [-0.2, 0.22, 0.14, 1],
+  [-0.2, 0.17, 0.18, 0],
+  [-0.2, 0.12, 0.1, 2],
+  [0.1, 0.2, 0.3, 3],
+  [0.1, 0.12, 0.3, 0],
+  [0.08, 0.06, 0.22, 2],
+];
 
 function mug({ palette }: ModelInput): ModelBox[] {
   return [
@@ -973,5 +1188,598 @@ function officeChair({ palette }: ModelInput): ModelBox[] {
   ]) {
     boxes.push({ x, z, y: 0, w: 0.07, h: 0.05, d: 0.07, color: frame });
   }
+  return boxes;
+}
+
+// ── Room furniture: theater, war room, gym, game lab, studio, nap room ──
+
+/** A flat panel facing front: a thin box at depth z, glowing if asked. */
+function panel(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  color: string,
+  glow = false,
+): ModelBox {
+  return { x, y, z, w, h, d: 0.01, color, glow };
+}
+
+/** A big screen on two feet, standing near the wall behind it. Returns its frame and where the picture goes. */
+function standingScreen(
+  width: number,
+  bottom: number,
+  height: number,
+  poolRadius: number,
+  poolColor: string,
+): { boxes: ModelBox[]; front: number } {
+  const z = -0.32;
+  const frame = VOXEL_TV_FRAME_COLOR;
+  const boxes: ModelBox[] = [
+    { x: 0, z, y: bottom, w: width + 0.1, h: height + 0.1, d: 0.08, color: frame },
+    { x: 0, z, y: bottom + 0.05, w: width, h: height, d: 0.085, color: VOXEL_SCREEN_PANEL_COLOR },
+  ];
+  for (const x of [-width / 3, width / 3]) {
+    boxes.push({ x, z: z - 0.02, y: 0.04, w: 0.08, h: bottom, d: 0.06, color: frame });
+    boxes.push({
+      x,
+      z: z + 0.06,
+      y: 0,
+      w: 0.16,
+      h: 0.04,
+      d: 0.5,
+      color: frame,
+      // The screen's light falls on the floor in front of it.
+      pool: x < 0 ? { radius: poolRadius, strength: 0.32, color: poolColor } : undefined,
+    });
+  }
+  return { boxes, front: z + 0.05 };
+}
+
+function revenueScreen({ width }: ModelInput): ModelBox[] {
+  const w = Math.min(3.6, width - 0.3);
+  const bottom = 0.5;
+  const h = 1.85;
+  const { boxes, front } = standingScreen(w, bottom, h, 2.2, VOXEL_CHART_COLOR);
+  const left = -w / 2 + 0.15;
+  const base = bottom + 0.25;
+  // The headline figure and its label, top-left.
+  boxes.push(panel(left + 0.45, bottom + h - 0.32, front, 0.9, 0.18, VOXEL_CHART_TEXT_COLOR, true));
+  boxes.push(panel(left + 0.3, bottom + h - 0.45, front, 0.6, 0.05, VOXEL_METAL_COLOR, true));
+  // A line chart going up and to the right, filled underneath.
+  const points = [
+    0.1, 0.14, 0.13, 0.2, 0.28, 0.25, 0.34, 0.42, 0.4, 0.5, 0.58, 0.55, 0.66, 0.78, 0.85,
+  ];
+  const chartW = w * 0.62;
+  const step = chartW / points.length;
+  points.forEach((p, i) => {
+    const x = left + step * (i + 0.5);
+    const top = base + p * (h - 0.75);
+    boxes.push(
+      panel(x, base, front - 0.002, step + 0.002, top - base, VOXEL_CHART_FILL_COLOR, true),
+    );
+    boxes.push(panel(x, top, front + 0.002, step + 0.01, 0.045, VOXEL_CHART_COLOR, true));
+  });
+  boxes.push(panel(left + chartW / 2, base - 0.03, front, chartW, 0.02, VOXEL_METAL_COLOR, true));
+  // Bars on the right: this week, by day.
+  const bars = [0.3, 0.42, 0.38, 0.55, 0.7, 0.86];
+  bars.forEach((b, i) => {
+    const x = left + chartW + 0.2 + i * ((w * 0.3) / bars.length);
+    boxes.push(panel(x, base, front, 0.1, b * (h - 0.75), VOXEL_CHART_COLOR, true));
+  });
+  return boxes;
+}
+
+function cinemaScreen({ width }: ModelInput): ModelBox[] {
+  const w = Math.min(5.6, width - 0.3);
+  const bottom = 0.4;
+  const h = 2.0;
+  const sky = VOXEL_CINEMA_SKY_COLORS;
+  const { boxes, front } = standingScreen(w, bottom, h, 3.4, sky[3]);
+  const band = (h * 0.7) / sky.length;
+  sky.forEach((color, i) => {
+    boxes.push(panel(0, bottom + h - band * (i + 1), front, w - 0.02, band, color, true));
+  });
+  // Rolling hills along the bottom, a sun, and the game's little hero.
+  const hills = 14;
+  for (let i = 0; i < hills; i++) {
+    const hh = h * (0.3 + 0.08 * Math.sin(i * 0.9));
+    const x = -w / 2 + (w / hills) * (i + 0.5);
+    boxes.push(
+      panel(x, bottom + 0.05, front + 0.003, w / hills + 0.01, hh, VOXEL_CINEMA_HILL_COLOR, true),
+    );
+  }
+  boxes.push(panel(w * 0.25, bottom + h * 0.72, front + 0.004, 0.24, 0.24, sky[4], true));
+  boxes.push(panel(0, bottom + h * 0.33, front + 0.006, 0.12, 0.2, VOXEL_CINEMA_HERO_COLOR, true));
+  return boxes;
+}
+
+function treadmill(): ModelBox[] {
+  const frame = VOXEL_RUBBER_COLOR;
+  return [
+    { x: 0, z: 0.2, y: 0, w: 0.72, h: 0.16, d: 1.5, color: frame },
+    { x: 0, z: 0.2, y: 0.16, w: 0.56, h: 0.02, d: 1.42, color: shade(frame, 1.4) },
+    { x: -0.34, z: -0.55, y: 0.16, w: 0.05, h: 1.05, d: 0.05, color: VOXEL_METAL_COLOR },
+    { x: 0.34, z: -0.55, y: 0.16, w: 0.05, h: 1.05, d: 0.05, color: VOXEL_METAL_COLOR },
+    { x: 0, z: -0.55, y: 1.15, w: 0.74, h: 0.05, d: 0.08, color: VOXEL_METAL_COLOR },
+    { x: 0, z: -0.52, y: 1.2, w: 0.42, h: 0.22, d: 0.08, color: frame },
+    {
+      x: 0,
+      z: -0.475,
+      y: 1.25,
+      w: 0.3,
+      h: 0.12,
+      d: 0.01,
+      color: VOXEL_ARCADE_SCREEN_COLOR,
+      glow: true,
+    },
+  ];
+}
+
+function dumbbellRack({ width }: ModelInput): ModelBox[] {
+  const w = width - 0.2;
+  const boxes: ModelBox[] = [];
+  for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) {
+    boxes.push({ x, z: 0, y: 0, w: 0.08, h: 0.7, d: 0.5, color: VOXEL_RUBBER_COLOR });
+  }
+  for (const [y, z] of [
+    [0.32, 0.1],
+    [0.62, -0.08],
+  ]) {
+    boxes.push({ x: 0, z, y, w, h: 0.04, d: 0.3, color: VOXEL_METAL_COLOR });
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      const x = -w / 2 + 0.25 + i * ((w - 0.5) / (count - 1));
+      const color = VOXEL_DUMBBELL_COLORS[i % VOXEL_DUMBBELL_COLORS.length];
+      boxes.push({ x, z, y: y + 0.04, w: 0.06, h: 0.14, d: 0.24, color: VOXEL_METAL_COLOR });
+      boxes.push({ x, z: z - 0.1, y: y + 0.04, w: 0.16, h: 0.14, d: 0.08, color });
+      boxes.push({ x, z: z + 0.1, y: y + 0.04, w: 0.16, h: 0.14, d: 0.08, color });
+    }
+  }
+  return boxes;
+}
+
+function weightBench(): ModelBox[] {
+  const frame = VOXEL_RUBBER_COLOR;
+  return [
+    { x: 0, z: 0.25, y: 0, w: 0.1, h: 0.4, d: 0.1, color: frame },
+    { x: 0, z: -0.3, y: 0, w: 0.1, h: 0.4, d: 0.1, color: frame },
+    { x: 0, z: 0.0, y: 0.4, w: 0.34, h: 0.1, d: 1.2, color: VOXEL_GYM_RED },
+    // Uprights with the barbell resting across them.
+    { x: -0.36, z: -0.55, y: 0, w: 0.06, h: 1.0, d: 0.06, color: VOXEL_METAL_COLOR },
+    { x: 0.36, z: -0.55, y: 0, w: 0.06, h: 1.0, d: 0.06, color: VOXEL_METAL_COLOR },
+    { x: 0, z: -0.55, y: 0.98, w: 1.5, h: 0.035, d: 0.035, color: VOXEL_METAL_COLOR },
+    { x: -0.62, z: -0.55, y: 0.82, w: 0.07, h: 0.36, d: 0.36, color: VOXEL_RUBBER_COLOR },
+    { x: 0.62, z: -0.55, y: 0.82, w: 0.07, h: 0.36, d: 0.36, color: VOXEL_RUBBER_COLOR },
+  ];
+}
+
+function punchingBag(): ModelBox[] {
+  return [
+    { x: 0, z: 0, y: 0, w: 0.6, h: 0.06, d: 0.6, color: VOXEL_RUBBER_COLOR },
+    { x: -0.25, z: -0.25, y: 0, w: 0.06, h: 2.2, d: 0.06, color: VOXEL_METAL_COLOR },
+    { x: -0.05, z: -0.25, y: 2.15, w: 0.45, h: 0.05, d: 0.05, color: VOXEL_METAL_COLOR },
+    { x: 0.1, z: -0.05, y: 1.9, w: 0.02, h: 0.25, d: 0.02, color: VOXEL_METAL_COLOR },
+    { x: 0.1, z: -0.05, y: 0.75, w: 0.36, h: 1.15, d: 0.36, color: VOXEL_GYM_RED },
+    { x: 0.1, z: -0.05, y: 1.05, w: 0.38, h: 0.06, d: 0.38, color: VOXEL_RUBBER_COLOR },
+    { x: 0.1, z: -0.05, y: 1.6, w: 0.38, h: 0.06, d: 0.38, color: VOXEL_RUBBER_COLOR },
+  ];
+}
+
+function arcade({ palette }: ModelInput): ModelBox[] {
+  // The cabinet's colour comes from its sprite, so each can be recoloured in the editor.
+  const body = palette.main;
+  return [
+    { x: 0, z: -0.1, y: 0, w: 0.72, h: 1.7, d: 0.62, color: body },
+    { x: 0, z: 0.05, y: 0.85, w: 0.72, h: 0.12, d: 0.5, color: VOXEL_RUBBER_COLOR },
+    { x: 0, z: 0.31, y: 0.86, w: 0.6, h: 0.08, d: 0.02, color: shade(body, 0.7) },
+    { x: -0.12, z: 0.18, y: 0.97, w: 0.05, h: 0.07, d: 0.05, color: VOXEL_GYM_RED },
+    { x: 0.1, z: 0.18, y: 0.97, w: 0.05, h: 0.03, d: 0.05, color: VOXEL_DUMBBELL_COLORS[3] },
+    { x: 0.2, z: 0.12, y: 0.97, w: 0.05, h: 0.03, d: 0.05, color: VOXEL_DUMBBELL_COLORS[2] },
+    {
+      x: 0,
+      z: 0.215,
+      y: 1.05,
+      w: 0.56,
+      h: 0.45,
+      d: 0.01,
+      color: VOXEL_ARCADE_SCREEN_COLOR,
+      glow: true,
+    },
+    {
+      x: 0,
+      z: 0.215,
+      y: 1.56,
+      w: 0.66,
+      h: 0.12,
+      d: 0.01,
+      color: VOXEL_ARCADE_MARQUEE_COLOR,
+      glow: true,
+      pool: { radius: 1.1, strength: 0.3, color: VOXEL_ARCADE_SCREEN_COLOR },
+    },
+  ];
+}
+
+function pingPong({ width, depth }: ModelInput): ModelBox[] {
+  const w = width - 0.25;
+  const d = depth - 0.35;
+  const top = 0.76;
+  const boxes: ModelBox[] = [
+    { x: 0, z: 0, y: top - 0.05, w, h: 0.05, d, color: VOXEL_TABLE_TENNIS_COLOR },
+    { x: 0, z: 0, y: top, w: 0.03, h: 0.15, d: d + 0.1, color: VOXEL_LINE_WHITE },
+    { x: 0, z: 0, y: top, w, h: 0.004, d: 0.02, color: VOXEL_LINE_WHITE },
+    { x: 0, z: -d / 2 + 0.02, y: top, w, h: 0.004, d: 0.03, color: VOXEL_LINE_WHITE },
+    { x: 0, z: d / 2 - 0.02, y: top, w, h: 0.004, d: 0.03, color: VOXEL_LINE_WHITE },
+    { x: -w / 2 + 0.02, z: 0, y: top, w: 0.03, h: 0.004, d, color: VOXEL_LINE_WHITE },
+    { x: w / 2 - 0.02, z: 0, y: top, w: 0.03, h: 0.004, d, color: VOXEL_LINE_WHITE },
+    { x: -0.7, z: 0.3, y: top, w: 0.05, h: 0.05, d: 0.05, color: VOXEL_BALL_COLOR },
+    // Bats resting on the table.
+    { x: 0.9, z: -0.2, y: top, w: 0.16, h: 0.02, d: 0.18, color: VOXEL_GYM_RED },
+    { x: -0.95, z: 0.25, y: top, w: 0.16, h: 0.02, d: 0.18, color: VOXEL_RUBBER_COLOR },
+  ];
+  boxes.push(...legs(w - 0.4, d - 0.3, top - 0.05, 0.08, VOXEL_RUBBER_COLOR));
+  return boxes;
+}
+
+/** A camera on a tripod, pointing back (-z) at the set behind it. */
+function camera(): ModelBox[] {
+  const legColor = VOXEL_METAL_COLOR;
+  return [
+    { x: -0.2, z: -0.15, y: 0, w: 0.04, h: 1.2, d: 0.04, color: legColor },
+    { x: 0.2, z: -0.15, y: 0, w: 0.04, h: 1.2, d: 0.04, color: legColor },
+    { x: 0, z: 0.25, y: 0, w: 0.04, h: 1.2, d: 0.04, color: legColor },
+    { x: 0, z: 0, y: 1.15, w: 0.16, h: 0.08, d: 0.16, color: VOXEL_RUBBER_COLOR },
+    { x: 0, z: 0, y: 1.23, w: 0.3, h: 0.22, d: 0.24, color: VOXEL_RUBBER_COLOR },
+    { x: 0, z: -0.18, y: 1.27, w: 0.15, h: 0.15, d: 0.14, color: VOXEL_CHAIR_FRAME_COLOR },
+    // The flip-out screen on the operator's side, and the red "recording" light.
+    {
+      x: 0.17,
+      z: 0.04,
+      y: 1.26,
+      w: 0.01,
+      h: 0.12,
+      d: 0.16,
+      color: VOXEL_SCREEN_IDLE_COLOR,
+      glow: true,
+    },
+    { x: -0.11, z: -0.125, y: 1.4, w: 0.04, h: 0.04, d: 0.01, color: VOXEL_GYM_RED, glow: true },
+  ];
+}
+
+function ringLight(): ModelBox[] {
+  const boxes: ModelBox[] = [
+    { x: 0, z: 0, y: 0, w: 0.5, h: 0.04, d: 0.5, color: VOXEL_RUBBER_COLOR },
+    { x: 0, z: 0, y: 0.04, w: 0.04, h: 1.25, d: 0.04, color: VOXEL_METAL_COLOR },
+  ];
+  // The ring: a square of glowing blocks around a phone.
+  const r = 0.3;
+  const cy = 1.55;
+  const t = 0.06;
+  const ring = { color: VOXEL_RING_LIGHT_COLOR, glow: true, d: 0.05, z: 0 };
+  boxes.push({ ...ring, x: 0, y: cy + r - t, w: r * 2, h: t });
+  boxes.push({
+    ...ring,
+    x: 0,
+    y: cy - r,
+    w: r * 2,
+    h: t,
+    pool: { radius: 1.3, strength: 0.4, color: VOXEL_RING_LIGHT_COLOR },
+  });
+  boxes.push({ ...ring, x: -r + t / 2, y: cy - r, w: t, h: r * 2 });
+  boxes.push({ ...ring, x: r - t / 2, y: cy - r, w: t, h: r * 2 });
+  boxes.push({
+    x: 0,
+    z: 0,
+    y: cy - 0.14,
+    w: 0.14,
+    h: 0.26,
+    d: 0.03,
+    color: VOXEL_CHAIR_FRAME_COLOR,
+  });
+  return boxes;
+}
+
+function mic(): ModelBox[] {
+  return [
+    { x: 0.15, z: -0.1, y: 0, w: 0.12, h: 0.03, d: 0.12, color: VOXEL_RUBBER_COLOR },
+    { x: 0.1, z: -0.05, y: 0.03, w: 0.03, h: 0.3, d: 0.03, color: VOXEL_METAL_COLOR },
+    { x: 0.02, z: 0.03, y: 0.3, w: 0.18, h: 0.03, d: 0.03, color: VOXEL_METAL_COLOR },
+    { x: -0.08, z: 0.06, y: 0.2, w: 0.09, h: 0.16, d: 0.09, color: VOXEL_RUBBER_COLOR },
+    { x: -0.08, z: 0.06, y: 0.33, w: 0.07, h: 0.04, d: 0.07, color: VOXEL_METAL_COLOR },
+  ];
+}
+
+function bed({ palette, depth }: ModelInput): ModelBox[] {
+  const d = depth - 0.1;
+  const blanket =
+    palette.all.find((hex) => hex !== palette.dark && hex !== palette.light) ?? palette.main;
+  return [
+    { x: 0, z: 0, y: 0.08, w: 0.9, h: 0.22, d, color: VOXEL_WOOD_DARK_COLOR },
+    { x: 0, z: 0, y: 0.3, w: 0.86, h: 0.14, d: d - 0.04, color: VOXEL_BEDSHEET_COLOR },
+    { x: 0, z: -d / 2 + 0.06, y: 0.08, w: 0.94, h: 0.75, d: 0.1, color: VOXEL_WOOD_COLOR },
+    { x: 0, z: -d / 2 + 0.35, y: 0.44, w: 0.62, h: 0.1, d: 0.3, color: VOXEL_BEDSHEET_COLOR },
+    { x: 0, z: 0.25, y: 0.44, w: 0.9, h: 0.06, d: d - 0.6, color: blanket },
+    { x: 0, z: -0.12, y: 0.44, w: 0.9, h: 0.07, d: 0.12, color: shade(blanket, 1.25) },
+    ...legs(0.84, d - 0.06, 0.08, 0.08, VOXEL_WOOD_DARK_COLOR),
+  ];
+}
+
+function floorLamp(): ModelBox[] {
+  return [
+    { x: 0, z: 0, y: 0, w: 0.32, h: 0.04, d: 0.32, color: VOXEL_LAMP_COLOR },
+    { x: 0, z: 0, y: 0.04, w: 0.04, h: 1.45, d: 0.04, color: VOXEL_LAMP_COLOR },
+    { x: 0, z: 0, y: 1.42, w: 0.46, h: 0.34, d: 0.46, color: VOXEL_FLOOR_LAMP_SHADE_COLOR },
+    {
+      x: 0,
+      z: 0,
+      y: 1.41,
+      w: 0.36,
+      h: 0.012,
+      d: 0.36,
+      color: VOXEL_LAMP_BULB_COLOR,
+      glow: true,
+      pool: {
+        radius: VOXEL_FLOOR_LAMP_POOL_RADIUS,
+        strength: VOXEL_FLOOR_LAMP_POOL_STRENGTH,
+        color: VOXEL_LAMP_BULB_COLOR,
+      },
+    },
+    { x: 0, z: 0, y: 1.76, w: 0.3, h: 0.01, d: 0.3, color: VOXEL_LAMP_BULB_COLOR, glow: true },
+  ];
+}
+
+/** A neon squiggle on a dark backing board, hung on the wall behind its square. */
+function neonSign({ width }: ModelInput): ModelBox[] {
+  const w = width - 0.2;
+  const z = -0.47;
+  const y = 1.45;
+  const boxes: ModelBox[] = [{ x: 0, z, y, w, h: 0.62, d: 0.04, color: VOXEL_RUBBER_COLOR }];
+  const segments = 16;
+  for (let i = 0; i < segments; i++) {
+    const x = -w / 2 + 0.12 + (i * (w - 0.24)) / (segments - 1);
+    const dy = 0.31 + 0.16 * Math.sin(i * 0.9);
+    const color = VOXEL_NEON_COLORS[i < segments / 2 ? 0 : 1];
+    boxes.push({
+      x,
+      z: z + 0.04,
+      y: y + dy - 0.03,
+      w: (w - 0.24) / (segments - 1) + 0.02,
+      h: 0.05,
+      d: 0.03,
+      color,
+      glow: true,
+      pool: i === 3 ? { radius: 1.3, strength: 0.3, color } : undefined,
+    });
+  }
+  return boxes;
+}
+
+function beanBag({ palette }: ModelInput): ModelBox[] {
+  const c = palette.main;
+  return [
+    { x: 0, z: 0.04, y: 0, w: 0.78, h: 0.22, d: 0.72, color: c },
+    { x: 0, z: 0.08, y: 0.22, w: 0.6, h: 0.1, d: 0.5, color: shade(c, 1.12) },
+    { x: 0, z: -0.24, y: 0.22, w: 0.66, h: 0.3, d: 0.24, color: c },
+  ];
+}
+
+function gong(): ModelBox[] {
+  const wood = VOXEL_WOOD_DARK_COLOR;
+  return [
+    { x: -0.4, z: 0, y: 0, w: 0.08, h: 1.6, d: 0.1, color: wood },
+    { x: 0.4, z: 0, y: 0, w: 0.08, h: 1.6, d: 0.1, color: wood },
+    { x: 0, z: 0, y: 1.6, w: 0.96, h: 0.1, d: 0.12, color: wood },
+    { x: 0, z: 0, y: 0, w: 0.96, h: 0.06, d: 0.4, color: wood },
+    { x: 0, z: 0, y: 1.42, w: 0.02, h: 0.18, d: 0.02, color: VOXEL_METAL_COLOR },
+    { x: 0, z: 0, y: 0.62, w: 0.62, h: 0.8, d: 0.05, color: VOXEL_BRASS_COLOR },
+    { x: 0, z: 0.03, y: 0.86, w: 0.28, h: 0.32, d: 0.02, color: shade(VOXEL_BRASS_COLOR, 1.2) },
+  ];
+}
+
+// ── Files, foosball, reception, logo wall ─────────────────────────
+
+/** A steel filing cabinet: four drawers, each with a handle and a label. */
+function filingCabinet(): ModelBox[] {
+  const w = 0.56;
+  const d = 0.6;
+  const h = 1.3;
+  const z = -0.12;
+  const front = z + d / 2;
+  const boxes: ModelBox[] = [
+    { x: 0, z, y: 0, w, h, d, color: VOXEL_CABINET_COLOR },
+    { x: 0, z, y: h, w: w + 0.02, h: 0.02, d: d + 0.02, color: shade(VOXEL_CABINET_COLOR, 0.8) },
+  ];
+  const drawer = (h - 0.08) / 4;
+  for (let i = 0; i < 4; i++) {
+    const y = 0.04 + i * drawer;
+    boxes.push({
+      x: 0,
+      z: front + 0.004,
+      y: y + 0.01,
+      w: w - 0.06,
+      h: drawer - 0.025,
+      d: 0.01,
+      color: shade(VOXEL_CABINET_COLOR, 1.12),
+    });
+    boxes.push({
+      x: 0,
+      z: front + 0.02,
+      y: y + drawer * 0.45,
+      w: 0.16,
+      h: 0.025,
+      d: 0.025,
+      color: VOXEL_METAL_COLOR,
+    });
+    boxes.push({
+      x: 0,
+      z: front + 0.012,
+      y: y + drawer * 0.68,
+      w: 0.1,
+      h: 0.05,
+      d: 0.005,
+      color: VOXEL_CABINET_LABEL_COLOR,
+    });
+  }
+  return boxes;
+}
+
+/** A foosball table: a green pitch in a wooden box, rods with little players. */
+function foosball({ width, depth }: ModelInput): ModelBox[] {
+  const w = Math.min(1.5, width - 0.3);
+  const d = Math.min(0.85, depth - 0.6);
+  const top = 0.86;
+  const wood = VOXEL_WOOD_DARK_COLOR;
+  const boxes: ModelBox[] = [
+    { x: 0, z: 0, y: top - 0.2, w, h: 0.04, d, color: VOXEL_TABLE_TENNIS_COLOR },
+    { x: 0, z: -d / 2, y: top - 0.2, w, h: 0.22, d: 0.05, color: wood },
+    { x: 0, z: d / 2, y: top - 0.2, w, h: 0.22, d: 0.05, color: wood },
+    { x: -w / 2, z: 0, y: top - 0.2, w: 0.05, h: 0.22, d, color: wood },
+    { x: w / 2, z: 0, y: top - 0.2, w: 0.05, h: 0.22, d, color: wood },
+    { x: 0, z: 0, y: top - 0.16, w: 0.015, h: 0.003, d: d - 0.06, color: VOXEL_LINE_WHITE },
+    ...legs(w - 0.06, d - 0.06, top - 0.2, 0.07, wood),
+    { x: 0.1, z: 0.1, y: top - 0.155, w: 0.035, h: 0.035, d: 0.035, color: VOXEL_LINE_WHITE },
+  ];
+  const rods = 6;
+  for (let i = 0; i < rods; i++) {
+    const x = -w / 2 + (w / (rods + 1)) * (i + 1);
+    const color = i % 2 ? VOXEL_FOOSBALL_BLUE : VOXEL_FOOSBALL_RED;
+    boxes.push({
+      x,
+      z: 0,
+      y: top - 0.06,
+      w: 0.018,
+      h: 0.018,
+      d: d + 0.3,
+      color: VOXEL_METAL_COLOR,
+    });
+    boxes.push({
+      x,
+      z: d / 2 + 0.17,
+      y: top - 0.075,
+      w: 0.04,
+      h: 0.05,
+      d: 0.1,
+      color: VOXEL_RUBBER_COLOR,
+    });
+    for (const z of [-d / 4, 0, d / 4].slice(0, i % 3 === 0 ? 3 : 2)) {
+      boxes.push({ x, z, y: top - 0.13, w: 0.04, h: 0.11, d: 0.035, color });
+    }
+  }
+  return boxes;
+}
+
+/** A reception counter: an oak front with slats, a stone top, a raised ledge for visitors. */
+function reception({ width, depth, palette }: ModelInput): ModelBox[] {
+  const w = width - 0.2;
+  const d = depth - 0.3;
+  const oak = palette.main;
+  const boxes: ModelBox[] = [
+    // The working top (staff side, -z) at desk height.
+    {
+      x: 0,
+      z: -0.1,
+      y: VOXEL_DESK_HEIGHT - 0.04,
+      w,
+      h: 0.04,
+      d: d - 0.2,
+      color: VOXEL_STONE_TOP_COLOR,
+    },
+    // The front panel facing visitors (+z), taller, with a ledge on top.
+    { x: 0, z: d / 2 - 0.06, y: 0, w, h: 1.05, d: 0.12, color: oak },
+    { x: 0, z: d / 2 - 0.02, y: 1.05, w: w + 0.06, h: 0.04, d: 0.3, color: VOXEL_STONE_TOP_COLOR },
+    // Ends and a kick plate.
+    { x: -w / 2 + 0.05, z: 0, y: 0, w: 0.1, h: VOXEL_DESK_HEIGHT - 0.04, d, color: oak },
+    { x: w / 2 - 0.05, z: 0, y: 0, w: 0.1, h: VOXEL_DESK_HEIGHT - 0.04, d, color: oak },
+    { x: 0, z: d / 2 + 0.005, y: 0, w: w - 0.02, h: 0.08, d: 0.01, color: palette.dark },
+  ];
+  // Vertical slats across the front.
+  for (let x = -w / 2 + 0.15; x < w / 2 - 0.1; x += 0.14) {
+    boxes.push({ x, z: d / 2 + 0.006, y: 0.1, w: 0.05, h: 0.9, d: 0.012, color: shade(oak, 0.82) });
+  }
+  // A warm strip of light under the ledge.
+  boxes.push({
+    x: 0,
+    z: d / 2 + 0.05,
+    y: 1.02,
+    w: w - 0.1,
+    h: 0.015,
+    d: 0.02,
+    color: VOXEL_GLASS_NIGHT_COLOR,
+    glow: true,
+    pool: { radius: 1.6, strength: 0.35, color: VOXEL_GLASS_NIGHT_COLOR },
+  });
+  return boxes;
+}
+
+/** A free-standing dark oak slab with the brass Torovia mark, lit from below. */
+function logoWall({ width }: ModelInput): ModelBox[] {
+  const w = width - 0.3;
+  const h = 2.1;
+  const z = -0.1;
+  const front = z + 0.09;
+  const boxes: ModelBox[] = [
+    { x: 0, z, y: 0, w, h, d: 0.18, color: VOXEL_LOGO_SLAB_COLOR },
+    { x: 0, z, y: h, w: w + 0.04, h: 0.04, d: 0.2, color: shade(VOXEL_LOGO_SLAB_COLOR, 0.8) },
+    // Vertical grooves in the wood.
+  ];
+  for (let x = -w / 2 + 0.2; x < w / 2; x += 0.3) {
+    boxes.push({
+      x,
+      z: front + 0.002,
+      y: 0.05,
+      w: 0.015,
+      h: h - 0.1,
+      d: 0.004,
+      color: shade(VOXEL_LOGO_SLAB_COLOR, 0.75),
+    });
+  }
+  // The mark: a brass "T", then a row of brass letters.
+  const brass = VOXEL_BRASS_COLOR;
+  const y = 1.15;
+  boxes.push({
+    x: -w / 2 + 0.75,
+    z: front + 0.02,
+    y: y + 0.42,
+    w: 0.5,
+    h: 0.1,
+    d: 0.03,
+    color: brass,
+    glow: true,
+  });
+  boxes.push({
+    x: -w / 2 + 0.75,
+    z: front + 0.02,
+    y,
+    w: 0.12,
+    h: 0.45,
+    d: 0.03,
+    color: brass,
+    glow: true,
+  });
+  for (let i = 0; i < 7; i++) {
+    boxes.push({
+      x: -w / 2 + 1.35 + i * 0.42,
+      z: front + 0.02,
+      y: y + 0.12,
+      w: 0.28,
+      h: 0.32,
+      d: 0.03,
+      color: i % 2 ? shade(brass, 0.85) : brass,
+      glow: true,
+    });
+  }
+  // Warm uplight washing the slab.
+  boxes.push({
+    x: 0,
+    z: front + 0.12,
+    y: 0,
+    w: w - 0.2,
+    h: 0.04,
+    d: 0.06,
+    color: VOXEL_GLASS_NIGHT_COLOR,
+    glow: true,
+    pool: { radius: VOXEL_LOGO_POOL_RADIUS, strength: 0.45, color: VOXEL_GLASS_NIGHT_COLOR },
+  });
   return boxes;
 }

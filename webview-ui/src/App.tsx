@@ -61,6 +61,7 @@ import { getPetCount } from './office/sprites/petSpriteData.js';
 import { EditTool, type OfficeLayout, TILE_SIZE } from './office/types.js';
 import { useVoxelViewEnabled } from './office3d/voxelViewSetting.js';
 import { isBrowserRuntime, isE2E } from './runtime.js';
+import { TaraPanel } from './tara/TaraPanel.js';
 import { installTestHooks } from './testHooks.js';
 import { transport } from './transport/index.js';
 import { UsageBars } from './usage/UsageBars.js';
@@ -558,6 +559,7 @@ function App() {
       ref={containerRef}
       className={`relative h-full overflow-hidden ${isMobile ? 'w-full' : 'flex-1 min-w-0'}`}
     >
+      {isBrowserRuntime && !import.meta.env.DEV && <TaraPanel officeState={officeState} />}
       {voxelView ? (
         <Suspense fallback={null}>
           <VoxelOffice

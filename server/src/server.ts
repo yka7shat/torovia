@@ -112,7 +112,10 @@ export class PixelAgentsServer {
       }
     }
     const candidate = registry.find(
-      (e) => e.servesSpa === wantsSpa && sameStandaloneAccess(e.standalone, standalone),
+      (e) =>
+        e.servesSpa === wantsSpa &&
+        sameStandaloneAccess(e.standalone, standalone) &&
+        (!options?.port || e.port === options.port),
     );
     if (candidate) {
       this.config = candidate;
