@@ -628,7 +628,7 @@ export function MobileChat() {
     </div>
   ) : (
     <button className="chat-mobile-launcher" onClick={() => setOpen(true)}>
-      Chat <span aria-hidden="true">↗</span>
+      <UiIcon name="newChat" size={18} /> Chat with Tara
     </button>
   );
 }

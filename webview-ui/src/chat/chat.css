@@ -989,3 +989,15 @@
 .chat-reply .chat-message-actions {
   justify-content: flex-start;
 }
+
+/* Phone: the chat button is the main action, so it reads as one. */
+.chat-mobile-launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px #0006;
+}

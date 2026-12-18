@@ -85,7 +85,9 @@ export function CameraRig({
     // Tara HQ: on a tall phone screen, fitting the whole width leaves mostly
     // grass above and below. Come in closer (the sides crop a little; drag to
     // pan) so the office fills the screen.
-    const portrait = aspect < 1 ? Math.max(0.6, Math.sqrt(aspect)) : 1;
+    // Torovia: only the frame's margin is trimmed now, so the whole building
+    // stays in view on a phone (docs/GOALS.md: zoom to fit the building).
+    const portrait = aspect < 1 ? 1 / VOXEL_CAMERA_FRAME_MARGIN : 1;
     const distance = (fit * portrait) / zoomFactor;
     return {
       // From the target back toward the camera, at the framing distance.

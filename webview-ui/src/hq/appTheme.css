@@ -712,17 +712,16 @@
 }
 
 /* ── Tara HQ: phone view ──
-   The toolbar scrolls sideways in one row and the office fills the
-   screen (less empty grass); Agents and Chat stay as the big buttons at
-   the bottom. */
+   The toolbar wraps onto a second row instead of scrolling sideways, so
+   every button shows and its menus are not clipped; Agents and Chat stay
+   as the big buttons at the bottom. */
 @media (max-width: 768px) {
   .torovia-office .office-toolbar {
     top: 52px;
     left: 8px;
     right: 8px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    gap: 6px;
     pointer-events: auto;
   }
   .torovia-office .office-toolbar::-webkit-scrollbar {
@@ -732,8 +731,9 @@
     flex: none;
   }
   .torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool {
-    min-height: 38px;
-    font-size: 15px;
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 14px;
   }
   .torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool-icon {
     width: 38px;

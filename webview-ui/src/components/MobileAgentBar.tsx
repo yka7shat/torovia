@@ -189,6 +189,15 @@ export function MobileAgentBar({
           onSelect={onSelectAgent}
           onClose={onCloseAgent}
         />
+        {agentIds.length === 0 && canLaunch && (
+          <button
+            type="button"
+            onClick={menus.openDrawer}
+            className="flex-1 min-w-0 self-center text-left text-sm text-text-muted px-4"
+          >
+            Tap + to start your first agent
+          </button>
+        )}
       </div>
     </div>
   );
