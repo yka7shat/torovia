@@ -27,7 +27,8 @@ import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
 import { FurnitureInspector } from './FurnitureInspector.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
-import { useOfficeStyle } from './officeStyleSetting.js';
+import { OfficeStylePicker } from './OfficeStylePicker.js';
+import { OFFICE_STYLES, useOfficeStyle } from './officeStyleSetting.js';
 import { RealEnvironment } from './RealEnvironment.js';
 import { Roof } from './Roof.js';
 import { roomBounds } from './roomBlocks.js';
@@ -132,6 +133,7 @@ export function VoxelOffice({
   // Tara HQ2: the office's look. Changing it rebuilds the whole scene.
   const style = useOfficeStyle();
   const post = getStyleTheme().post;
+  const [styleOpen, setStyleOpen] = useState(false);
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
 
@@ -448,6 +450,25 @@ export function VoxelOffice({
           >
             {mode === 'side' ? 'Dollhouse view' : 'Side view'}
           </Button>
+          <div className="relative">
+            <Button
+              size="sm"
+              data-testid="office-style-toggle"
+              title="How the 3D office looks. Your layout and colours stay the same."
+              aria-expanded={styleOpen}
+              onClick={() => setStyleOpen(!styleOpen)}
+            >
+              Style: {OFFICE_STYLES.find((s) => s.id === style)?.label ?? 'Minimal'}
+            </Button>
+            {styleOpen && (
+              <div className="absolute right-0 top-full mt-4 z-20 bg-bg/95 border-2 border-border shadow-pixel p-4">
+                <OfficeStylePicker
+                  className="flex-col items-stretch"
+                  onPick={() => setStyleOpen(false)}
+                />
+              </div>
+            )}
+          </div>
         </div>
         <TimePanel />
         {onLayoutEdit && (

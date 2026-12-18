@@ -2,10 +2,17 @@ import { Button } from '../components/ui/Button.js';
 import { OFFICE_STYLES, setOfficeStyle, useOfficeStyle } from './officeStyleSetting.js';
 
 /**
- * Tara HQ2: choose how the 3D office looks. A small two-way switch: the same
- * office, drawn Realistic or Blocky. The layout never changes; only the look.
+ * Tara HQ2: choose how the 3D office looks: Minimal, Realistic, Clay or
+ * Blocky. The same office every time; the layout and colours never change.
  */
-export function OfficeStylePicker({ className = '' }: { className?: string }) {
+export function OfficeStylePicker({
+  className = '',
+  onPick,
+}: {
+  className?: string;
+  /** Called after a style is chosen (a dropdown closes itself). */
+  onPick?: () => void;
+}) {
   const style = useOfficeStyle();
   return (
     <div
@@ -25,7 +32,10 @@ export function OfficeStylePicker({ className = '' }: { className?: string }) {
             size="sm"
             title={option.hint}
             data-testid={`office-style-${option.id}`}
-            onClick={() => setOfficeStyle(option.id)}
+            onClick={() => {
+              setOfficeStyle(option.id);
+              onPick?.();
+            }}
           >
             {option.label}
           </Button>
