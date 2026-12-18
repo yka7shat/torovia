@@ -265,6 +265,10 @@ export interface Character extends Blinker {
   teamName?: string;
   /** Role name within the team (null for lead) */
   agentName?: string;
+  /** Tara HQ: a demo worker shown while no real agent is connected (never counted as an agent). */
+  isDemo?: boolean;
+  /** Tara HQ: what a demo worker's tag says ("Writing the launch post"). */
+  demoText?: string;
   /** Whether this agent is the team lead */
   isTeamLead?: boolean;
   /** ID of the lead agent (set on teammates) */

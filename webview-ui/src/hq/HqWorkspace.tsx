@@ -10,6 +10,7 @@ import { TerminalPane } from '../components/TerminalPane.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
+import { SHOW_AGENTS_EVENT } from '../office3d/officeEvents.js';
 import type { TerminalConnectionStatus } from '../terminal/terminalClient.js';
 import { UiIcon } from './UiIcon.js';
 import { usePopoverDismiss } from './usePopoverDismiss.js';
@@ -81,6 +82,15 @@ export function HqWorkspace(props: Props) {
         ? props.selectedId
         : props.terminalIds[0];
 
+  // The office toolbar's Agents button opens the agent list beside the office.
+  useEffect(() => {
+    const show = () => {
+      setDock('agents');
+      setView((current) => (current === 'office' ? 'split' : current));
+    };
+    window.addEventListener(SHOW_AGENTS_EVENT, show);
+    return () => window.removeEventListener(SHOW_AGENTS_EVENT, show);
+  }, []);
   useEffect(() => {
     try {
       localStorage.setItem('tara-hq.workspace.v1', view);
@@ -205,22 +215,6 @@ export function HqWorkspace(props: Props) {
         </div>
       </header>
       <nav className="hq-browser-tabs" aria-label="Workspace tabs">
-        <button
-          className={view !== 'terminals' ? 'hq-tab active' : 'hq-tab'}
-          onClick={() => setView(view === 'terminals' ? 'split' : 'office')}
-        >
-          <UiIcon name="office" size={16} /> Office
-        </button>
-        <button
-          className={view === 'terminals' ? 'hq-tab active' : 'hq-tab'}
-          onClick={() => {
-            setDock(currentTerminal ?? -1);
-            setView('terminals');
-          }}
-        >
-          <UiIcon name="terminal" size={16} /> Terminals{' '}
-          <span className="hq-count">{props.terminalIds.length}</span>
-        </button>
         {props.terminalIds.map((id) => (
           <button
             className={`hq-tab hq-agent-tab ${dock === id && view !== 'office' ? 'active' : ''}`}
@@ -302,18 +296,6 @@ export function HqWorkspace(props: Props) {
       <div className="hq-main">
         <section className="hq-office-stage" aria-label="3D office" hidden={view === 'terminals'}>
           {props.office}
-          <button
-            className="hq-agent-corner"
-            onClick={() => {
-              setDock('agents');
-              if (view === 'office') setView('split');
-            }}
-            aria-label="Show all agents"
-          >
-            <UiIcon name="agents" size={17} />
-            <span>Agents</span>
-            <span className="hq-agent-corner-count">{liveAgents.length}</span>
-          </button>
         </section>
         <aside className="hq-dock" aria-label="Agent workspace" hidden={view === 'office'}>
           {view === 'split' && (

@@ -10,6 +10,7 @@ import {
   PlaneGeometry,
   Sprite,
   SpriteMaterial,
+  SRGBColorSpace,
   Vector3,
 } from 'three';
 
@@ -27,8 +28,12 @@ import {
   VOXEL_LABEL_TEXT,
   VOXEL_SEAT_HEIGHT,
   VOXEL_STATUS_APPROVAL_COLOR,
+  VOXEL_STATUS_DONE_COLOR,
   VOXEL_STATUS_HALO_RADIUS,
   VOXEL_STATUS_HALO_STRENGTH,
+  VOXEL_STATUS_MARKER_CORE,
+  VOXEL_STATUS_MARKER_RING,
+  VOXEL_STATUS_MARKER_SIZE,
   VOXEL_STATUS_WAITING_COLOR,
   VOXEL_STATUS_WORKING_COLOR,
   VOXEL_SUBAGENT_SCALE,
@@ -49,13 +54,18 @@ interface Props {
   agentTools: Record<number, ToolActivity[]>;
 }
 
-/** What an agent is up to, as shown by the glow under it and the dot on its tag. */
-type Status = 'working' | 'waiting' | 'approval' | 'idle';
+/**
+ * What an agent is up to, shown three ways: the glow under it, the coloured
+ * marker over its head and the dot on its tag. Working (blue), waiting for you
+ * (yellow), stuck: needs your approval (orange), done: turn finished (green).
+ */
+type Status = 'working' | 'waiting' | 'stuck' | 'done' | 'idle';
 
 const STATUS_COLOR: Record<Status, string | null> = {
   working: VOXEL_STATUS_WORKING_COLOR,
   waiting: VOXEL_STATUS_WAITING_COLOR,
-  approval: VOXEL_STATUS_APPROVAL_COLOR,
+  stuck: VOXEL_STATUS_APPROVAL_COLOR,
+  done: VOXEL_STATUS_DONE_COLOR,
   idle: null,
 };
 
@@ -67,6 +77,10 @@ interface Tracked {
   labelSize: [number, number];
   status: Status;
   halo: Mesh;
+  /** The coloured marker over the head (hidden while idle). */
+  marker: Sprite;
+  /** Finished a turn and not started another: stays "done" until it works again. */
+  finished: boolean;
   facing: number;
   /** Walk cycle position, advanced by the distance walked (so feet don't slide). */
   stride: number;
@@ -107,11 +121,34 @@ const STRIDE_PER_BLOCK = 7;
 /** How fast a pose eases toward its target (higher: snappier). */
 const POSE_EASE = 10;
 
-function statusOf(ch: Character, text: string): Status {
-  if (ch.bubbleType === 'permission' || text === 'Needs approval') return 'approval';
-  if (ch.waitingAwaitingInput || ch.bubbleType === 'waiting') return 'waiting';
+function statusOf(ch: Character, text: string, finished: boolean): Status {
+  if (ch.bubbleType === 'permission' || text === 'Needs approval') return 'stuck';
+  if (ch.bubbleType === 'waiting' && ch.waitingAwaitingInput) return 'waiting';
   if (ch.isActive) return 'working';
+  if (ch.bubbleType === 'waiting' || finished) return 'done';
   return 'idle';
+}
+
+/** One soft round marker, tinted per agent by its status colour. */
+let markerTexture: CanvasTexture | null = null;
+function markerMap(): CanvasTexture {
+  if (markerTexture) return markerTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext('2d');
+  if (g) {
+    g.fillStyle = VOXEL_STATUS_MARKER_RING;
+    g.beginPath();
+    g.arc(32, 32, 30, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = VOXEL_STATUS_MARKER_CORE;
+    g.beginPath();
+    g.arc(32, 32, 22, 0, Math.PI * 2);
+    g.fill();
+  }
+  markerTexture = new CanvasTexture(canvas);
+  markerTexture.colorSpace = SRGBColorSpace;
+  return markerTexture;
 }
 
 /** Which way the model turns (around the up axis) for each 2D direction. */
@@ -189,6 +226,12 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
         glow.renderOrder = 1;
         glow.visible = false;
         rig.root.add(glow);
+        const marker = new Sprite(
+          new SpriteMaterial({ map: markerMap(), depthTest: false, transparent: true }),
+        );
+        marker.renderOrder = 11;
+        marker.visible = false;
+        rig.root.add(marker);
         parent.add(rig.root);
         entry = {
           rig,
@@ -197,6 +240,8 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
           labelSize: [1, 1],
           status: 'idle',
           halo: glow,
+          marker,
+          finished: false,
           facing: FACING[ch.dir] ?? 0,
           stride: 0,
           last: null,
@@ -209,20 +254,26 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
 
       const text = ch.isGreeter
         ? 'Hello!'
-        : getActivityText(
-            ch.id,
-            tools.current,
-            ch.isActive,
-            ch.bubbleType,
-            ch.waitingAwaitingInput ?? false,
-          );
-      const status = ch.isGreeter ? 'idle' : statusOf(ch, text);
+        : ch.isDemo && ch.demoText
+          ? `${ch.agentName ?? 'Demo'} · ${ch.demoText}`
+          : getActivityText(
+              ch.id,
+              tools.current,
+              ch.isActive,
+              ch.bubbleType,
+              ch.waitingAwaitingInput ?? false,
+            );
+      if (ch.isActive) entry.finished = false;
+      else if (ch.bubbleType === 'waiting' && !ch.waitingAwaitingInput) entry.finished = true;
+      const status = ch.isGreeter ? 'idle' : statusOf(ch, text, entry.finished);
       if (text !== entry.labelText || status !== entry.status) {
         entry.labelText = text;
         entry.status = status;
         entry.labelSize = drawLabel(entry.label, text, status);
         const color = STATUS_COLOR[status];
         entry.halo.visible = color !== null;
+        entry.marker.visible = color !== null;
+        if (color) entry.marker.material.color.set(color);
         if (color) {
           (entry.halo.material as MeshBasicMaterial).color
             .set(color)
@@ -234,6 +285,14 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
       const distance = state.camera.position.distanceTo(where.current);
       const grow = Math.min(VOXEL_LABEL_GROW_MAX, Math.max(1, distance / VOXEL_LABEL_GROW_FROM));
       entry.label.scale.set(entry.labelSize[0] * grow, entry.labelSize[1] * grow, 1);
+      // The marker floats just above the tag, bobbing gently.
+      const size = VOXEL_STATUS_MARKER_SIZE * grow;
+      entry.marker.scale.set(size, size, 1);
+      entry.marker.position.y =
+        entry.label.position.y +
+        (entry.labelSize[1] * grow) / 2 +
+        size * 0.75 +
+        Math.sin(time * 2.4 + ch.id) * 0.04;
     }
 
     for (const [id, entry] of tracked.current) {
@@ -371,9 +430,10 @@ function drawLabel(label: Sprite, text: string, status: Status): [number, number
   ctx.font = VOXEL_LABEL_FONT;
   ctx.fillStyle = VOXEL_LABEL_BG;
   ctx.fillRect(0, 0, width, height);
-  const alert = status === 'approval';
-  ctx.fillStyle = alert ? VOXEL_LABEL_ALERT : VOXEL_LABEL_TEXT;
-  ctx.fillRect(0, height - 4, width, 4);
+  const alert = status === 'stuck';
+  // The strip along the bottom is the status colour, so it reads at a glance.
+  ctx.fillStyle = dotColor ?? (alert ? VOXEL_LABEL_ALERT : VOXEL_LABEL_TEXT);
+  ctx.fillRect(0, height - 5, width, 5);
   if (dotColor) {
     ctx.fillStyle = dotColor;
     ctx.fillRect(pad, (height - dot) / 2 - 2, dot, dot);
@@ -392,6 +452,7 @@ function drawLabel(label: Sprite, text: string, status: Status): [number, number
 }
 
 function disposeEntry(entry: Tracked): void {
+  entry.marker.material.dispose();
   entry.label.material.map?.dispose();
   entry.label.material.dispose();
   (entry.halo.material as MeshBasicMaterial).dispose();

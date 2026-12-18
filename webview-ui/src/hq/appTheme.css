@@ -511,3 +511,250 @@
   background: #ddd;
   border-color: #ddd;
 }
+
+/* ── Tara HQ: one office toolbar ─────────────────────────────────────
+   Rooms, Customize and Edit on the left; view, style, time and furniture
+   in the middle; zoom and Agents on the right. Clean system font so the
+   clock and buttons read easily. */
+.torovia-office .office-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 26;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.torovia-office .office-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #ffffff1f;
+  border-radius: 11px;
+  background: #1b1c1ee6;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 22px #0004;
+  pointer-events: auto;
+}
+.torovia-office .office-toolbar,
+.torovia-office .office-toolbar :is(button, span, strong, small, input),
+.torovia-office .office-style-menu :is(button, span, strong, small),
+.torovia-office [data-testid='voxel-office'] .office-toolbar button {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif !important;
+  letter-spacing: 0;
+}
+.torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 8px;
+  background: transparent;
+  color: #ececec;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool:hover:not(:disabled) {
+  background: #ffffff14;
+}
+.torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool.is-on,
+.torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool[aria-expanded='true'] {
+  background: #ffffff24;
+  color: #fff;
+}
+.torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool-icon {
+  width: 32px;
+  padding: 0;
+  font-size: 18px;
+}
+.torovia-office .office-tool-zoom {
+  min-width: 30px;
+  color: #a9a9a9;
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* The clock sits in the toolbar; its controls drop down beneath it. */
+.torovia-office .office-toolbar [data-testid='voxel-time-panel'] {
+  position: relative;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.torovia-office .office-toolbar [data-testid='voxel-time-panel'] > button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  align-items: center;
+  gap: 8px;
+}
+.torovia-office .office-toolbar [data-testid='voxel-time-panel'] > button > span:first-child {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.torovia-office .office-toolbar [data-testid='voxel-time-panel'] > button > span:last-child {
+  color: #a9a9a9;
+  font-size: 13px;
+}
+.torovia-office .office-toolbar #voxel-lighting-controls:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  width: 240px;
+  padding: 12px;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  background: #1b1c1ef5;
+  box-shadow: 0 12px 32px #0006;
+}
+.torovia-office .office-toolbar #voxel-lighting-controls button {
+  font-size: 13px !important;
+  min-height: 28px !important;
+}
+.torovia-office .hq-voxel-left {
+  top: 58px;
+}
+
+/* ── Tara HQ: style menu with previews ── */
+.torovia-office .office-style-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: 332px;
+  padding: 10px;
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+  background: #1b1c1ef7;
+  box-shadow: 0 16px 40px #0007;
+  pointer-events: auto;
+}
+.torovia-office .office-style-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.torovia-office [data-testid='voxel-office'] .office-style-card {
+  display: grid;
+  gap: 2px;
+  padding: 6px 6px 8px;
+  border: 1px solid #ffffff14 !important;
+  border-radius: 10px;
+  background: #ffffff08;
+  color: #ececec;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  cursor: pointer;
+}
+.torovia-office [data-testid='voxel-office'] .office-style-card:hover {
+  background: #ffffff12;
+}
+.torovia-office [data-testid='voxel-office'] .office-style-card.is-on {
+  border-color: #ffffffa0 !important;
+  background: #ffffff16;
+}
+.torovia-office .office-style-card img {
+  width: 100%;
+  aspect-ratio: 132 / 72;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.torovia-office .office-style-card strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.torovia-office .office-style-card small {
+  color: #a9a9a9;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.torovia-office .office-style-own {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff14;
+}
+.torovia-office .office-style-own > span {
+  flex: 1;
+  color: #a9a9a9;
+  font-size: 13px;
+}
+.torovia-office [data-testid='voxel-office'] .office-style-own .office-tool {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #ffffff24 !important;
+  border-radius: 8px;
+  background: transparent;
+  color: #ececec;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ── Tara HQ: phone view ──
+   The toolbar scrolls sideways in one row and the office fills the
+   screen (less empty grass); Agents and Chat stay as the big buttons at
+   the bottom. */
+@media (max-width: 768px) {
+  .torovia-office .office-toolbar {
+    top: 52px;
+    left: 8px;
+    right: 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .torovia-office .office-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+  .torovia-office .office-toolbar-group {
+    flex: none;
+  }
+  .torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool {
+    min-height: 38px;
+    font-size: 15px;
+  }
+  .torovia-office [data-testid='voxel-office'] .office-toolbar .office-tool-icon {
+    width: 38px;
+  }
+  /* Phones already have big Agents and Chat buttons at the bottom. */
+  .torovia-office
+    [data-testid='voxel-office']
+    .office-toolbar
+    [data-testid='office-agents-button'] {
+    display: none;
+  }
+  .torovia-office .office-style-menu,
+  .torovia-office .office-toolbar #voxel-lighting-controls:not([hidden]) {
+    position: fixed;
+    top: 100px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+  }
+  .torovia-office .hq-voxel-left {
+    top: 100px;
+  }
+}

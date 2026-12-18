@@ -14,7 +14,7 @@ export interface LiveAgent {
 }
 function readAgents(office: OfficeState): LiveAgent[] {
   return [...office.characters.values()]
-    .filter((agent) => !agent.isGreeter && agent.matrixEffect !== 'despawn')
+    .filter((agent) => !agent.isGreeter && !agent.isDemo && agent.matrixEffect !== 'despawn')
     .map((agent) => ({
       id: agent.id,
       name: agent.agentName ?? (agent.isSubagent ? `Helper ${agent.id}` : `Agent ${agent.id}`),

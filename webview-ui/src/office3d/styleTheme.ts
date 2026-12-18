@@ -9,7 +9,17 @@ import {
   type Texture,
 } from 'three';
 
-import { getOfficeStyle } from './officeStyleSetting.js';
+import {
+  PREVIEW_ACCENT,
+  PREVIEW_CLEAR,
+  PREVIEW_DESK,
+  PREVIEW_FLOOR,
+  PREVIEW_ITEM,
+  PREVIEW_LAMP,
+  PREVIEW_SHADOW,
+  PREVIEW_SHINE,
+} from '../constants.js';
+import { getOfficeStyle, type OfficeStyle } from './officeStyleSetting.js';
 import type { Shape } from './realMaterials.js';
 
 /**
@@ -255,4 +265,96 @@ export function getStyleTheme(): StyleTheme {
     default:
       return REALISTIC;
   }
+}
+
+// ── Previews for the style menu ────────────────────────────────────
+
+const previews = new Map<OfficeStyle, string>();
+let previewFloor: CanvasTexture | null = null;
+
+/**
+ * A small picture of a style: a piece of the office's real oak floor, put
+ * through that style's own surface treatment, with a desk drawn the way the
+ * style draws it (rounded or sharp, glossy, matte or pixel). Made once.
+ */
+export function stylePreview(style: OfficeStyle, makeFloor: () => CanvasTexture): string {
+  const cached = previews.get(style);
+  if (cached) return cached;
+  previewFloor ??= makeFloor();
+  const floor =
+    style === 'clay'
+      ? redraw(previewFloor, 'flat')
+      : style === 'minimal'
+        ? redraw(previewFloor, 'calm')
+        : style === 'blocky'
+          ? redraw(previewFloor, 'pixel')
+          : previewFloor;
+  const image = (floor ?? previewFloor).image as HTMLCanvasElement;
+  const w = 132;
+  const h = 72;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d');
+  if (!g) return '';
+  g.imageSmoothingEnabled = style !== 'blocky';
+  // A quarter of the floor texture (one metre), stretched over the swatch.
+  g.drawImage(image, 0, 0, image.width / 4, image.height / 4, 0, 0, w, h);
+  // The texture is neutral; the office tints it, so tint the swatch the same.
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = PREVIEW_FLOOR;
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+  if (style === 'realistic') {
+    // A warm pool of lamplight on the floor.
+    const pool = g.createRadialGradient(108, 58, 2, 108, 58, 40);
+    pool.addColorStop(0, PREVIEW_LAMP);
+    pool.addColorStop(1, PREVIEW_CLEAR);
+    g.fillStyle = pool;
+    g.fillRect(0, 0, w, h);
+  }
+  const round = style === 'blocky' ? 0 : style === 'clay' ? 12 : 5;
+  const desk = { x: 30, y: 18, w: 72, h: 34 };
+  // Contact shadow: soft for most, a hard block for Blocky.
+  g.fillStyle = PREVIEW_SHADOW;
+  if (style === 'blocky') g.fillRect(desk.x + 5, desk.y + 6, desk.w, desk.h);
+  else {
+    g.filter = style === 'minimal' ? 'blur(6px)' : 'blur(4px)';
+    roundRect(g, desk.x + 3, desk.y + 6, desk.w, desk.h, round);
+    g.filter = 'none';
+  }
+  g.fillStyle = PREVIEW_DESK;
+  roundRect(g, desk.x, desk.y, desk.w, desk.h, round);
+  if (style === 'realistic') {
+    // Varnish: a soft highlight across the top.
+    const shine = g.createLinearGradient(desk.x, desk.y, desk.x + desk.w, desk.y + desk.h);
+    shine.addColorStop(0, PREVIEW_SHINE);
+    shine.addColorStop(0.5, PREVIEW_CLEAR);
+    g.fillStyle = shine;
+    roundRect(g, desk.x, desk.y, desk.w, desk.h, round);
+  }
+  if (style !== 'minimal') {
+    // Desk things (a laptop and a mug); Minimal keeps a clear desk.
+    g.fillStyle = PREVIEW_ITEM;
+    const r = style === 'blocky' ? 0 : style === 'clay' ? 4 : 2;
+    roundRect(g, desk.x + 12, desk.y + 9, 24, 15, r);
+    g.fillStyle = PREVIEW_ACCENT;
+    roundRect(g, desk.x + 50, desk.y + 12, 9, 9, style === 'blocky' ? 0 : 5);
+  }
+  const url = canvas.toDataURL();
+  previews.set(style, url);
+  return url;
+}
+
+function roundRect(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  g.fill();
 }

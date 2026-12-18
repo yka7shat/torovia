@@ -1,5 +1,7 @@
 import { Button } from '../components/ui/Button.js';
 import { OFFICE_STYLES, setOfficeStyle, useOfficeStyle } from './officeStyleSetting.js';
+import { stylePreview } from './styleTheme.js';
+import { plankTexture } from './voxelTextures.js';
 
 /**
  * Tara HQ2: choose how the 3D office looks: Minimal, Realistic, Clay or
@@ -41,6 +43,64 @@ export function OfficeStylePicker({
           </Button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Tara HQ: the toolbar's style menu. Each office style as a card with a
+ * preview (a piece of the real floor in that style, with a desk), its name
+ * and one line on the look; then links to make the office your own.
+ */
+export function OfficeStyleMenu({
+  onClose,
+  onCustomizeFurniture,
+  onCustomizeLayout,
+}: {
+  onClose: () => void;
+  onCustomizeFurniture?: () => void;
+  onCustomizeLayout?: () => void;
+}) {
+  const style = useOfficeStyle();
+  return (
+    <div className="office-style-menu" role="dialog" aria-label="Office style">
+      <div role="radiogroup" aria-label="Office style" className="office-style-cards">
+        {OFFICE_STYLES.map((option) => {
+          const selected = option.id === style;
+          return (
+            <button
+              key={option.id}
+              role="radio"
+              aria-checked={selected}
+              className={selected ? 'office-style-card is-on' : 'office-style-card'}
+              data-testid={`office-style-${option.id}`}
+              onClick={() => {
+                setOfficeStyle(option.id);
+                onClose();
+              }}
+            >
+              <img src={stylePreview(option.id, plankTexture)} alt="" />
+              <strong>{option.label}</strong>
+              <small>{option.hint}</small>
+            </button>
+          );
+        })}
+      </div>
+      {(onCustomizeFurniture || onCustomizeLayout) && (
+        <div className="office-style-own">
+          <span>Make it yours</span>
+          {onCustomizeFurniture && (
+            <button className="office-tool" onClick={onCustomizeFurniture}>
+              Your furniture
+            </button>
+          )}
+          {onCustomizeLayout && (
+            <button className="office-tool" onClick={onCustomizeLayout}>
+              Your layout
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

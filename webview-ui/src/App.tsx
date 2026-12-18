@@ -580,6 +580,7 @@ function App() {
             onToggleEditMode={officeReadOnly ? undefined : editor.handleToggleEditMode}
             onLayoutEdit={officeReadOnly ? undefined : editor.applyEdit}
             zoom={editor.zoom}
+            onZoomChange={editor.handleZoomChange}
             officeState={officeState}
             agentTools={agentTools}
           />
@@ -610,9 +611,10 @@ function App() {
         <>
           {/* Mobile: pinch replaces the zoom buttons, and the toolbar's
                 jobs move to the card bar (+) and the floating Settings button. */}
+          {/* The 3D office has zoom in its own toolbar. */}
           {isMobile ? (
             <MobileZoomLevel zoom={editor.zoom} />
-          ) : (
+          ) : voxelView ? null : (
             <ZoomControls
               zoom={editor.zoom}
               onZoomChange={editor.handleZoomChange}

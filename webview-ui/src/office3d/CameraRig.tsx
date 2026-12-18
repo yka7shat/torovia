@@ -82,7 +82,11 @@ export function CameraRig({
       VOXEL_ZOOM_MAX_FACTOR,
       Math.max(VOXEL_ZOOM_MIN_FACTOR, zoom / Math.max(baseZoom, 1)),
     );
-    const distance = fit / zoomFactor;
+    // Tara HQ: on a tall phone screen, fitting the whole width leaves mostly
+    // grass above and below. Come in closer (the sides crop a little; drag to
+    // pan) so the office fills the screen.
+    const portrait = aspect < 1 ? Math.max(0.6, Math.sqrt(aspect)) : 1;
+    const distance = (fit * portrait) / zoomFactor;
     return {
       // From the target back toward the camera, at the framing distance.
       offset: new Vector3(direction[0], direction[1], direction[2]).multiplyScalar(distance),

@@ -11,7 +11,10 @@ import { hourOf } from './dayNight.js';
 
 export type VoxelTime = { mode: 'live' } | { mode: 'fixed'; hour: number };
 
+/** Golden hour: a preset in the time panel. */
 export const STARTER_LIGHTING_HOUR = 17.9;
+/** A new office opens at midday: bright, so desks and people stand out. */
+export const DEFAULT_DAYTIME_HOUR = 13;
 
 const listeners = new Set<() => void>();
 let current: VoxelTime = readStored();
@@ -19,7 +22,7 @@ let current: VoxelTime = readStored();
 function readStored(): VoxelTime {
   try {
     const raw = localStorage.getItem(VOXEL_TIME_KEY);
-    if (raw === null) return { mode: 'fixed', hour: STARTER_LIGHTING_HOUR };
+    if (raw === null) return { mode: 'fixed', hour: DEFAULT_DAYTIME_HOUR };
     if (raw === 'live') return { mode: 'live' };
     const hour = Number(raw);
     return Number.isFinite(hour) && hour >= 0 && hour < 24

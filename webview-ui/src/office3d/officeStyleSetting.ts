@@ -13,10 +13,10 @@ import { OFFICE_STYLE_KEY } from '../constants.js';
 export type OfficeStyle = 'minimal' | 'realistic' | 'clay' | 'blocky';
 
 export const OFFICE_STYLES: ReadonlyArray<{ id: OfficeStyle; label: string; hint: string }> = [
-  { id: 'minimal', label: 'Minimal', hint: 'Calm and clean: warm white, pale oak, no clutter' },
-  { id: 'realistic', label: 'Realistic', hint: 'Real materials: oak, plaster, glass, fabric' },
-  { id: 'clay', label: 'Clay', hint: 'Soft matte pastels, like a little model' },
-  { id: 'blocky', label: 'Blocky', hint: 'The original voxel look' },
+  { id: 'minimal', label: 'Minimal', hint: 'Calm and clean: soft light, no clutter' },
+  { id: 'realistic', label: 'Realistic', hint: 'Rich and lived-in: grain, gloss, lamplight' },
+  { id: 'clay', label: 'Clay', hint: 'Smooth and matte, like a little model' },
+  { id: 'blocky', label: 'Blocky', hint: 'Sharp blocks and chunky pixels' },
 ];
 
 export const DEFAULT_OFFICE_STYLE: OfficeStyle = 'minimal';

@@ -82,10 +82,11 @@ function makeLabel(room: OfficeRoom): Label {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const text = room.label.toUpperCase();
-  const pad = 14;
-  const dot = 14;
-  let width = 200;
-  const height = 46;
+  // Drawn at twice the old size so names stay sharp and readable.
+  const pad = 22;
+  const dot = 22;
+  let width = 320;
+  const height = 76;
   if (ctx) {
     ctx.font = VOXEL_ROOM_LABEL_FONT;
     width = Math.ceil(ctx.measureText(text).width) + pad * 3 + dot;
@@ -99,7 +100,7 @@ function makeLabel(room: OfficeRoom): Label {
     ctx.globalAlpha = 1;
     ctx.fillStyle = room.color;
     ctx.fillRect(pad, (height - dot) / 2, dot, dot);
-    ctx.fillRect(0, height - 4, width, 4);
+    ctx.fillRect(0, height - 6, width, 6);
     ctx.font = VOXEL_ROOM_LABEL_FONT;
     ctx.fillStyle = VOXEL_ROOM_LABEL_TEXT;
     ctx.textBaseline = 'middle';

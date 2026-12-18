@@ -13,7 +13,6 @@ import { type BloomEffect, ToneMappingMode, type VignetteEffect } from 'postproc
 import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import { Button } from '../components/ui/Button.js';
 import {
   TERMINAL_SIDEBAR_WIDTH_PX,
   TILE_SIZE,
@@ -24,6 +23,8 @@ import {
   VOXEL_MAX_PIXEL_RATIO,
   VOXEL_STATUS_APPROVAL_COLOR,
   VOXEL_STATUS_WORKING_COLOR,
+  ZOOM_MAX,
+  ZOOM_MIN,
 } from '../constants.js';
 import { furnitureAt, moveFurniture } from '../office/editor/editorActions.js';
 import type { OfficeState } from '../office/engine/officeState.js';
@@ -32,9 +33,11 @@ import { AgentCharacters } from './AgentCharacters.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
+import { useDemoAgents } from './demoAgents.js';
 import { FurnitureInspector } from './FurnitureInspector.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
-import { OfficeStylePicker } from './OfficeStylePicker.js';
+import { SHOW_AGENTS_EVENT } from './officeEvents.js';
+import { OfficeStyleMenu } from './OfficeStylePicker.js';
 import { OFFICE_STYLES, useOfficeStyle } from './officeStyleSetting.js';
 import { RealEnvironment } from './RealEnvironment.js';
 import { Roof } from './Roof.js';
@@ -58,6 +61,8 @@ interface VoxelOfficeProps {
   onToggleEditMode?: () => void;
   /** The office's zoom level (the + / − buttons), 1-10. */
   zoom: number;
+  /** Zoom in or out (the toolbar's + / − buttons). */
+  onZoomChange?: (zoom: number) => void;
   onLayoutEdit?: (layout: OfficeLayout) => void;
   /** The live office (agents, seats), shared with the 2D view. */
   officeState: OfficeState;
@@ -78,10 +83,13 @@ export function VoxelOffice({
   editMode,
   onToggleEditMode,
   zoom,
+  onZoomChange,
   officeState,
   agentTools,
   onLayoutEdit,
 }: VoxelOfficeProps) {
+  // Demo workers while no real agent is connected, so the office isn't empty.
+  useDemoAgents(officeState, true);
   const [editFurniture, setEditFurniture] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const tileEditorOpen = editMode && !!onLayoutEdit;
@@ -378,26 +386,6 @@ export function VoxelOffice({
           <Vignette ref={vignette} offset={0.3} darkness={post.vignette} />
         </EffectComposer>
       </Canvas>
-      {onLayoutEdit && onToggleEditMode && (
-        <div className="office-edit-mode">
-          <button
-            className={tileEditorOpen ? 'office-edit-toggle is-editing' : 'office-edit-toggle'}
-            aria-pressed={tileEditorOpen}
-            onClick={() => {
-              dragRef.current = null;
-              setDragTarget(null);
-              setSelection(undefined);
-              setEditFurniture(false);
-              setStudioOpen(false);
-              setWorldNotice('Grab and drag a piece of furniture in the office.');
-              onToggleEditMode();
-            }}
-          >
-            {tileEditorOpen ? 'Done editing' : 'Edit mode'}
-          </button>
-          <span role="status">{tileEditorOpen ? 'Editing on · drag to move' : 'Normal view'}</span>
-        </div>
-      )}
       {tileEditorOpen && (
         <div className="world-edit-controls">
           <strong>World editor</strong>
@@ -431,80 +419,146 @@ export function VoxelOffice({
       )}
       {/* Left: below the sidebar toggle and zoom buttons, above the toolbar. The
           room list scrolls when the window is too short for both panels. */}
-      <button
-        className="hq-map-toggle"
-        aria-expanded={roomsOpen}
-        onClick={() => setRoomsOpen(!roomsOpen)}
-      >
-        {roomsOpen ? 'Close rooms' : 'Rooms'}
-      </button>
-      <div
-        className={`hq-voxel-left ${roomsOpen ? 'hq-rooms-open' : ''} absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none`}
-      >
-        <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
-        <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
-      </div>
-      {/* Right: beside the column of agent cards, never under it. */}
-      <div
-        className="hq-voxel-controls pointer-events-none absolute right-8 top-8 z-10 flex flex-col items-end gap-8 md:right-[var(--voxel-office-right)]"
-        style={{ '--voxel-office-right': `${TERMINAL_SIDEBAR_WIDTH_PX + 8}px` } as CSSProperties}
-      >
-        <div className="flex items-center gap-8 pointer-events-auto">
-          <Button
-            size="sm"
+      {/* Tara HQ: one toolbar for the office: rooms and editing on the left,
+          the view (camera, style, time, furniture) in the middle, zoom and the
+          agent list on the right. */}
+      <div className="office-toolbar" data-testid="office-toolbar">
+        <div className="office-toolbar-group">
+          <button
+            className="office-tool"
+            aria-expanded={roomsOpen}
+            onClick={() => setRoomsOpen(!roomsOpen)}
+          >
+            {roomsOpen ? 'Close rooms' : 'Rooms'}
+          </button>
+          {onLayoutEdit && (
+            <button
+              className="office-tool"
+              aria-expanded={studioOpen}
+              onClick={() => {
+                setEditFurniture(false);
+                setStudioOpen(!studioOpen);
+              }}
+            >
+              {studioOpen ? 'Close customize' : 'Customize'}
+            </button>
+          )}
+          {onLayoutEdit && onToggleEditMode && (
+            <button
+              className={tileEditorOpen ? 'office-tool is-on' : 'office-tool'}
+              aria-pressed={tileEditorOpen}
+              onClick={() => {
+                dragRef.current = null;
+                setDragTarget(null);
+                setSelection(undefined);
+                setEditFurniture(false);
+                setStudioOpen(false);
+                setWorldNotice('Grab and drag a piece of furniture in the office.');
+                onToggleEditMode();
+              }}
+            >
+              {tileEditorOpen ? 'Done editing' : 'Edit'}
+            </button>
+          )}
+        </div>
+        <div className="office-toolbar-group">
+          <button
+            className="office-tool"
             data-testid="voxel-camera-toggle"
             title="Switch between the overhead dollhouse view and the side view"
             onClick={() => setVoxelCameraMode(mode === 'side' ? 'dollhouse' : 'side')}
           >
-            {mode === 'side' ? 'Dollhouse view' : 'Side view'}
-          </Button>
+            {mode === 'side' ? 'Dollhouse' : 'Side view'}
+          </button>
           <div className="relative">
-            <Button
-              size="sm"
+            <button
+              className="office-tool"
               data-testid="office-style-toggle"
               title="How the 3D office looks. Your layout and colours stay the same."
               aria-expanded={styleOpen}
               onClick={() => setStyleOpen(!styleOpen)}
             >
               Style: {OFFICE_STYLES.find((s) => s.id === style)?.label ?? 'Minimal'}
-            </Button>
+            </button>
             {styleOpen && (
-              <div className="absolute right-0 top-full mt-4 z-20 bg-bg/95 border-2 border-border shadow-pixel p-4">
-                <OfficeStylePicker
-                  className="flex-col items-stretch"
-                  onPick={() => setStyleOpen(false)}
-                />
-              </div>
+              <OfficeStyleMenu
+                onClose={() => setStyleOpen(false)}
+                onCustomizeFurniture={
+                  onLayoutEdit
+                    ? () => {
+                        setStyleOpen(false);
+                        setStudioOpen(false);
+                        setEditFurniture(true);
+                      }
+                    : undefined
+                }
+                onCustomizeLayout={
+                  onLayoutEdit
+                    ? () => {
+                        setStyleOpen(false);
+                        setEditFurniture(false);
+                        setStudioOpen(true);
+                      }
+                    : undefined
+                }
+              />
             )}
           </div>
+          <TimePanel />
+          {onLayoutEdit && (
+            <button
+              className={editFurniture ? 'office-tool is-on' : 'office-tool'}
+              aria-expanded={editFurniture}
+              onClick={() => {
+                setStudioOpen(false);
+                setEditFurniture(!editFurniture);
+              }}
+            >
+              Furniture
+            </button>
+          )}
         </div>
-        <TimePanel />
-        {onLayoutEdit && (
-          <Button
-            size="sm"
-            className="pointer-events-auto"
-            aria-expanded={editFurniture}
-            onClick={() => {
-              setStudioOpen(false);
-              setEditFurniture(!editFurniture);
-            }}
+        <div className="office-toolbar-group">
+          {onZoomChange && (
+            <>
+              <button
+                className="office-tool office-tool-icon"
+                aria-label="Zoom out"
+                title="Zoom out (Ctrl+Scroll)"
+                disabled={zoom <= ZOOM_MIN}
+                onClick={() => onZoomChange(zoom - 1)}
+              >
+                −
+              </button>
+              <span className="office-tool-zoom" aria-label={`Zoom ${zoom}x`}>
+                {zoom}x
+              </span>
+              <button
+                className="office-tool office-tool-icon"
+                aria-label="Zoom in"
+                title="Zoom in (Ctrl+Scroll)"
+                disabled={zoom >= ZOOM_MAX}
+                onClick={() => onZoomChange(zoom + 1)}
+              >
+                +
+              </button>
+            </>
+          )}
+          <button
+            className="office-tool"
+            data-testid="office-agents-button"
+            onClick={() => window.dispatchEvent(new Event(SHOW_AGENTS_EVENT))}
           >
-            {editFurniture ? 'Close furniture editor' : 'Furniture'}
-          </Button>
-        )}
+            Agents
+          </button>
+        </div>
       </div>
-      {onLayoutEdit && (
-        <button
-          className="hq-studio-toggle"
-          aria-expanded={studioOpen}
-          onClick={() => {
-            setEditFurniture(false);
-            setStudioOpen(!studioOpen);
-          }}
-        >
-          {studioOpen ? 'Close customize' : 'Customize'}
-        </button>
-      )}
+      <div
+        className={`hq-voxel-left ${roomsOpen ? 'hq-rooms-open' : ''} absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none`}
+      >
+        <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
+        <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
+      </div>
       {studioOpen && onLayoutEdit && (
         <div className="hq-studio-panel">
           <header>
