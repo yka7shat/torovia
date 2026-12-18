@@ -28,6 +28,7 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
 } from '../constants.js';
+import { useOnlyPopup } from '../hq/useOnlyPopup.js';
 import { furnitureAt, moveFurniture } from '../office/editor/editorActions.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout, ToolActivity } from '../office/types.js';
@@ -156,6 +157,11 @@ export function VoxelOffice({
   const style = useOfficeStyle();
   const post = getStyleTheme().post;
   const [styleOpen, setStyleOpen] = useState(false);
+  // One popup at a time across the office, its toolbar and the side panel.
+  useOnlyPopup(roomsOpen, () => setRoomsOpen(false));
+  useOnlyPopup(studioOpen, () => setStudioOpen(false));
+  useOnlyPopup(styleOpen, () => setStyleOpen(false));
+  useOnlyPopup(editFurniture, () => setEditFurniture(false));
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
 

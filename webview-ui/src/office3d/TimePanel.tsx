@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
+import { useOnlyPopup } from '../hq/useOnlyPopup.js';
 import { clockText, partOfDay } from './dayNight.js';
 import { currentHour, setVoxelTime, STARTER_LIGHTING_HOUR, useVoxelTime } from './timeSetting.js';
 
@@ -20,6 +21,7 @@ const PRESETS: ReadonlyArray<[string, number]> = [
 export function TimePanel() {
   const time = useVoxelTime();
   const [expanded, setExpanded] = useState(false);
+  useOnlyPopup(expanded, () => setExpanded(false));
   // In live mode the clock text moves on by itself; tick every 20 seconds.
   const [, setTick] = useState(0);
   useEffect(() => {

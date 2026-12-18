@@ -3,6 +3,7 @@ import './chat.css';
 import { useEffect, useRef, useState } from 'react';
 
 import { UiIcon } from '../hq/UiIcon.js';
+import { useOnlyPopup } from '../hq/useOnlyPopup.js';
 import { usePopoverDismiss } from '../hq/usePopoverDismiss.js';
 import { askTara, replyProblem } from './chatApi.js';
 import {
@@ -103,6 +104,9 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const connectionPanel = useRef<HTMLElement>(null);
   const connectionTrigger = useRef<HTMLButtonElement>(null);
   usePopoverDismiss(historyOpen, historyPanel, () => setHistoryOpen(false), historyTrigger);
+  useOnlyPopup(popup !== null, () => setPopup(null));
+  useOnlyPopup(historyOpen, () => setHistoryOpen(false));
+  useOnlyPopup(connectionOpen, () => setConnectionOpen(false));
   usePopoverDismiss(
     connectionOpen,
     connectionPanel,

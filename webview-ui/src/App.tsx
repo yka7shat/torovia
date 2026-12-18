@@ -44,6 +44,7 @@ import { useLaunchActions } from './hooks/useLaunchActions.js';
 import { popClass, usePresence } from './hooks/usePresence.js';
 import { useTerminalDrawer } from './hooks/useTerminalDrawer.js';
 import { HqWorkspace } from './hq/HqWorkspace.js';
+import { useOnlyPopup } from './hq/useOnlyPopup.js';
 import { MobileMenu, MobileMenuButton } from './mobile/MobileMenu.js';
 import { MobileShell } from './mobile/MobileShell.js';
 import { useMobileMenu } from './mobile/useMobileMenu.js';
@@ -174,6 +175,10 @@ function App() {
     setIsCharactersOpen(true);
   }, []);
   const closeCharacters = useCallback(() => setIsCharactersOpen(false), []);
+  // One popup at a time: opening one of these closes the office's panels.
+  useOnlyPopup(isSettingsOpen, () => setIsSettingsOpen(false));
+  useOnlyPopup(isChangelogOpen, () => setIsChangelogOpen(false));
+  useOnlyPopup(isCharactersOpen, closeCharacters);
   const [isHooksInfoOpen, setIsHooksInfoOpen] = useState(false);
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
