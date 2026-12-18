@@ -86,6 +86,7 @@ export function OfficeStyleMenu({
               aria-checked={selected}
               className={selected ? 'office-style-card is-on' : 'office-style-card'}
               data-testid={`office-style-${option.id}`}
+              title={option.hint}
               onClick={() => {
                 setOfficeStyle(option.id);
                 onClose();

@@ -95,12 +95,13 @@ const REALISTIC: StyleTheme = {
   environment: 0.45,
   post: {
     aoRadius: 0.5,
-    aoIntensity: 1.8,
+    aoIntensity: 2.1,
     bloomThreshold: 1.0,
-    bloomStrength: 0.32,
-    vignette: 0.2,
-    contrast: 0.05,
-    brightness: 0,
+    bloomStrength: 0.4,
+    vignette: 0.24,
+    // Round 7: a deeper, photographic grade so it stands apart from Minimal.
+    contrast: 0.09,
+    brightness: -0.01,
   },
   // Warm lamps in a darker room: deep, cosy contrast.
   night: {
@@ -249,13 +250,14 @@ const CLAY: StyleTheme = {
   realLights: true,
   environment: 0.32,
   post: {
-    aoRadius: 0.9,
+    // Round 7: wide, soft contact shadows and a lifted, matte grade: clay, not plastic.
+    aoRadius: 1.35,
     aoIntensity: 2.6,
     bloomThreshold: 1.0,
     bloomStrength: 0.2,
     vignette: 0.14,
-    contrast: 0,
-    brightness: 0.01,
+    contrast: -0.05,
+    brightness: 0.03,
   },
   // Soft, as before: a gentle warm glow.
   night: { lights: 1, lightColor: ROOM_LIGHT_COLOR, fillDim: 0.4, contrast: 0, brightness: 0 },

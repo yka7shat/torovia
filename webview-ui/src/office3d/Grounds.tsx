@@ -466,7 +466,8 @@ function tree(
   rand: () => number,
   pick: <T>(list: readonly T[]) => T,
 ): void {
-  const size = 0.8 + rand() * 0.5;
+  // Round 7: a wider spread of sizes, so the trees stop reading as clones.
+  const size = 0.6 + rand() * 0.95;
   const trunk = 1.5 * size;
   // Mostly green; now and then an autumn tree for a little warmth.
   const leaves =

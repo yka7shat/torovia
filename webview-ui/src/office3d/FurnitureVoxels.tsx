@@ -11,7 +11,9 @@ import {
 } from 'three';
 
 import {
+  VOXEL_BULB_DAY,
   VOXEL_GLOW_BOOST,
+  VOXEL_LAMP_BULB_COLOR,
   VOXEL_POOL_DAY,
   VOXEL_POOL_NIGHT_BOOST,
   VOXEL_STATUS_WORKING_COLOR,
@@ -28,6 +30,8 @@ import { finishedMeshes } from './realMaterials.js';
 import { spriteTexture } from './spriteTexture.js';
 import { getStyleTheme } from './styleTheme.js';
 import { boxMesh, POOL_MESH_NAME, poolMesh } from './voxelMeshes.js';
+
+const BULB_MESH_NAME = 'torovia-lamp-bulbs';
 
 /**
  * Torovia: the office furniture as voxel models. All blocks share one mesh
@@ -59,12 +63,19 @@ export function FurnitureVoxels({
         MeshBasicMaterial | undefined,
     [objects],
   );
+  const bulbs = useMemo(
+    () =>
+      objects.meshes.find((object) => object.name === BULB_MESH_NAME)?.material as
+        MeshBasicMaterial | undefined,
+    [objects],
+  );
   // Monitors switch to their "in use" screen while an agent types at them.
   const shownFor = useRef<{ screens: ScreenSet; lit: ReadonlySet<string> } | null>(null);
   useFrame(() => {
     // The pools are a faint hint of lamplight; the real room lights do the
     // lighting at night, so the pools fade rather than flare into discs.
     pools?.color.setScalar(VOXEL_POOL_DAY + VOXEL_POOL_NIGHT_BOOST * liveLight.night);
+    bulbs?.color.setScalar(VOXEL_BULB_DAY + (VOXEL_GLOW_BOOST - VOXEL_BULB_DAY) * liveLight.night);
     const lit = officeState?.litComputers;
     if (
       objects.screens &&
@@ -136,7 +147,11 @@ function buildObjects(layout: OfficeLayout): {
   }
 
   const solid = scene.boxes.filter((box) => !box.glow);
-  const glowing = scene.boxes.filter((box) => box.glow);
+  // Lamp bulbs get their own mesh, lit only at night (by day they read as noise).
+  const isBulb = (box: (typeof scene.boxes)[number]): boolean =>
+    !!box.glow && box.color === VOXEL_LAMP_BULB_COLOR;
+  const glowing = scene.boxes.filter((box) => box.glow && !isBulb(box));
+  const bulbs = scene.boxes.filter(isBulb);
   // Tara HQ2: real materials and shapes, one instanced mesh per (shape, finish).
   // Each mesh keeps its parts in instance order, so a click still finds the item.
   if (solid.length > 0) {
@@ -155,6 +170,15 @@ function buildObjects(layout: OfficeLayout): {
     pickIds.set(
       mesh,
       glowing.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
+    );
+    objects.push(mesh);
+  }
+  if (bulbs.length > 0) {
+    const mesh = boxMesh(bulbs, new MeshBasicMaterial(), 1);
+    mesh.name = BULB_MESH_NAME;
+    pickIds.set(
+      mesh,
+      bulbs.map((box) => (box.uid ? { uid: box.uid, part: box.part } : undefined)),
     );
     objects.push(mesh);
   }

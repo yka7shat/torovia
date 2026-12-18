@@ -1001,3 +1001,34 @@
   font-weight: 600;
   box-shadow: 0 8px 24px #0006;
 }
+
+/* Tara HQ round 7: a real title on the left, and starting cards that read
+   as buttons. */
+.chat-toolbar .chat-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding-left: 4px;
+}
+.chat-toolbar strong,
+.hq-chat-slot .chat-toolbar strong {
+  display: block;
+  overflow: hidden;
+  color: #f2f2f2;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-panel .chat-suggestions button {
+  background: #232427;
+  border-color: #ffffff24;
+  border-radius: 12px;
+}
+.chat-panel .chat-suggestions button:hover {
+  background: #2a2b2f;
+  border-color: #ffffff3a;
+}
+.chat-suggestions span {
+  color: #b4b4b4;
+}

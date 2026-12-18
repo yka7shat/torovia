@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { NeedYouAgent } from './AgentCharacters.js';
+import type { CrewAgent, NeedYouAgent } from './AgentCharacters.js';
+import { STATUS_COLOR, STATUS_WORDS } from './agentStatus.js';
 import { OPEN_AGENT_EVENT } from './officeEvents.js';
 
 /**
@@ -10,9 +11,12 @@ import { OPEN_AGENT_EVENT } from './officeEvents.js';
  */
 export function NeedsYouTray({
   agents,
+  crew,
   onShow,
 }: {
   agents: NeedYouAgent[];
+  /** Everyone in the office, for the team list under the Needs you rows. */
+  crew: CrewAgent[];
   onShow: (id: number) => void;
 }) {
   // On a phone the open list would cover the office, so it starts folded.
@@ -41,7 +45,9 @@ export function NeedsYouTray({
       document.title = base;
     };
   }, [real]);
-  if (agents.length === 0) return null;
+  const [teamOpen, setTeamOpen] = useState(false);
+  if (agents.length === 0 && crew.length === 0) return null;
+  const calm = agents.length === 0;
   const sorted = [...agents].sort(
     (a, b) => (since.current.get(a.id) ?? 0) - (since.current.get(b.id) ?? 0),
   );
@@ -49,23 +55,38 @@ export function NeedsYouTray({
     const minutes = Math.floor((now - (since.current.get(id) ?? now)) / 60_000);
     return minutes < 1 ? 'just now' : `${minutes}m`;
   };
-  const allDemo = agents.every((agent) => agent.isDemo);
+  const allDemo = [...agents, ...crew].every((agent) => agent.isDemo);
+  const order = { stuck: 0, waiting: 1, working: 2, done: 3, idle: 4 } as const;
+  const team = [...crew].sort((a, b) => order[a.status] - order[b.status]);
   return (
-    <section className="office-needs-you" aria-label="Agents that need you" aria-live="polite">
+    <section
+      className={calm ? 'office-needs-you is-calm' : 'office-needs-you'}
+      aria-label={calm ? 'Your team' : 'Agents that need you'}
+      aria-live="polite"
+    >
       <button
         className="office-needs-you-head"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed(!collapsed)}
       >
-        <span className="office-needs-you-pulse" aria-hidden />
-        <strong>Needs you</strong>
-        <span className="office-needs-you-count">{agents.length}</span>
+        {calm ? (
+          <>
+            <strong>Your team</strong>
+            <span className="office-needs-you-team-count">{crew.length}</span>
+          </>
+        ) : (
+          <>
+            <span className="office-needs-you-pulse" aria-hidden />
+            <strong>Needs you</strong>
+            <span className="office-needs-you-count">{agents.length}</span>
+          </>
+        )}
         {allDemo && <span className="office-needs-you-demo">Demo</span>}
         <span className="office-needs-you-chevron" aria-hidden>
           {collapsed ? '▾' : '▴'}
         </span>
       </button>
-      {!collapsed && (
+      {!collapsed && !calm && (
         <ul>
           {sorted.map((agent) => (
             <li key={agent.id} className={`is-${agent.status}`}>
@@ -100,6 +121,35 @@ export function NeedsYouTray({
             </li>
           ))}
         </ul>
+      )}
+      {!collapsed && crew.length > 0 && (
+        <div className="office-team">
+          <button
+            className="office-team-toggle"
+            aria-expanded={teamOpen || calm}
+            onClick={() => setTeamOpen(!teamOpen)}
+            hidden={calm}
+          >
+            Everyone ({crew.length}) {teamOpen ? '▴' : '▾'}
+          </button>
+          {(teamOpen || calm) && (
+            <ul>
+              {team.map((agent) => (
+                <li key={agent.id}>
+                  <button title={`Go to ${agent.name}`} onClick={() => onShow(agent.id)}>
+                    <span
+                      className="office-team-dot"
+                      style={{ background: STATUS_COLOR[agent.status] ?? undefined }}
+                      aria-hidden
+                    />
+                    <strong>{agent.name}</strong>
+                    <small>{STATUS_WORDS[agent.status]}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </section>
   );

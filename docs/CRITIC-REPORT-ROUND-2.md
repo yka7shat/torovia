@@ -21,9 +21,9 @@ Status key: ✅ done this round · ◐ partly done · ⬜ open · ✋ skipped on
 | A3 | No signal when the window is in the background | ✅ The window title shows "(2) Tara HQ" for real agents that need you. ⬜ A Dock badge and sound need the Electron side. |
 | A4 | The agent card collided with the View menu | ✅ Card and menus are now one popup at a time. |
 | A5 | Agent tags too small to scan (all four critics) | ✋ You asked for smaller, name-only tags. Your call. A middle option: 12px minimum on screen. |
-| A6 | No overview of all agents in the office (a "crew strip") | ⬜ [M] A compact list under the clock: dot, name, status, sorted. |
+| A6 | No overview of all agents in the office (a "crew strip") | ✅ Round 7: "Everyone (n)" in the tray: dot, name, status, needs-you first. When nobody needs you the tray becomes "Your team". |
 | A7 | Agents off screen are invisible when zoomed in | ⬜ [M] Edge arrows pointing to agents that need you. |
-| A8 | The card is thin: no "waiting since", and the question is not prominent | ◐ The tray shows wait time. ⬜ Card: lead with the question, full-width action. |
+| A8 | The card is thin: no "waiting since", and the question is not prominent | ✅ The tray shows wait time. Round 7: when an agent asks, the card leads with the question and a full-width "Answer in terminal". |
 | A9 | Tray can't be snoozed; covers the NE rooms | ⬜ [S] Snooze 10 min per row; collapse to a pill after 5 s. |
 | A10 | Approve / Deny from the tray | ✋ Needs a backend permission API. Approve in the terminal for now. |
 | A11 | Agents look identical from above | ⬜ [S] A stable accent per agent on its tag border, plus initials. |
@@ -33,18 +33,18 @@ Status key: ✅ done this round · ◐ partly done · ⬜ open · ✋ skipped on
 | # | Item | Status |
 |---|---|---|
 | U1 | Full-width black slab at the bottom of the office (all critics) | ✅ It was a bug: the new zoom buttons used an old class name and stretched full width. Now a small +/− stack. |
-| U2 | Two font worlds: pixel font on the demo bar, toast and pills | ✅ The demo bar and tray now use the UI font. ⬜ The What's-new toast and Connecting pill are still pixel font. |
+| U2 | Two font worlds: pixel font on the demo bar, toast and pills | ✅ Demo bar, tray, What's-new toast and Connecting pill all use the UI font. In-world labels keep the pixel font. |
 | U3 | "Connecting…" pill always visible | ✅ Shows only after 3 s without a connection. In the real app it doesn't show. |
 | U4 | "Updated to v1.3!" toast lingered 20 s over the controls | ✅ Auto-closes after 6 s. ⬜ Move it into Settings, What's new. |
 | U5 | Muted grey text too faint (#a0a0a0) | ✅ Raised to #b4b4b4. |
 | U6 | "Terminals 0 / Agents 0" counts | ✅ Hidden when zero. Footer says "No agents connected". |
 | U7 | Agents panel looked like a form: purpose box with an apology, search over zero agents | ✅ Purpose folds to "+ Add an office purpose". Counts appear only with agents; search only with 5 or more. |
-| U8 | Top chrome is three stacked rows (Tara HQ / lone "+" / Office-Split-Panel) | ⬜ [M] One 44px bar: Tara HQ left, switch centre, "+ New agent" and a gear right. |
-| U9 | View menu cards too big | ⬜ [S] Smaller 2×2 thumbnails. |
-| U10 | Chat header: a small grey "New conversation" | ⬜ [S] Left-aligned 14px title, 32px icon hit areas. |
-| U11 | Suggestion cards low contrast | ⬜ [S] #232427 fill, #ffffff24 border. |
-| U12 | Clock pill has no job ("Midday") | ⬜ [S] Sun/moon toggle, or move it into View. |
-| U13 | Settings is a small grey word next to "···" | ⬜ [S] A gear icon button. |
+| U8 | Top chrome is three stacked rows (Tara HQ / lone "+" / Office-Split-Panel) | ✅ Round 7: one bar. Tara HQ, "+ New agent", terminal tabs, the layout switch, ··· and a gear. |
+| U9 | View menu cards too big | ✅ Round 7: 272px menu, 16:9 thumbs, hints in tooltips. |
+| U10 | Chat header: a small grey "New conversation" | ✅ Round 7: left-aligned 14px title. |
+| U11 | Suggestion cards low contrast | ✅ Round 7: #232427 fill, #ffffff24 border. |
+| U12 | Clock pill has no job ("Midday") | ◐ Round 7: the word is gone (just the time), and the clock is hidden on phones. It still opens the lighting panel. |
+| U13 | Settings is a small grey word next to "···" | ✅ Round 7: a gear icon button. |
 
 ## 3D art (within the rules: no colour or furniture changes)
 
@@ -54,9 +54,9 @@ Status key: ✅ done this round · ◐ partly done · ⬜ open · ✋ skipped on
 | R2 | Rooms told apart only by labels | ◐ At night each room type gets its own light: meeting, podcast and studio cooler; lobby and lounge warmer and 25% brighter. ⬜ Per-room wall art (whiteboard, poster). |
 | R3 | Night corners murky | ◐ Night vignette 0.15 → 0.08. ⬜ A cool moon rim light outside. |
 | R4 | Cloned desk pods | ⬜ [M] Clutter only on the pods near the atrium; the rest bare. |
-| R5 | Exterior unfinished: flat grass, clone trees, bare wall base | ⬜ [L] Vary tree scale and rotation, contact shadows, a hedge strip, a car park. Grass colour stays (colour rule). |
-| R6 | Lamp dots look like noise by day | ⬜ [S] Bulb glow only at night. |
-| R7 | Four styles too close (Minimal, Realistic and Clay look like twins) | ⬜ [M] Clay: wider soft AO. Realistic: warm day key light and bloom. Blocky: posterised shading. |
+| R5 | Exterior unfinished: flat grass, clone trees, bare wall base | ◐ Round 7: tree sizes now vary 0.6–1.55×. ⬜ Contact shadows, a hedge strip, a car park. Grass colour stays (colour rule). |
+| R6 | Lamp dots look like noise by day | ✅ Round 7: bulbs are their own mesh; unlit by day, they glow at night. |
+| R7 | Four styles too close (Minimal, Realistic and Clay look like twins) | ◐ Round 7: Realistic gets a deeper grade (contrast, AO, bloom, vignette); Clay gets wide soft AO and a lifted matte grade. ⬜ Blocky posterised shading. |
 | R8 | Walls read as one white line | ⬜ [S] A darker top edge, or an AO line at the floor. |
 | R9 | Blue-white checker strip around the wall base at night | ⬜ [S] Look into it; it reads as an artefact. |
 
@@ -64,10 +64,10 @@ Status key: ✅ done this round · ◐ partly done · ⬜ open · ✋ skipped on
 
 | # | Item | Status |
 |---|---|---|
-| B1 | No hero and no single next step on first run | ◐ The demo bar and the Agents empty state both lead to **Start an agent**. ⬜ A first-run card centred over the office, with everything else hidden. |
+| B1 | No hero and no single next step on first run | ✅ Round 7: a one-time welcome card over the office: Start an agent, or Look around first. |
 | B2 | Model and provider names leak ("Claude", "Claude Code on this Mac") | ⬜ [S] Picker shows "Tara · Fast / Smart"; providers move to Settings. |
 | B3 | No moment of delight | ⬜ [L] A camera ease-in on load, desks pulse on tray hover; respect reduced motion. |
-| B4 | Phone view crowded | ◐ The tray is folded on phones. ⬜ The phone should show only the map, Agents and Chat, with Needs you as a capsule sheet. |
+| B4 | Phone view crowded | ◐ The tray is folded on phones; Round 7 hides the clock there. ⬜ Remove the old ☰ menu and the bottom +/^ dock on phone. |
 
 ## Kept, as every critic recommended
 

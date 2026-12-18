@@ -182,6 +182,50 @@ export function HqWorkspace(props: Props) {
           </span>
           <strong>Tara HQ</strong>
         </div>
+        {/* Tara HQ: one top bar. Terminal tabs, New agent and the layout switch
+            sit between the name and the settings. */}
+        <nav className="hq-browser-tabs" aria-label="Workspace tabs">
+          {props.terminalIds.map((id) => (
+            <button
+              className={`hq-tab hq-agent-tab ${dock === id && view !== 'office' ? 'active' : ''}`}
+              key={id}
+              onClick={() => openTerminal(id)}
+            >
+              <span className="hq-status-dot" />
+              {nameOf(id)}
+            </button>
+          ))}
+          <button
+            className="hq-tab-add"
+            onClick={() => setLaunchOpen(!launchOpen)}
+            aria-label="New agent"
+            aria-expanded={launchOpen}
+          >
+            <UiIcon name="plus" size={15} />
+            New agent
+          </button>
+          <div className="hq-layout-switch" role="group" aria-label="Workspace layout">
+            {(['office', 'split', 'terminals'] as const).map((item) => (
+              <button
+                key={item}
+                aria-pressed={view === item}
+                title={
+                  item === 'office'
+                    ? 'Only the office'
+                    : item === 'split'
+                      ? 'Office and side panel'
+                      : 'Only the side panel'
+                }
+                onClick={() => {
+                  setView(item);
+                  if (item === 'terminals') setDock(currentTerminal ?? -1);
+                }}
+              >
+                {item === 'office' ? 'Office' : item === 'split' ? 'Split' : 'Panel'}
+              </button>
+            ))}
+          </div>
+        </nav>
         <div className="hq-titlebar-end">
           {props.readOnly && <span className="hq-private">View only</span>}
           <div ref={officeMenu} className="hq-office-menu-root">
@@ -226,52 +270,16 @@ export function HqWorkspace(props: Props) {
               </div>
             )}
           </div>
-          <button onClick={props.onSettings} aria-label="Open settings">
-            Settings
+          <button
+            className="hq-settings-button"
+            onClick={props.onSettings}
+            aria-label="Open settings"
+            title="Settings"
+          >
+            <UiIcon name="settings" size={18} />
           </button>
         </div>
       </header>
-      <nav className="hq-browser-tabs" aria-label="Workspace tabs">
-        {props.terminalIds.map((id) => (
-          <button
-            className={`hq-tab hq-agent-tab ${dock === id && view !== 'office' ? 'active' : ''}`}
-            key={id}
-            onClick={() => openTerminal(id)}
-          >
-            <span className="hq-status-dot" />
-            {nameOf(id)}
-          </button>
-        ))}
-        <button
-          className="hq-tab-add"
-          onClick={() => setLaunchOpen(!launchOpen)}
-          aria-label="Add terminal"
-          aria-expanded={launchOpen}
-        >
-          +
-        </button>
-        <div className="hq-layout-switch" role="group" aria-label="Workspace layout">
-          {(['office', 'split', 'terminals'] as const).map((item) => (
-            <button
-              key={item}
-              aria-pressed={view === item}
-              title={
-                item === 'office'
-                  ? 'Only the office'
-                  : item === 'split'
-                    ? 'Office and side panel'
-                    : 'Only the side panel'
-              }
-              onClick={() => {
-                setView(item);
-                if (item === 'terminals') setDock(currentTerminal ?? -1);
-              }}
-            >
-              {item === 'office' ? 'Office' : item === 'split' ? 'Split' : 'Panel'}
-            </button>
-          ))}
-        </div>
-      </nav>
       {launchOpen && (
         <section className="hq-launch-menu" aria-label="New terminal">
           <div className="hq-menu-title">

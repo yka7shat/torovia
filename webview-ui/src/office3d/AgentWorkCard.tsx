@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getActivityText } from '../office/components/activityText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
-import { STATUS_COLOR, STATUS_WORDS, statusOf } from './agentStatus.js';
+import { needsYou, STATUS_COLOR, STATUS_WORDS, statusOf } from './agentStatus.js';
 import { OPEN_AGENT_EVENT } from './officeEvents.js';
 
 /** How many recent steps the card lists. */
@@ -57,7 +57,10 @@ export function AgentWorkCard({
   const steps = (agentTools[agentId] ?? []).slice(-RECENT_STEPS).reverse();
 
   return (
-    <section className="office-work-card" aria-label={`${name}'s work`}>
+    <section
+      className={needsYou(status) ? 'office-work-card is-asking' : 'office-work-card'}
+      aria-label={`${name}'s work`}
+    >
       <header>
         <span className="office-work-dot" style={{ background: color }} aria-hidden />
         <strong>{name}</strong>
@@ -83,11 +86,12 @@ export function AgentWorkCard({
       {!ch.isDemo && (
         <button
           className="office-work-open"
+          style={needsYou(status) ? { background: color } : undefined}
           onClick={() =>
             window.dispatchEvent(new CustomEvent(OPEN_AGENT_EVENT, { detail: agentId }))
           }
         >
-          Open terminal
+          {needsYou(status) ? 'Answer in terminal' : 'Open terminal'}
         </button>
       )}
     </section>

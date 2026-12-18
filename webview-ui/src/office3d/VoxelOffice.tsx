@@ -38,7 +38,7 @@ import { usePopoverDismiss } from '../hq/usePopoverDismiss.js';
 import { furnitureAt, moveFurniture } from '../office/editor/editorActions.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout, ToolActivity } from '../office/types.js';
-import type { NeedYouAgent } from './AgentCharacters.js';
+import type { CrewAgent, NeedYouAgent } from './AgentCharacters.js';
 import { AgentCharacters } from './AgentCharacters.js';
 import { AgentWorkCard } from './AgentWorkCard.js';
 import type { Vec3 } from './cameraFit.js';
@@ -93,6 +93,9 @@ interface VoxelOfficeProps {
  * shining in through the side windows, and shader post-processing for a
  * Minecraft-with-shaders look.
  */
+/** Set once the first-run welcome card has been closed. */
+const WELCOMED_KEY = 'tarahq.welcomed';
+
 export function VoxelOffice({
   layout,
   editMode,
@@ -110,6 +113,24 @@ export function VoxelOffice({
   const [needYouAgents, setNeedYouAgents] = useState<NeedYouAgent[]>([]);
   const needYou = needYouAgents.filter((agent) => !agent.isDemo).length;
   const [editMenuOpen, setEditMenuOpen] = useState(false);
+  const [crew, setCrew] = useState<CrewAgent[]>([]);
+  // Tara HQ: a one-time welcome card over the office on first run.
+  const [welcomed, setWelcomed] = useState(() => {
+    try {
+      return localStorage.getItem(WELCOMED_KEY) === '1';
+    } catch {
+      return true;
+    }
+  });
+  const finishWelcome = (start: boolean): void => {
+    try {
+      localStorage.setItem(WELCOMED_KEY, '1');
+    } catch {
+      // Private mode: the card simply shows again next time.
+    }
+    setWelcomed(true);
+    if (start) window.dispatchEvent(new Event(NEW_AGENT_EVENT));
+  };
   const [editFurniture, setEditFurniture] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const tileEditorOpen = editMode && !!onLayoutEdit;
@@ -305,6 +326,7 @@ export function VoxelOffice({
               officeState={officeState}
               agentTools={agentTools}
               onNeedYou={setNeedYouAgents}
+              onCrew={setCrew}
               onPick={(id) => {
                 // Follow the agent and show what it is doing.
                 setSpot(null);
@@ -650,6 +672,7 @@ export function VoxelOffice({
       </div>
       <NeedsYouTray
         agents={needYouAgents}
+        crew={crew}
         onShow={(id) => {
           setRoomsOpen(false);
           setFollowId(id);
@@ -692,7 +715,22 @@ export function VoxelOffice({
           ← Whole office
         </button>
       )}
-      {demoShowing && (
+      {demoShowing && !welcomed && (
+        <section className="office-welcome" role="dialog" aria-label="Welcome to Tara HQ">
+          <strong>Welcome to Tara HQ</strong>
+          <p>
+            Your AI agents work in this office. Start one and it takes a desk. When it needs you, it
+            shows up under Needs you.
+          </p>
+          <div>
+            <button className="is-primary" onClick={() => finishWelcome(true)}>
+              Start an agent
+            </button>
+            <button onClick={() => finishWelcome(false)}>Look around first</button>
+          </div>
+        </section>
+      )}
+      {demoShowing && welcomed && (
         <div className="office-demo-note" role="status">
           <span className="office-demo-tag">Demo</span>
           <span>These are demo workers. Your agents will appear here.</span>

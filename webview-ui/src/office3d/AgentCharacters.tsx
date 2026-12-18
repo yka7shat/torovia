@@ -54,9 +54,20 @@ interface Props {
   onPick?: (id: number) => void;
   /** Tara HQ: the agents that are stuck or waiting for you (called on change). */
   onNeedYou?: (agents: NeedYouAgent[]) => void;
+  /** Tara HQ: every agent in the office with its status (called on change). */
+  onCrew?: (agents: CrewAgent[]) => void;
 }
 
 type Status = AgentStatus;
+
+/** An agent in the office, for the team list. */
+export interface CrewAgent {
+  id: number;
+  name: string;
+  text: string;
+  status: AgentStatus;
+  isDemo: boolean;
+}
 
 /** An agent that needs you, for the Needs you tray. */
 export interface NeedYouAgent {
@@ -160,8 +171,9 @@ const FACING: Record<number, number> = {
  * while the 3D view is showing. Characters are managed directly (not through
  * React) so 60 updates a second don't re-render the page.
  */
-export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou }: Props) {
+export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, onCrew }: Props) {
   const attention = useRef('');
+  const crewKey = useRef('');
   const group = useRef<Group>(null);
   const tracked = useRef(new Map<number, Tracked>());
   const tools = useRef(agentTools);
@@ -200,6 +212,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou }: 
 
     const seen = new Set<number>();
     const needYou: NeedYouAgent[] = [];
+    const crew: CrewAgent[] = [];
     for (const ch of characters) {
       seen.add(ch.id);
       let entry = tracked.current.get(ch.id);
@@ -277,6 +290,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou }: 
       const status = ch.isGreeter ? 'idle' : statusOf(ch, text, entry.finished);
       entry.name = name;
       entry.isDemo = !!ch.isDemo;
+      if (!ch.isGreeter) crew.push({ id: ch.id, name, text, status, isDemo: !!ch.isDemo });
       if (needsYou(status)) {
         needYou.push({ id: ch.id, name, text, status, isDemo: !!ch.isDemo });
       }
@@ -331,6 +345,11 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou }: 
     }
 
     const key = needYou.map((a) => `${a.id}:${a.status}:${a.text}`).join('|');
+    const crewNow = crew.map((a) => `${a.id}:${a.status}:${a.text}`).join('|');
+    if (crewNow !== crewKey.current) {
+      crewKey.current = crewNow;
+      onCrew?.(crew);
+    }
     if (key !== attention.current) {
       attention.current = key;
       onNeedYou?.(needYou);

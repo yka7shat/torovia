@@ -929,6 +929,8 @@ export const VOXEL_BLOOM_RADIUS = 0.55;
 export const VOXEL_VIGNETTE_DARKNESS = 0.22;
 /** Glowing things (screens, lamps, LEDs) are drawn this much brighter than white, so only they bloom. */
 export const VOXEL_GLOW_BOOST = 2.4;
+/** Lamp bulbs by day: their own colour, not lit (they glow at night). */
+export const VOXEL_BULB_DAY = 0.92;
 
 // ── Torovia 3D furniture ─────────────────────────────────────
 /** Height of desk and table tops (blocks); things on a desk sit at this height. */
