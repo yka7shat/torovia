@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 
 import { isSoundEnabled, setSoundEnabled } from '../notificationSound.js';
-import { OfficeStylePicker } from '../office3d/OfficeStylePicker.js';
-import { setVoxelViewEnabled, useVoxelViewEnabled } from '../office3d/voxelViewSetting.js';
+import { OfficeStylePicker } from '../office3d/styles/OfficeStylePicker.js';
+import { setVoxelViewEnabled, useVoxelViewEnabled } from '../office3d/styles/voxelViewSetting.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
 import { useUsageBridge } from '../usage/useUsageBridge.js';

@@ -9,7 +9,7 @@ import {
   type AgentOfficeSettings,
   setAgentOfficeSettings,
   useAgentOfficeSettings,
-} from '../office3d/agentSettings.js';
+} from '../office3d/agents/agentSettings.js';
 import { NEW_AGENT_EVENT } from '../office3d/officeEvents.js';
 import {
   AGENT_GROUPS_KEY,

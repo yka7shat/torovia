@@ -5,9 +5,9 @@ import { duplicateFurniture, removeFurniture } from '../../office/editor/editorA
 import { getCatalogEntry } from '../../office/layout/furnitureCatalog.js';
 import type { ColorValue, OfficeLayout } from '../../office/types.js';
 import { TileType } from '../../office/types.js';
-import { FurnitureInspector } from '../FurnitureInspector.js';
-import { officeRooms } from '../rooms.js';
-import { RoomStudio } from '../RoomStudio.js';
+import { FurnitureInspector } from '../furniture/FurnitureInspector.js';
+import { officeRooms } from '../world/rooms.js';
+import { RoomStudio } from './RoomStudio.js';
 import {
   setWorldSettings,
   type Terrain,

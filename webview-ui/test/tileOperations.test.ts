@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type OfficeLayout, TileType } from '../src/office/types.js';
-import { moveOfficeTile, shiftOffice } from '../src/office3d/tileOperations.js';
+import { moveOfficeTile, shiftOffice } from '../src/office3d/editor/tileOperations.js';
 
 function sample(): OfficeLayout {
   return {

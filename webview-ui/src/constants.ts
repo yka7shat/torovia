@@ -1408,7 +1408,7 @@ export const HQ2_GLOW_MID_COLOR = 'rgba(255,255,255,0.55)';
 export const HQ2_PARTITION_TOP = 2.2;
 export const HQ2_GLASS_TINT_COLOR = '#d6e6ee';
 
-/** Tara HQ2: which look the 3D office is drawn in (see office3d/officeStyleSetting.ts). */
+/** Tara HQ2: which look the 3D office is drawn in (see office3d/styles/officeStyleSetting.ts). */
 export const OFFICE_STYLE_KEY = 'torovia.officeStyle';
 
 // ── Tara HQ2: the original blocky look's values (see officeStyleSetting.ts) ──

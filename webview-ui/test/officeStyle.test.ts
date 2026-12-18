@@ -15,7 +15,7 @@ function stubStorage(initial: Record<string, string> = {}): Map<string, string> 
 
 async function freshSetting() {
   vi.resetModules();
-  return import('../src/office3d/officeStyleSetting.js');
+  return import('../src/office3d/styles/officeStyleSetting.js');
 }
 
 describe('office style setting', () => {

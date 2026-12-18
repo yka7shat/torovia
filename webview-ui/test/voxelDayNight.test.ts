@@ -6,7 +6,7 @@ import {
   skyAt,
   sunDirection,
   sunElevation,
-} from '../src/office3d/dayNight.js';
+} from '../src/office3d/lighting/dayNight.js';
 
 describe('3D office day and night', () => {
   it('puts the sun high at noon and below the horizon at midnight', () => {

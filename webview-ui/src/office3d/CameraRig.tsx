@@ -16,8 +16,8 @@ import {
   VOXEL_ZOOM_MIN_FACTOR,
 } from '../constants.js';
 import { cameraDepthRange, fitDistance, viewDirection } from './cameraFit.js';
-import type { FocusRegion } from './rooms.js';
-import type { VoxelCameraMode } from './voxelViewSetting.js';
+import type { VoxelCameraMode } from './styles/voxelViewSetting.js';
+import type { FocusRegion } from './world/rooms.js';
 
 interface CameraRigProps {
   mode: VoxelCameraMode;
