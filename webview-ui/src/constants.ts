@@ -1097,8 +1097,8 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
     fill: '#ffbe84',
     fillI: 1.1,
     ground: '#3b2922',
-    bg: '#0b1024',
-    tint: '#4a5894',
+    bg: '#0d1531',
+    tint: '#8193c9',
     night: 1,
     shafts: 0,
   },
@@ -1110,7 +1110,7 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
     fillI: 0.95,
     ground: '#342434',
     bg: '#2a2a58',
-    tint: '#59588e',
+    tint: '#8a88bd',
     night: 0.9,
     shafts: 0,
   },
@@ -1272,7 +1272,7 @@ export const VOXEL_ROOM_LABEL_TEXT = '#fff4dc';
 export const VOXEL_ROOM_LABEL_FONT = "40px 'FS Pixel Sans', monospace";
 /** Label height above the floor, and its size (world blocks per canvas pixel). */
 export const VOXEL_ROOM_LABEL_HEIGHT = 2.55;
-export const VOXEL_ROOM_LABEL_SCALE = 0.0055;
+export const VOXEL_ROOM_LABEL_SCALE = 0.0072;
 
 // ── Torovia 3D: agent status (glow under the feet, dot on the tag) ──
 export const VOXEL_STATUS_WORKING_COLOR = '#5fb8ff';
@@ -1353,3 +1353,24 @@ export const PREVIEW_ACCENT = '#6aa3c9';
 export const PREVIEW_SHADOW = 'rgba(0, 0, 0, 0.35)';
 export const PREVIEW_SHINE = 'rgba(255, 255, 255, 0.55)';
 export const PREVIEW_CLEAR = 'rgba(255, 255, 255, 0)';
+
+// ── Tara HQ: night surroundings and real room lights ──
+/** The city around the plot: building colour by day, lit window colour at night. */
+export const NIGHT_CITY_WALL = '#b4bac6';
+export const NIGHT_CITY_WINDOW_DARK = '#6d7b90';
+export const NIGHT_CITY_WINDOW_LIT = '#ffd69a';
+export const NIGHT_CITY_WINDOW_COOL = '#bcd8ff';
+/** The land between the plot and the city. */
+export const NIGHT_CITY_GROUND = '#9aa58c';
+export const NIGHT_STAR_COLOR = '#f4f1ff';
+export const NIGHT_MASK_OFF = '#000000';
+export const NIGHT_MASK_ON = '#ffffff';
+/** Ceiling light in each room at night (Realistic and Blocky only). */
+export const ROOM_LIGHT_COLOR = '#ffd9a8';
+export const ROOM_LIGHT_INTENSITY = 14;
+/** At most this many ceiling fixtures in all (each one costs shading time). */
+export const ROOM_LIGHT_MAX = 28;
+
+/** Tara HQ: how much of the office a double-click / right-click zoom frames (blocks). */
+export const SPOT_ZOOM_WIDTH = 14;
+export const SPOT_ZOOM_DEPTH = 10;

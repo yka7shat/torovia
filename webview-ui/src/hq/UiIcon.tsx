@@ -12,7 +12,9 @@ type IconName =
   | 'check'
   | 'office'
   | 'terminal'
-  | 'expand';
+  | 'expand'
+  | 'copy'
+  | 'edit';
 const paths: Record<IconName, string> = {
   agents:
     'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6m6-5a3 3 0 0 1 0 6M3 20v-2a5 5 0 0 1 10 0v2m3-6a5 5 0 0 1 5 4v2',
@@ -29,6 +31,8 @@ const paths: Record<IconName, string> = {
   office: 'M4 21V5h16v16M2 21h20M9 21v-5h6v5M8 9h1m6 0h1M8 12h1m6 0h1',
   terminal: 'm5 6 5 6-5 6m8 0h6',
   expand: 'M14 4h6v6m0-6-9 9M10 20H4v-6m0 6 9-9',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  edit: 'M4 20h4L19 9l-4-4L4 16v4M13 7l4 4',
 };
 export function UiIcon({ name, size = 18 }: { name: IconName; size?: number }) {
   return (

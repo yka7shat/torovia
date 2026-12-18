@@ -40,6 +40,7 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
   const lastStep = useRef<number | null>(null);
 
   // The style's day-time glow and lens edge (the scene is rebuilt when style changes).
+  const realLights = getStyleTheme().realLights;
   const base = {
     bloom: getStyleTheme().post.bloomStrength,
     vignette: getStyleTheme().post.vignette,
@@ -63,7 +64,9 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
     if (hemi) {
       hemi.color.copy(sky.fillSky);
       hemi.groundColor.copy(sky.fillGround);
-      hemi.intensity = sky.fillIntensity;
+      // With real room lights, the flat fill dims at night so lamps model the
+      // furniture with real light and shade.
+      hemi.intensity = sky.fillIntensity * (realLights ? 1 - 0.6 * sky.night : 1);
     }
     if (scene.background instanceof Color) scene.background.copy(sky.background);
 

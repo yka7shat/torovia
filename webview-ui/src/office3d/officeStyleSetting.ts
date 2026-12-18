@@ -66,3 +66,8 @@ function subscribe(listener: () => void): () => void {
 export function useOfficeStyle(): OfficeStyle {
   return useSyncExternalStore(subscribe, getOfficeStyle);
 }
+
+/** Where a style's real preview (a snapshot of your office in it) is kept. */
+export function snapshotKey(style: OfficeStyle): string {
+  return `torovia.stylePreview.${style}`;
+}

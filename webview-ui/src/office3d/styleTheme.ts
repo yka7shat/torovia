@@ -43,6 +43,8 @@ export interface StyleTheme {
   wallArt: boolean;
   /** Pools of lamp light on the floor around lamps. */
   lightPools: boolean;
+  /** Real ceiling lights with shading and shadows at night (Realistic, Blocky). */
+  realLights: boolean;
   /** Reflected surroundings' strength by day. */
   environment: number;
   post: {
@@ -70,6 +72,7 @@ const REALISTIC: StyleTheme = {
   clutter: true,
   wallArt: true,
   lightPools: true,
+  realLights: true,
   environment: 0.45,
   post: {
     aoRadius: 0.5,
@@ -108,6 +111,7 @@ const MINIMAL: StyleTheme = {
   clutter: false,
   wallArt: false,
   lightPools: false,
+  realLights: false,
   environment: 0.5,
   post: {
     // Soft, wide contact shadows; no glare; a clean, light frame.
@@ -207,6 +211,7 @@ const CLAY: StyleTheme = {
   clutter: true,
   wallArt: true,
   lightPools: true,
+  realLights: false,
   environment: 0.32,
   post: {
     aoRadius: 0.9,
@@ -240,6 +245,7 @@ const BLOCKY: StyleTheme = {
   clutter: true,
   wallArt: true,
   lightPools: true,
+  realLights: true,
   environment: 0.28,
   post: {
     // Deep voxel corners, a warm glow on lamps and screens, a punchy grade.

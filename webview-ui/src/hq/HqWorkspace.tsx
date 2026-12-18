@@ -10,7 +10,7 @@ import { TerminalPane } from '../components/TerminalPane.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
-import { SHOW_AGENTS_EVENT } from '../office3d/officeEvents.js';
+import { NEW_AGENT_EVENT, OPEN_AGENT_EVENT, SHOW_AGENTS_EVENT } from '../office3d/officeEvents.js';
 import type { TerminalConnectionStatus } from '../terminal/terminalClient.js';
 import { UiIcon } from './UiIcon.js';
 import { usePopoverDismiss } from './usePopoverDismiss.js';
@@ -91,6 +91,13 @@ export function HqWorkspace(props: Props) {
     window.addEventListener(SHOW_AGENTS_EVENT, show);
     return () => window.removeEventListener(SHOW_AGENTS_EVENT, show);
   }, []);
+  // The empty office's "Start your first agent" button opens the new-terminal menu.
+  useEffect(() => {
+    const open = () => setLaunchOpen(true);
+    window.addEventListener(NEW_AGENT_EVENT, open);
+    return () => window.removeEventListener(NEW_AGENT_EVENT, open);
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem('tara-hq.workspace.v1', view);
@@ -124,6 +131,22 @@ export function HqWorkspace(props: Props) {
     setDock(id);
     if (view === 'office') setView('split');
   }
+
+  // Clicking an agent in the 3D office opens its terminal (it may be waiting
+  // on an approval there); an agent without one shows the agent list.
+  const openAgent = useRef<(id: number) => void>(() => {});
+  openAgent.current = (id: number) => {
+    if (props.terminalIds.includes(id)) openTerminal(id);
+    else if (id >= 0) {
+      setDock('agents');
+      if (view === 'office') setView('split');
+    }
+  };
+  useEffect(() => {
+    const open = (event: Event) => openAgent.current((event as CustomEvent<number>).detail);
+    window.addEventListener(OPEN_AGENT_EVENT, open);
+    return () => window.removeEventListener(OPEN_AGENT_EVENT, open);
+  }, []);
 
   function openCompanion() {
     const url = new URL(window.location.href);

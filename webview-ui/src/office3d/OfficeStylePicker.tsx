@@ -1,5 +1,11 @@
 import { Button } from '../components/ui/Button.js';
-import { OFFICE_STYLES, setOfficeStyle, useOfficeStyle } from './officeStyleSetting.js';
+import {
+  OFFICE_STYLES,
+  type OfficeStyle,
+  setOfficeStyle,
+  snapshotKey,
+  useOfficeStyle,
+} from './officeStyleSetting.js';
 import { stylePreview } from './styleTheme.js';
 import { plankTexture } from './voxelTextures.js';
 
@@ -79,7 +85,7 @@ export function OfficeStyleMenu({
                 onClose();
               }}
             >
-              <img src={stylePreview(option.id, plankTexture)} alt="" />
+              <img src={savedPreview(option.id) ?? stylePreview(option.id, plankTexture)} alt="" />
               <strong>{option.label}</strong>
               <small>{option.hint}</small>
             </button>
@@ -103,4 +109,13 @@ export function OfficeStyleMenu({
       )}
     </div>
   );
+}
+
+/** Your own office in that style, if you have seen it (else null: the drawn preview). */
+function savedPreview(style: OfficeStyle): string | null {
+  try {
+    return localStorage.getItem(snapshotKey(style));
+  } catch {
+    return null;
+  }
 }

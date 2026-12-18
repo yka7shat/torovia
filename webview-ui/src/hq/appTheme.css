@@ -758,3 +758,91 @@
     top: 100px;
   }
 }
+
+/* ── Tara HQ: the Agents badge and the demo note ── */
+.torovia-office .office-tool-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ff8a3a;
+  color: #1a1a1a;
+  font-size: 15px;
+  line-height: 1;
+}
+.torovia-office .office-demo-note {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 24;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  background: #1b1c1ee6;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 22px #0004;
+  color: #d6d6d6;
+  font-family: 'FS Pixel Sans', sans-serif;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.torovia-office .office-demo-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #ffffff1f;
+  color: #fff;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+.torovia-office [data-testid='voxel-office'] .office-demo-note button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 8px;
+  background: #f2f2f2;
+  color: #141414;
+  font-family: 'FS Pixel Sans', sans-serif;
+  font-size: 18px;
+  cursor: pointer;
+}
+.torovia-office [data-testid='voxel-office'] .office-demo-note button:hover {
+  background: #fff;
+}
+@media (max-width: 768px) {
+  .torovia-office .office-demo-note > span:nth-child(2) {
+    display: none;
+  }
+  .torovia-office .office-demo-note {
+    bottom: 150px;
+  }
+}
+
+/* ── Tara HQ: back out of a double-click zoom ── */
+.torovia-office [data-testid='voxel-office'] .office-spot-back {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  z-index: 24;
+  transform: translateX(-50%);
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid #ffffff1f !important;
+  border-radius: 10px;
+  background: #1b1c1ee6;
+  color: #ececec;
+  font-family: 'FS Pixel Sans', sans-serif;
+  font-size: 18px;
+  cursor: pointer;
+}
+@media (max-width: 768px) {
+  .torovia-office [data-testid='voxel-office'] .office-spot-back {
+    top: 104px;
+  }
+}

@@ -21,6 +21,26 @@ import { MessageText } from './MessageText.js';
 
 const providerName = { chatgpt: 'ChatGPT', claude: 'Claude' };
 
+/** Starting points on an empty chat: a click fills the message box. */
+const SUGGESTIONS = [
+  { title: 'Plan my day', detail: 'from open tasks', prompt: 'Plan my day from my open tasks.' },
+  {
+    title: 'Fix a bug',
+    detail: 'find and patch it',
+    prompt: 'Find and fix the bug where ',
+  },
+  {
+    title: 'Write a post',
+    detail: 'for a launch',
+    prompt: 'Write a short launch post for ',
+  },
+  {
+    title: 'Review the code',
+    detail: 'what changed today',
+    prompt: "Review today's code changes and list any problems.",
+  },
+];
+
 function readState(): ChatState {
   try {
     return parseChatState(localStorage.getItem(CHAT_STORAGE_KEY)) ?? initialChatState();
@@ -220,9 +240,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         >
           <UiIcon name="history" />
         </button>
-        <div>
+        <div className="chat-title">
           <strong>{thread.title}</strong>
-          <span>Saved on this device</span>
         </div>
         <button onClick={startChat} aria-label="New chat" title="New chat">
           <UiIcon name="newChat" />
@@ -237,6 +256,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         <div ref={historyPanel} className="chat-history" aria-label="Saved conversations">
           <header>
             <strong>Your conversations</strong>
+            <small>Saved on this device</small>
             <button onClick={exportChat}>Export current chat</button>
           </header>
           {state.threads.map((item) => (
@@ -268,31 +288,45 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
               <i />
               <i />
             </div>
-            <span className="torovia-chat-location">Tara HQ</span>
             <h2>Make your next move.</h2>
+            <p>Plan, write or fix something with your team.</p>
+            <div className="chat-suggestions">
+              {SUGGESTIONS.map((item) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => {
+                    patch({ draft: item.prompt });
+                    input.current?.focus();
+                  }}
+                >
+                  <strong>{item.title}</strong>
+                  <span>{item.detail}</span>
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="chat-messages">
             {thread.messages.map((message) => (
-              <article className="chat-message" key={message.id}>
-                <header>
-                  <span>You</span>
-                  <small>{providerName[message.provider]}</small>
-                </header>
-                {message.text && (
-                  <MessageText text={message.text} onCopy={(text) => void copy(text)} />
-                )}
-                {message.files.map((file) => (
-                  <FileChip key={file.id} file={file} />
-                ))}
-                <footer>
-                  <span>Saved locally · not sent</span>
+              <article className="chat-message chat-message-user" key={message.id}>
+                <div className="chat-bubble">
+                  {message.text && (
+                    <MessageText text={message.text} onCopy={(text) => void copy(text)} />
+                  )}
+                  {message.files.map((file) => (
+                    <FileChip key={file.id} file={file} />
+                  ))}
+                </div>
+                <footer className="chat-message-actions">
+                  <span>Not sent · {providerName[message.provider]}</span>
                   <button
                     onClick={() => void copy(message.text)}
                     disabled={!message.text}
                     aria-label="Copy message"
+                    title="Copy"
                   >
-                    Copy
+                    <UiIcon name="copy" size={15} />
                   </button>
                   <button
                     onClick={() => {
@@ -300,13 +334,24 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
                       input.current?.focus();
                     }}
                     aria-label="Reuse message"
+                    title="Edit and resend"
                   >
-                    Reuse
+                    <UiIcon name="edit" size={15} />
                   </button>
                 </footer>
               </article>
             ))}
-            <p className="chat-connect-prompt">Connect a model to receive replies.</p>
+            <div className="chat-assistant-row">
+              <span className="chat-avatar" aria-hidden="true">
+                T
+              </span>
+              <p>
+                Connect a model to get replies.{' '}
+                <button type="button" onClick={() => setConnectionOpen(true)}>
+                  Model connections
+                </button>
+              </p>
+            </div>
           </div>
         )}
         <div ref={end} />
@@ -334,11 +379,6 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         </aside>
       )}
       <div className="chat-bottom">
-        <div className="chat-preview-note">
-          <button ref={connectionTrigger} onClick={() => setConnectionOpen(!connectionOpen)}>
-            Model connections
-          </button>
-        </div>
         {(error || storageError) && (
           <p className="chat-error" role="alert">
             {error || storageError}
@@ -500,7 +540,16 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
           </div>
         </form>
         <div className="chat-composer-hint">
-          <span>Local preview. Models are not connected.</span>
+          <span>
+            Local preview: messages stay on this device.{' '}
+            <button
+              ref={connectionTrigger}
+              type="button"
+              onClick={() => setConnectionOpen(!connectionOpen)}
+            >
+              Model connections
+            </button>
+          </span>
         </div>
       </div>
     </section>

@@ -774,7 +774,9 @@ function App() {
 
       {/* A read-only office gets no toolbar: launching, layout editing and every
           setting would be refused by the server anyway. */}
-      {!isMobile && !officeReadOnly && (
+      {/* The 3D office has its own toolbar (and Tara HQ its header), so the
+          old bottom bar only shows in the 2D office. */}
+      {!isMobile && !officeReadOnly && !voxelView && (
         <BottomToolbar
           isEditMode={editor.isEditMode}
           onToggleEditMode={editor.handleToggleEditMode}

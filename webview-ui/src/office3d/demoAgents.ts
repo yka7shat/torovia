@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { OfficeState } from '../office/engine/officeState.js';
 
@@ -75,13 +75,18 @@ function applyStatus(office: OfficeState, id: number, status: DemoStatus, text: 
   ch.bubbleTimer = STEP_SECONDS + 1;
 }
 
-/** Shows demo workers while `enabled` and no real agent is connected. */
-export function useDemoAgents(office: OfficeState, enabled: boolean): void {
+/**
+ * Shows demo workers while `enabled` and no real agent is connected.
+ * Returns whether they are showing right now.
+ */
+export function useDemoAgents(office: OfficeState, enabled: boolean): boolean {
+  const [showing, setShowing] = useState(false);
   useEffect(() => {
     if (!enabled) return;
     let step = 0;
     const remove = () => {
       for (const id of DEMO_IDS) if (office.characters.get(id)?.isDemo) office.removeAgent(id);
+      setShowing(false);
     };
     const tick = () => {
       if (hasRealAgents(office)) {
@@ -100,6 +105,7 @@ export function useDemoAgents(office: OfficeState, enabled: boolean): void {
         applyStatus(office, id, status, DEMO_PEOPLE[i].tasks[status]);
       });
       step++;
+      setShowing(true);
     };
     // Wait a moment first, so real agents that are reconnecting aren't covered up.
     const start = window.setTimeout(tick, 1500);
@@ -110,4 +116,5 @@ export function useDemoAgents(office: OfficeState, enabled: boolean): void {
       remove();
     };
   }, [office, enabled]);
+  return showing;
 }

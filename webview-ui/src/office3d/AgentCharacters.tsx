@@ -7,6 +7,7 @@ import {
   LinearFilter,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   PlaneGeometry,
   Sprite,
   SpriteMaterial,
@@ -52,6 +53,10 @@ interface Props {
   officeState: OfficeState;
   /** Each agent's tool calls, for the label ("Reading App.tsx", "Needs approval"). */
   agentTools: Record<number, ToolActivity[]>;
+  /** Tara HQ: an agent was clicked. */
+  onPick?: (id: number) => void;
+  /** Tara HQ: how many real agents are stuck or waiting for you (called on change). */
+  onAttention?: (count: number) => void;
 }
 
 /**
@@ -166,7 +171,8 @@ const FACING: Record<number, number> = {
  * while the 3D view is showing. Characters are managed directly (not through
  * React) so 60 updates a second don't re-render the page.
  */
-export function AgentCharacters({ officeState, agentTools }: Props) {
+export function AgentCharacters({ officeState, agentTools, onPick, onAttention }: Props) {
+  const attention = useRef(-1);
   const group = useRef<Group>(null);
   const tracked = useRef(new Map<number, Tracked>());
   const tools = useRef(agentTools);
@@ -204,6 +210,7 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
     if (officeState.greeter) characters.push(officeState.greeter);
 
     const seen = new Set<number>();
+    let needYou = 0;
     for (const ch of characters) {
       seen.add(ch.id);
       let entry = tracked.current.get(ch.id);
@@ -266,6 +273,7 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
       if (ch.isActive) entry.finished = false;
       else if (ch.bubbleType === 'waiting' && !ch.waitingAwaitingInput) entry.finished = true;
       const status = ch.isGreeter ? 'idle' : statusOf(ch, text, entry.finished);
+      if (!ch.isDemo && (status === 'stuck' || status === 'waiting')) needYou++;
       if (text !== entry.labelText || status !== entry.status) {
         entry.labelText = text;
         entry.status = status;
@@ -283,7 +291,9 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
       // Far away, tags grow so they can still be read.
       entry.rig.root.getWorldPosition(where.current);
       const distance = state.camera.position.distanceTo(where.current);
-      const grow = Math.min(VOXEL_LABEL_GROW_MAX, Math.max(1, distance / VOXEL_LABEL_GROW_FROM));
+      let grow = Math.min(VOXEL_LABEL_GROW_MAX, Math.max(1, distance / VOXEL_LABEL_GROW_FROM));
+      // Agents that need you get a bigger tag, so their name reads from afar.
+      if (entry.status === 'stuck' || entry.status === 'waiting') grow *= 1.5;
       entry.label.scale.set(entry.labelSize[0] * grow, entry.labelSize[1] * grow, 1);
       // The marker floats just above the tag, bobbing gently.
       const size = VOXEL_STATUS_MARKER_SIZE * grow;
@@ -295,6 +305,11 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
         Math.sin(time * 2.4 + ch.id) * 0.04;
     }
 
+    if (needYou !== attention.current) {
+      attention.current = needYou;
+      onAttention?.(needYou);
+    }
+
     for (const [id, entry] of tracked.current) {
       if (seen.has(id)) continue;
       parent.remove(entry.rig.root);
@@ -303,7 +318,24 @@ export function AgentCharacters({ officeState, agentTools }: Props) {
     }
   });
 
-  return <group ref={group} />;
+  return (
+    <group
+      ref={group}
+      onClick={(event) => {
+        if (!onPick) return;
+        // Walk up from the part that was hit to the character it belongs to.
+        for (let object = event.object as Object3D | null; object; object = object.parent) {
+          for (const [id, entry] of tracked.current) {
+            if (entry.rig.root === object) {
+              event.stopPropagation();
+              onPick(id);
+              return;
+            }
+          }
+        }
+      }}
+    />
+  );
 }
 
 /** Sit, walk, type or stand: work out the pose, then ease the model toward it. */

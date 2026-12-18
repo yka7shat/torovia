@@ -14,6 +14,8 @@ import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
+  SPOT_ZOOM_DEPTH,
+  SPOT_ZOOM_WIDTH,
   TERMINAL_SIDEBAR_WIDTH_PX,
   TILE_SIZE,
   VOXEL_BG_COLOR,
@@ -36,7 +38,9 @@ import { skyAt } from './dayNight.js';
 import { useDemoAgents } from './demoAgents.js';
 import { FurnitureInspector } from './FurnitureInspector.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
-import { SHOW_AGENTS_EVENT } from './officeEvents.js';
+import { NightRoomLights } from './NightRoomLights.js';
+import { NightSurroundings } from './NightSurroundings.js';
+import { NEW_AGENT_EVENT, OPEN_AGENT_EVENT, SHOW_AGENTS_EVENT } from './officeEvents.js';
 import { OfficeStyleMenu } from './OfficeStylePicker.js';
 import { OFFICE_STYLES, useOfficeStyle } from './officeStyleSetting.js';
 import { RealEnvironment } from './RealEnvironment.js';
@@ -47,6 +51,7 @@ import { RoomList } from './RoomList.js';
 import { officeRooms } from './rooms.js';
 import { RoomStudio } from './RoomStudio.js';
 import { Sky } from './Sky.js';
+import { StyleSnapshot } from './StyleSnapshot.js';
 import { getStyleTheme } from './styleTheme.js';
 import { TeamPanel } from './TeamPanel.js';
 import { moveOfficeTile, shiftOffice } from './tileOperations.js';
@@ -89,7 +94,9 @@ export function VoxelOffice({
   onLayoutEdit,
 }: VoxelOfficeProps) {
   // Demo workers while no real agent is connected, so the office isn't empty.
-  useDemoAgents(officeState, true);
+  const demoShowing = useDemoAgents(officeState, true);
+  // Real agents that are stuck or waiting for you (the Agents button's badge).
+  const [needYou, setNeedYou] = useState(0);
   const [editFurniture, setEditFurniture] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const tileEditorOpen = editMode && !!onLayoutEdit;
@@ -171,7 +178,22 @@ export function VoxelOffice({
     () => (followId === null ? null : { x: 0, z: 0, ...VOXEL_FOLLOW_FRAME }),
     [followId],
   );
-  const focus = followFocus ?? rooms.find((room) => room.label === focusLabel) ?? null;
+  // Tara HQ: a spot zoomed into by double-click or right-click (null: none).
+  const [spot, setSpot] = useState<{ x: number; z: number; n: number } | null>(null);
+  const spotFocus = useMemo(
+    () => (spot ? { x: spot.x, z: spot.z, width: SPOT_ZOOM_WIDTH, depth: SPOT_ZOOM_DEPTH } : null),
+    [spot],
+  );
+  const focus = followFocus ?? spotFocus ?? rooms.find((room) => room.label === focusLabel) ?? null;
+  const zoomToSpot = useCallback((x: number, z: number) => {
+    setFollowId(null);
+    setSpot((current) =>
+      // The same spot again: back out to the whole office.
+      current && Math.hypot(current.x - x, current.z - z) < 2
+        ? null
+        : { x, z, n: (current?.n ?? 0) + 1 },
+    );
+  }, []);
   const follow = useCallback(() => {
     if (followId === null) return null;
     const ch = officeState.characters.get(followId);
@@ -183,12 +205,18 @@ export function VoxelOffice({
   }, [followId, officeState, layout.cols, layout.rows, worldOrigin.x, worldOrigin.z]);
   const pickRoom = useCallback((label: string | null) => {
     setFollowId(null);
+    setSpot(null);
     setFocusLabel(label);
     setRoomsOpen(false);
   }, []);
 
   return (
-    <div className="absolute inset-0" data-testid="voxel-office">
+    <div
+      className="absolute inset-0"
+      data-testid="voxel-office"
+      // Right-click zooms into the office instead of opening the browser menu.
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <Canvas
         key={style}
         shadows="soft"
@@ -204,13 +232,31 @@ export function VoxelOffice({
           zoom={zoom}
           baseZoom={baseZoom}
           focus={focus}
-          focusKey={followId === null ? focusLabel : followId}
+          focusKey={followId !== null ? followId : spot ? `spot-${spot.n}` : focusLabel}
           follow={follow}
         />
         <RealEnvironment />
         <Sky size={size} onSunMoved={onSunMoved} bloom={bloom} vignette={vignette} />
         {!focus && <RoomLabels rooms={rooms} onPick={(room) => pickRoom(room.label)} />}
-        <group position={[-worldOrigin.x, 0, -worldOrigin.z]}>
+        <NightSurroundings size={size} />
+        <StyleSnapshot style={style} />
+        {getStyleTheme().realLights && (
+          <NightRoomLights rooms={rooms} width={bounds.width} depth={bounds.depth} />
+        )}
+        <group
+          position={[-worldOrigin.x, 0, -worldOrigin.z]}
+          onDoubleClick={(event) => {
+            if (tileEditorOpen) return;
+            event.stopPropagation();
+            zoomToSpot(event.point.x, event.point.z);
+          }}
+          onContextMenu={(event) => {
+            if (tileEditorOpen) return;
+            event.stopPropagation();
+            event.nativeEvent.preventDefault();
+            zoomToSpot(event.point.x, event.point.z);
+          }}
+        >
           <group
             position={
               tileEditorOpen && worldLayer === 'office' && dragTarget && dragRef.current
@@ -226,7 +272,17 @@ export function VoxelOffice({
               onPickFurniture={onLayoutEdit ? pickFurniture : undefined}
               selection={tileEditorOpen || editFurniture ? selection : undefined}
             />
-            <AgentCharacters officeState={officeState} agentTools={agentTools} />
+            <AgentCharacters
+              officeState={officeState}
+              agentTools={agentTools}
+              onAttention={setNeedYou}
+              onPick={(id) => {
+                // Follow the agent, and open its terminal beside the office.
+                setSpot(null);
+                setFollowId(id);
+                window.dispatchEvent(new CustomEvent(OPEN_AGENT_EVENT, { detail: id }));
+              }}
+            />
           </group>
           {tileEditorOpen && (
             <gridHelper
@@ -550,9 +606,28 @@ export function VoxelOffice({
             onClick={() => window.dispatchEvent(new Event(SHOW_AGENTS_EVENT))}
           >
             Agents
+            {needYou > 0 && (
+              <span className="office-tool-badge" title={`${needYou} need you`}>
+                {needYou}
+              </span>
+            )}
           </button>
         </div>
       </div>
+      {spot && (
+        <button className="office-spot-back" onClick={() => setSpot(null)}>
+          ← Whole office
+        </button>
+      )}
+      {demoShowing && (
+        <div className="office-demo-note" role="status">
+          <span className="office-demo-tag">Demo</span>
+          <span>These are demo workers. Your agents will appear here.</span>
+          <button onClick={() => window.dispatchEvent(new Event(NEW_AGENT_EVENT))}>
+            Start your first agent
+          </button>
+        </div>
+      )}
       <div
         className={`hq-voxel-left ${roomsOpen ? 'hq-rooms-open' : ''} absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none`}
       >
