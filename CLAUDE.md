@@ -2,7 +2,7 @@
 
 ## What we're building
 
-A 2D pixel-art office (Terraria-style side view, cute fantasy characters) where AI agents work as a marketing team. First users: indie game devs. Long-term vision: a "lens" over AI agents where each task is a room you can zoom into, and a shared office that co-founders can view together.
+A command center where people watch and manage their AI agents as characters in a customizable 3D voxel office, for solo founders, creators, agencies, builders and teams. Long-term vision: a "lens" over AI agents where each task is a room you can zoom into, and a shared office that co-founders can view together. The current goals and decisions are in `docs/GOALS.md`; it wins when notes disagree.
 
 ## About the owner
 
@@ -63,7 +63,7 @@ Not set up yet. When I'm ready, I'll invite them myself:
 
 ## Running Torovia on my Mac
 
-- The office starts automatically at login (macOS LaunchAgent `~/Library/LaunchAgents/com.torovia.office.plist`) on 127.0.0.1:3100, from `~/torovia/dist`. Keep it on 127.0.0.1 only.
+- The office starts automatically at login (macOS LaunchAgent `~/Library/LaunchAgents/com.torovia.office.plist`) on 127.0.0.1:3100, from `~/.codex/worktrees/tara-hq/torovia/dist` (branch `feature/tara-hq`). Keep it on 127.0.0.1 only.
 - After changing code: run `npm run build`, then restart it with `launchctl kickstart -k gui/$(id -u)/com.torovia.office`. Otherwise the old version keeps running.
 - The access token is a secret: never print it or commit it.
 
