@@ -197,7 +197,7 @@ function menuPanel(
 /** The phone's menu button, floating top-left over the office. */
 export function MobileMenuButton({ active, onClick }: { active: boolean; onClick: () => void }) {
   return (
-    <div className="absolute mobile-safe-top left-8 z-20 flex gap-6">
+    <div className="mobile-menu-button absolute mobile-safe-top left-8 z-20 flex gap-6">
       <Button
         size="icon_lg"
         variant={active ? 'active' : 'default'}

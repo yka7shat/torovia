@@ -44,6 +44,7 @@ import type { Character, ToolActivity } from '../office/types.js';
 import { CharacterState, Direction } from '../office/types.js';
 import { type AgentStatus, needsYou, STATUS_COLOR, statusOf } from './agentStatus.js';
 import { buildChibi, CHIBI_HIP, type ChibiRig } from './characterModel.js';
+import { type EdgeItem, edgeState } from './edgeStore.js';
 import { glowTexture } from './voxelTextures.js';
 
 interface Props {
@@ -329,6 +330,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
     }
 
     declutter(tracked.current, state.camera, state.size, where.current);
+    pointAtHidden(tracked.current, state.camera, state.size, where.current);
 
     for (const [id, entry] of tracked.current) {
       if (!seen.has(id)) continue;
@@ -585,6 +587,52 @@ function declutter(
       entry.label.position.y += ((lift / h) * worldHeight) / scale;
     }
   }
+}
+
+/** How far in from the canvas edge the arrows sit, in pixels. */
+const EDGE_INSET = 34;
+
+/**
+ * Tara HQ: for each agent that needs you but is off screen, where an arrow at
+ * the screen edge should point. Written to edgeState for EdgeArrows.
+ */
+function pointAtHidden(
+  tracked: Map<number, Tracked>,
+  camera: Camera,
+  size: { width: number; height: number },
+  scratch: Vector3,
+): void {
+  const items: EdgeItem[] = [];
+  const hw = size.width / 2;
+  const hh = size.height / 2;
+  for (const [id, entry] of tracked) {
+    if (!needsYou(entry.status) || !entry.rig.root.visible) continue;
+    entry.rig.root.getWorldPosition(scratch);
+    projected.copy(scratch).project(camera);
+    let x = projected.x * hw;
+    let y = -projected.y * hh;
+    // Behind the camera, the projection flips: point the other way.
+    if (projected.z > 1) {
+      x = -x;
+      y = -y;
+    }
+    const inside =
+      projected.z <= 1 && Math.abs(x) < hw - EDGE_INSET && Math.abs(y) < hh - EDGE_INSET;
+    if (inside) continue;
+    const reachX = hw - EDGE_INSET;
+    const reachY = hh - EDGE_INSET;
+    const t = Math.min(reachX / Math.max(Math.abs(x), 1e-3), reachY / Math.max(Math.abs(y), 1e-3));
+    items.push({
+      id,
+      name: entry.name,
+      status: entry.status,
+      x: hw + x * t,
+      y: hh + y * t,
+      angle: Math.atan2(y, x),
+    });
+  }
+  edgeState.items = items;
+  edgeState.key = items.map((item) => `${item.id}:${item.status}`).join('|');
 }
 
 function disposeEntry(entry: Tracked): void {

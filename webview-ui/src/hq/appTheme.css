@@ -1467,3 +1467,110 @@
     display: none;
   }
 }
+
+/* Tara HQ round 8: the phone's menu button and bottom bar in the same dark,
+   rounded style as the office toolbar. */
+.mobile-menu-button > button {
+  width: 40px !important;
+  height: 40px !important;
+  border: 1px solid #ffffff1f !important;
+  border-radius: 12px !important;
+  background: #1b1c1ee6 !important;
+  box-shadow: 0 6px 22px #0004 !important;
+  backdrop-filter: blur(10px);
+}
+.mobile-agent-bar {
+  border-top: 1px solid #ffffff14 !important;
+  background: #141416 !important;
+}
+.mobile-agent-bar .mobile-launch-button,
+.mobile-agent-bar .mobile-roster-button {
+  border: 1px solid #ffffff24 !important;
+  background: #232427 !important;
+  color: #ececec !important;
+}
+.mobile-agent-bar .mobile-launch-button {
+  border-radius: 12px 0 0 12px !important;
+}
+.mobile-agent-bar .mobile-roster-button {
+  border-left: 0 !important;
+  border-radius: 0 12px 12px 0 !important;
+}
+.mobile-agent-bar .mobile-launch-button:only-child {
+  border-radius: 12px !important;
+}
+.mobile-agent-bar .mobile-launch-button:not(:disabled) {
+  border-color: #fff !important;
+  background: #fff !important;
+  color: #141414 !important;
+}
+.mobile-agent-bar .mobile-launch-button:not(:disabled) + .mobile-roster-button {
+  border-color: #fff !important;
+  background: #e8e8e8 !important;
+  color: #141414 !important;
+}
+
+/* Edge arrows: agents that need you, off screen. */
+.torovia-office .office-edge-arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+}
+.torovia-office [data-testid='voxel-office'] .office-edge-arrows button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1.5px solid #ff8a3a !important;
+  border-radius: 999px;
+  background: #1b1c1ef0;
+  color: #f2f2f2;
+  font:
+    600 12px -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Inter,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 16px #0006;
+}
+.torovia-office .office-edge-arrows button span {
+  display: inline-block;
+  font-size: 13px;
+}
+.torovia-office [data-testid='voxel-office'] .office-needs-you-later {
+  align-self: center;
+  padding: 3px 8px;
+  border: 0 !important;
+  border-radius: 7px;
+  background: transparent;
+  color: #9a9a9a;
+  font:
+    500 11.5px -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Inter,
+    sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.torovia-office .office-needs-you li:hover .office-needs-you-later,
+.torovia-office .office-needs-you-later:focus-visible {
+  opacity: 1;
+}
+.torovia-office [data-testid='voxel-office'] .office-needs-you-later:hover {
+  background: #ffffff14;
+  color: #eee;
+}
+@media (hover: none) {
+  .torovia-office [data-testid='voxel-office'] .office-needs-you-later {
+    opacity: 1;
+  }
+}

@@ -47,6 +47,7 @@ import {
   tileTexture,
 } from './voxelTextures.js';
 import { buildWallGeometry } from './wallGeometry.js';
+import { WindowGlow } from './WindowGlow.js';
 import { mapByWorldPosition } from './worldUv.js';
 
 /**
@@ -97,6 +98,7 @@ export function VoxelRoom({
       ))}
       <RoomLights room={room} sunDirection={sunDirection} />
       <GlassPartitions room={room} />
+      <WindowGlow room={room} />
       <Rugs layout={layout} />
       <FurnitureVoxels
         layout={layout}

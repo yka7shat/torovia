@@ -4,6 +4,9 @@ import type { CrewAgent, NeedYouAgent } from './AgentCharacters.js';
 import { STATUS_COLOR, STATUS_WORDS } from './agentStatus.js';
 import { OPEN_AGENT_EVENT } from './officeEvents.js';
 
+/** How long "Later" hides a row. */
+const SNOOZE_MS = 10 * 60_000;
+
 /**
  * Tara HQ: the agents waiting on you, pinned in the corner of the office so a
  * blocked agent is never just a small tag among the desks. "Show" flies the
@@ -36,6 +39,14 @@ export function NeedsYouTray({
     if (!since.current.has(agent.id)) since.current.set(agent.id, now);
   }
   for (const id of [...since.current.keys()]) if (!seen.has(id)) since.current.delete(id);
+  // Snoozed rows hide for a while; they come back on their own.
+  const [snoozed, setSnoozed] = useState<ReadonlyMap<number, number>>(new Map());
+  const snooze = (id: number): void => {
+    const until = Date.now() + SNOOZE_MS;
+    setSnoozed((old) => new Map(old).set(id, until));
+    setNow(Date.now());
+  };
+  const showing = agents.filter((agent) => (snoozed.get(agent.id) ?? 0) <= now);
   // Tara HQ: the window title carries the count, so it shows from the Dock and tabs.
   const real = agents.filter((agent) => !agent.isDemo).length;
   useEffect(() => {
@@ -47,8 +58,8 @@ export function NeedsYouTray({
   }, [real]);
   const [teamOpen, setTeamOpen] = useState(false);
   if (agents.length === 0 && crew.length === 0) return null;
-  const calm = agents.length === 0;
-  const sorted = [...agents].sort(
+  const calm = showing.length === 0;
+  const sorted = [...showing].sort(
     (a, b) => (since.current.get(a.id) ?? 0) - (since.current.get(b.id) ?? 0),
   );
   const waited = (id: number) => {
@@ -78,7 +89,7 @@ export function NeedsYouTray({
           <>
             <span className="office-needs-you-pulse" aria-hidden />
             <strong>Needs you</strong>
-            <span className="office-needs-you-count">{agents.length}</span>
+            <span className="office-needs-you-count">{showing.length}</span>
           </>
         )}
         {allDemo && <span className="office-needs-you-demo">Demo</span>}
@@ -107,6 +118,14 @@ export function NeedsYouTray({
                   <em>{waited(agent.id)}</em>
                 </strong>
                 <small>{agent.text}</small>
+              </button>
+              <button
+                className="office-needs-you-later"
+                title="Hide for 10 minutes"
+                aria-label={`Snooze ${agent.name} for 10 minutes`}
+                onClick={() => snooze(agent.id)}
+              >
+                Later
               </button>
               {!agent.isDemo && (
                 <button

@@ -556,11 +556,13 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
               type="button"
               className="chat-model-button"
               aria-label="Choose model"
+              title={`Tara, using ${providerName[thread.provider]}`}
               aria-haspopup="dialog"
               aria-expanded={popup === 'models'}
               onClick={() => setPopup(popup === 'models' ? null : 'models')}
             >
-              {providerName[thread.provider]}
+              {/* Tara HQ: one name in the composer; the engine is in the menu. */}
+              Tara
               <UiIcon name="chevron" size={15} />
             </button>
             {popup === 'models' && (
@@ -569,7 +571,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
                 role="dialog"
                 aria-label="Choose chat model"
               >
-                <p>Model</p>
+                <p>Tara runs on</p>
                 {(['chatgpt', 'claude'] as const).map((id) => (
                   <button
                     type="button"
@@ -605,13 +607,13 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         </form>
         <div className="chat-composer-hint">
           <span>
-            Tara replies through Claude Code on this Mac.{' '}
+            Runs on this Mac.{' '}
             <button
               ref={connectionTrigger}
               type="button"
               onClick={() => setConnectionOpen(!connectionOpen)}
             >
-              Model connections
+              Connections
             </button>
           </span>
         </div>

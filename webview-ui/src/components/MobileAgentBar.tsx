@@ -97,7 +97,7 @@ export function MobileAgentBar({
     // iOS only claims the swipe gesture there. touch-pan-x: the bar scrolls
     // horizontally only; a vertical drag must not pan the page (iOS pans the
     // layout viewport while the keyboard is up).
-    <div className="relative shrink-0 bg-bg border-t-2 border-border touch-pan-x">
+    <div className="mobile-agent-bar relative shrink-0 bg-bg border-t-2 border-border touch-pan-x">
       <PhoneCharacterPicker
         isOpen={menus.isRosterOpen}
         containerRef={menus.rosterRef}
@@ -124,8 +124,9 @@ export function MobileAgentBar({
               title={
                 canLaunch ? 'Launch agent' : (launchUnavailableReason ?? 'Terminal unavailable')
               }
+              aria-label="New agent"
               style={{ width: AGENT_CARD_HEIGHT_PX, height: AGENT_CARD_HEIGHT_PX }}
-              className={`flex items-center justify-center border-2 rounded-none select-none ${
+              className={`mobile-launch-button flex items-center justify-center border-2 rounded-none select-none ${
                 canLaunch
                   ? 'bg-accent border-accent text-white cursor-pointer active:bg-accent-bright'
                   : 'bg-btn-bg border-border text-text-muted cursor-default opacity-(--btn-disabled-opacity)'
@@ -143,7 +144,7 @@ export function MobileAgentBar({
                 title={menus.isRosterOpen ? 'Hide roster' : 'Roster'}
                 // Enabled even when nothing can launch: a pick then edits.
                 style={{ width: ROSTER_ARROW_WIDTH_PX, height: AGENT_CARD_HEIGHT_PX }}
-                className={`flex items-center justify-center border-2 border-l-bg/40 rounded-none select-none cursor-pointer ${
+                className={`mobile-roster-button flex items-center justify-center border-2 border-l-bg/40 rounded-none select-none cursor-pointer ${
                   canLaunch
                     ? 'bg-accent border-accent text-white active:bg-accent-bright'
                     : 'bg-btn-bg border-border text-text-muted'

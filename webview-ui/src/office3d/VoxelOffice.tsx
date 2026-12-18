@@ -45,6 +45,7 @@ import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
 import { useDemoAgents } from './demoAgents.js';
+import { EdgeArrows } from './EdgeArrows.js';
 import { FurnitureInspector } from './FurnitureInspector.js';
 import type { FurnitureSelection } from './furniturePlacement.js';
 import { NeedsYouTray } from './NeedsYouTray.js';
@@ -670,6 +671,13 @@ export function VoxelOffice({
           <TimePanel />
         </div>
       </div>
+      <EdgeArrows
+        onShow={(id) => {
+          setRoomsOpen(false);
+          setFollowId(id);
+          setPickedId(id);
+        }}
+      />
       <NeedsYouTray
         agents={needYouAgents}
         crew={crew}

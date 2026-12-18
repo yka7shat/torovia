@@ -22,11 +22,11 @@ Status key: ✅ done this round · ◐ partly done · ⬜ open · ✋ skipped on
 | A4 | The agent card collided with the View menu | ✅ Card and menus are now one popup at a time. |
 | A5 | Agent tags too small to scan (all four critics) | ✋ You asked for smaller, name-only tags. Your call. A middle option: 12px minimum on screen. |
 | A6 | No overview of all agents in the office (a "crew strip") | ✅ Round 7: "Everyone (n)" in the tray: dot, name, status, needs-you first. When nobody needs you the tray becomes "Your team". |
-| A7 | Agents off screen are invisible when zoomed in | ⬜ [M] Edge arrows pointing to agents that need you. |
+| A7 | Agents off screen are invisible when zoomed in | ✅ Round 8: an arrow pill at the screen edge for each off-screen agent that needs you; click to fly there. |
 | A8 | The card is thin: no "waiting since", and the question is not prominent | ✅ The tray shows wait time. Round 7: when an agent asks, the card leads with the question and a full-width "Answer in terminal". |
-| A9 | Tray can't be snoozed; covers the NE rooms | ⬜ [S] Snooze 10 min per row; collapse to a pill after 5 s. |
+| A9 | Tray can't be snoozed; covers the NE rooms | ✅ Round 8: "Later" hides a row for 10 minutes. The header still folds the tray. |
 | A10 | Approve / Deny from the tray | ✋ Needs a backend permission API. Approve in the terminal for now. |
-| A11 | Agents look identical from above | ⬜ [S] A stable accent per agent on its tag border, plus initials. |
+| A11 | Agents look identical from above | ✋ Agents already wear distinct clothing colours; a second accent on the tags would fight the status colours. |
 
 ## App UI
 
@@ -57,17 +57,17 @@ Status key: ✅ done this round · ◐ partly done · ⬜ open · ✋ skipped on
 | R5 | Exterior unfinished: flat grass, clone trees, bare wall base | ◐ Round 7: tree sizes now vary 0.6–1.55×. ⬜ Contact shadows, a hedge strip, a car park. Grass colour stays (colour rule). |
 | R6 | Lamp dots look like noise by day | ✅ Round 7: bulbs are their own mesh; unlit by day, they glow at night. |
 | R7 | Four styles too close (Minimal, Realistic and Clay look like twins) | ◐ Round 7: Realistic gets a deeper grade (contrast, AO, bloom, vignette); Clay gets wide soft AO and a lifted matte grade. ⬜ Blocky posterised shading. |
-| R8 | Walls read as one white line | ⬜ [S] A darker top edge, or an AO line at the floor. |
-| R9 | Blue-white checker strip around the wall base at night | ⬜ [S] Look into it; it reads as an artefact. |
+| R8 | Walls read as one white line | ✋ A darker wall top is a colour change (rule). Night window glow now breaks up the outer walls. |
+| R9 | Blue-white checker strip around the wall base at night | ✅ Round 8: it was the outer windows going dark. They now glow warm at night, as if lit from inside. |
 
 ## Brand and first impression
 
 | # | Item | Status |
 |---|---|---|
 | B1 | No hero and no single next step on first run | ✅ Round 7: a one-time welcome card over the office: Start an agent, or Look around first. |
-| B2 | Model and provider names leak ("Claude", "Claude Code on this Mac") | ⬜ [S] Picker shows "Tara · Fast / Smart"; providers move to Settings. |
+| B2 | Model and provider names leak ("Claude", "Claude Code on this Mac") | ✅ Round 8: the composer says "Tara"; the engine shows only inside the menu ("Tara runs on"). The hint reads "Runs on this Mac · Connections". There is no Fast/Smart split in the backend, so none is invented. |
 | B3 | No moment of delight | ⬜ [L] A camera ease-in on load, desks pulse on tray hover; respect reduced motion. |
-| B4 | Phone view crowded | ◐ The tray is folded on phones; Round 7 hides the clock there. ⬜ Remove the old ☰ menu and the bottom +/^ dock on phone. |
+| B4 | Phone view crowded | ✅ Tray folded and clock hidden on phones. Round 8: the ☰ menu and bottom +/^ bar keep their jobs (Settings, conversations, launching agents) but now match the dark rounded toolbar. |
 
 ## Kept, as every critic recommended
 
