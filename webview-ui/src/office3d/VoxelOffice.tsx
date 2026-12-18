@@ -40,6 +40,7 @@ import type { OfficeState } from '../office/engine/officeState.js';
 import type { OfficeLayout, ToolActivity } from '../office/types.js';
 import type { NeedYouAgent } from './AgentCharacters.js';
 import { AgentCharacters } from './AgentCharacters.js';
+import { AgentWorkCard } from './AgentWorkCard.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
@@ -49,7 +50,7 @@ import type { FurnitureSelection } from './furniturePlacement.js';
 import { NeedsYouTray } from './NeedsYouTray.js';
 import { NightRoomLights } from './NightRoomLights.js';
 import { NightSurroundings } from './NightSurroundings.js';
-import { NEW_AGENT_EVENT, OPEN_AGENT_EVENT, SHOW_AGENTS_EVENT } from './officeEvents.js';
+import { NEW_AGENT_EVENT, SHOW_AGENTS_EVENT } from './officeEvents.js';
 import { OfficeStyleMenu } from './OfficeStylePicker.js';
 import { useOfficeStyle } from './officeStyleSetting.js';
 import { RealEnvironment } from './RealEnvironment.js';
@@ -198,6 +199,8 @@ export function VoxelOffice({
   const [focusLabel, setFocusLabel] = useState<string | null>(null);
   // The agent the camera follows (null: no one). Picking a room stops following.
   const [followId, setFollowId] = useState<number | null>(null);
+  // Tara HQ: the agent whose work card is open (you clicked it).
+  const [pickedId, setPickedId] = useState<number | null>(null);
   const followFocus = useMemo(
     () => (followId === null ? null : { x: 0, z: 0, ...VOXEL_FOLLOW_FRAME }),
     [followId],
@@ -301,10 +304,11 @@ export function VoxelOffice({
               agentTools={agentTools}
               onNeedYou={setNeedYouAgents}
               onPick={(id) => {
-                // Follow the agent, and open its terminal beside the office.
+                // Follow the agent and show what it is doing.
                 setSpot(null);
+                setRoomsOpen(false);
                 setFollowId(id);
-                window.dispatchEvent(new CustomEvent(OPEN_AGENT_EVENT, { detail: id }));
+                setPickedId(id);
               }}
             />
           </group>
@@ -642,7 +646,25 @@ export function VoxelOffice({
           <TimePanel />
         </div>
       </div>
-      <NeedsYouTray agents={needYouAgents} onShow={(id) => setFollowId(id)} />
+      <NeedsYouTray
+        agents={needYouAgents}
+        onShow={(id) => {
+          setRoomsOpen(false);
+          setFollowId(id);
+          setPickedId(id);
+        }}
+      />
+      {pickedId !== null && (
+        <AgentWorkCard
+          agentId={pickedId}
+          officeState={officeState}
+          agentTools={agentTools}
+          onClose={() => {
+            setPickedId(null);
+            setFollowId(null);
+          }}
+        />
+      )}
       {onZoomChange && (
         <div className="office-zoom" role="group" aria-label={`Zoom ${zoom}x`}>
           <button

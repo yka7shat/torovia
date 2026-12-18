@@ -1041,14 +1041,12 @@ export const VOXEL_SHOE_COLOR = '#3a2a22';
 /** Floating status label above each agent. */
 export const VOXEL_LABEL_BG = '#141619';
 export const VOXEL_LABEL_TEXT = '#ffffff';
-/** Second line of a tag (the activity), quieter than the name. */
-export const VOXEL_LABEL_SUBTEXT = '#c9ccd1';
 export const VOXEL_LABEL_ALERT = '#ffb347';
 export const VOXEL_LABEL_FONT =
   "600 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
 /** Label height above the floor (blocks) and its size. */
 export const VOXEL_LABEL_HEIGHT = 1.75;
-export const VOXEL_LABEL_SCALE = 0.0072;
+export const VOXEL_LABEL_SCALE = 0.0056;
 /** Walk animation: leg swing speed and size. */
 export const VOXEL_WALK_SWING_SPEED = 9;
 export const VOXEL_WALK_SWING = 0.45;
@@ -1276,7 +1274,7 @@ export const VOXEL_ROOM_LABEL_FONT =
   "600 40px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
 /** Label height above the floor, and its size (world blocks per canvas pixel). */
 export const VOXEL_ROOM_LABEL_HEIGHT = 2.55;
-export const VOXEL_ROOM_LABEL_SCALE = 0.0095;
+export const VOXEL_ROOM_LABEL_SCALE = 0.0062;
 
 // ── Torovia 3D: agent status (glow under the feet, dot on the tag) ──
 export const VOXEL_STATUS_WORKING_COLOR = '#5fb8ff';

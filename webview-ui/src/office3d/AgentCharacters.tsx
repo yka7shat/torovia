@@ -26,18 +26,13 @@ import {
   VOXEL_LABEL_GROW_MAX,
   VOXEL_LABEL_HEIGHT,
   VOXEL_LABEL_SCALE,
-  VOXEL_LABEL_SUBTEXT,
   VOXEL_LABEL_TEXT,
   VOXEL_SEAT_HEIGHT,
-  VOXEL_STATUS_APPROVAL_COLOR,
-  VOXEL_STATUS_DONE_COLOR,
   VOXEL_STATUS_HALO_RADIUS,
   VOXEL_STATUS_HALO_STRENGTH,
   VOXEL_STATUS_MARKER_CORE,
   VOXEL_STATUS_MARKER_RING,
   VOXEL_STATUS_MARKER_SIZE,
-  VOXEL_STATUS_WAITING_COLOR,
-  VOXEL_STATUS_WORKING_COLOR,
   VOXEL_SUBAGENT_SCALE,
   VOXEL_TURN_SPEED,
   VOXEL_TYPE_SPEED,
@@ -47,6 +42,7 @@ import { getActivityText } from '../office/components/activityText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { Character, ToolActivity } from '../office/types.js';
 import { CharacterState, Direction } from '../office/types.js';
+import { type AgentStatus, needsYou, STATUS_COLOR, statusOf } from './agentStatus.js';
 import { buildChibi, CHIBI_HIP, type ChibiRig } from './characterModel.js';
 import { glowTexture } from './voxelTextures.js';
 
@@ -60,12 +56,7 @@ interface Props {
   onNeedYou?: (agents: NeedYouAgent[]) => void;
 }
 
-/**
- * What an agent is up to, shown three ways: the glow under it, the coloured
- * marker over its head and the dot on its tag. Working (blue), waiting for you
- * (yellow), stuck: needs your approval (orange), done: turn finished (green).
- */
-type Status = 'working' | 'waiting' | 'stuck' | 'done' | 'idle';
+type Status = AgentStatus;
 
 /** An agent that needs you, for the Needs you tray. */
 export interface NeedYouAgent {
@@ -75,19 +66,6 @@ export interface NeedYouAgent {
   status: 'stuck' | 'waiting';
   isDemo: boolean;
 }
-
-/** Statuses that need the user: loud tags, a pulse, and a row in the tray. */
-function needsYou(status: Status): status is 'stuck' | 'waiting' {
-  return status === 'stuck' || status === 'waiting';
-}
-
-const STATUS_COLOR: Record<Status, string | null> = {
-  working: VOXEL_STATUS_WORKING_COLOR,
-  waiting: VOXEL_STATUS_WAITING_COLOR,
-  stuck: VOXEL_STATUS_APPROVAL_COLOR,
-  done: VOXEL_STATUS_DONE_COLOR,
-  idle: null,
-};
 
 interface Tracked {
   rig: ChibiRig;
@@ -144,14 +122,6 @@ const REST: PoseValues = {
 const STRIDE_PER_BLOCK = 7;
 /** How fast a pose eases toward its target (higher: snappier). */
 const POSE_EASE = 10;
-
-function statusOf(ch: Character, text: string, finished: boolean): Status {
-  if (ch.bubbleType === 'permission' || text === 'Needs approval') return 'stuck';
-  if (ch.bubbleType === 'waiting' && ch.waitingAwaitingInput) return 'waiting';
-  if (ch.isActive) return 'working';
-  if (ch.bubbleType === 'waiting' || finished) return 'done';
-  return 'idle';
-}
 
 /** One soft round marker, tinted per agent by its status colour. */
 let markerTexture: CanvasTexture | null = null;
@@ -310,10 +280,13 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou }: 
       if (needsYou(status)) {
         needYou.push({ id: ch.id, name, text, status, isDemo: !!ch.isDemo });
       }
-      if (text !== entry.labelText || status !== entry.status) {
-        entry.labelText = text;
+      // The tag shows just the name (the greeter says hello); click the agent
+      // for what it is doing.
+      const tag = name || text;
+      if (tag !== entry.labelText || status !== entry.status) {
+        entry.labelText = tag;
         entry.status = status;
-        entry.labelSize = drawLabel(entry.label, name, text, status);
+        entry.labelSize = drawLabel(entry.label, tag, status);
         const color = STATUS_COLOR[status];
         entry.halo.visible = color !== null;
         entry.marker.visible = color !== null;
@@ -329,7 +302,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou }: 
       const distance = state.camera.position.distanceTo(where.current);
       let grow = Math.min(VOXEL_LABEL_GROW_MAX, Math.max(1, distance / VOXEL_LABEL_GROW_FROM));
       // Agents that need you get a bigger tag, so their name reads from afar.
-      if (needsYou(entry.status)) grow *= 1.35;
+      if (needsYou(entry.status)) grow *= 1.15;
       entry.grow = grow;
       entry.label.scale.set(entry.labelSize[0] * grow, entry.labelSize[1] * grow, 1);
       // Their glow pulses so the eye finds them first.
@@ -496,32 +469,26 @@ function pose(
 }
 
 /**
- * A dark tag over the agent: a status dot, the name in white and what it is
- * doing in grey. Agents that need you get a border in their status colour and
- * a longer line of text. Returns the tag's size in world blocks.
+ * A small dark name tag over the agent with a status dot. Agents that need you
+ * get a border in their status colour. Returns the tag's size in world blocks.
  */
-function drawLabel(label: Sprite, name: string, text: string, status: Status): [number, number] {
+function drawLabel(label: Sprite, name: string, status: Status): [number, number] {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return [1, 1];
   const loud = needsYou(status);
-  const limit = loud ? 40 : 26;
-  const detail = text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+  const shown = name.length > 18 ? `${name.slice(0, 17)}…` : name;
   const dotColor = STATUS_COLOR[status];
   const dot = dotColor ? 14 : 0;
   const pad = 16;
   const gap = 10;
   ctx.font = VOXEL_LABEL_FONT;
-  const nameWidth = name ? ctx.measureText(name).width : 0;
-  const sep = name && detail ? '  ' : '';
-  const detailWidth = ctx.measureText(sep + detail).width;
-  const width = Math.ceil(pad * 2 + (dot ? dot + gap : 0) + nameWidth + detailWidth);
+  const width = Math.ceil(pad * 2 + (dot ? dot + gap : 0) + ctx.measureText(shown).width);
   const height = 48;
   canvas.width = width;
   canvas.height = height;
-  const radius = height / 2;
   ctx.beginPath();
-  ctx.roundRect(1, 1, width - 2, height - 2, radius - 1);
+  ctx.roundRect(1, 1, width - 2, height - 2, height / 2 - 1);
   ctx.globalAlpha = 0.92;
   ctx.fillStyle = VOXEL_LABEL_BG;
   ctx.fill();
@@ -541,13 +508,8 @@ function drawLabel(label: Sprite, name: string, text: string, status: Status): [
   }
   ctx.font = VOXEL_LABEL_FONT;
   ctx.textBaseline = 'middle';
-  if (name) {
-    ctx.fillStyle = VOXEL_LABEL_TEXT;
-    ctx.fillText(name, x, height / 2 + 1);
-    x += nameWidth;
-  }
-  ctx.fillStyle = loud && dotColor ? dotColor : VOXEL_LABEL_SUBTEXT;
-  ctx.fillText(sep + detail, x, height / 2 + 1);
+  ctx.fillStyle = VOXEL_LABEL_TEXT;
+  ctx.fillText(shown, x, height / 2 + 1);
 
   const material = label.material;
   material.map?.dispose();
