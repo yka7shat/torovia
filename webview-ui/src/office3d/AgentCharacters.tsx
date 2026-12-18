@@ -20,6 +20,8 @@ import {
   MATRIX_EFFECT_DURATION_SEC,
   MAX_DELTA_TIME_SEC,
   TILE_SIZE,
+  VOXEL_CHARACTER_SCALE,
+  VOXEL_CHARACTER_SHADOW,
   VOXEL_LABEL_BG,
   VOXEL_LABEL_FONT,
   VOXEL_LABEL_GROW_FROM,
@@ -43,7 +45,7 @@ import type { OfficeState } from '../office/engine/officeState.js';
 import type { Character, ToolActivity } from '../office/types.js';
 import { CharacterState, Direction } from '../office/types.js';
 import { type AgentStatus, needsYou, STATUS_COLOR, statusOf } from './agentStatus.js';
-import { buildChibi, CHIBI_HIP, type ChibiRig } from './characterModel.js';
+import { buildChibi, CHIBI_HIP, type ChibiRig, providerLook } from './characterModel.js';
 import { type EdgeItem, edgeState } from './edgeStore.js';
 import { glowTexture } from './voxelTextures.js';
 
@@ -65,6 +67,8 @@ type Status = AgentStatus;
 export interface CrewAgent {
   id: number;
   name: string;
+  /** The AI company running it ('claude', 'codex', ...), if known. */
+  providerId?: string;
   text: string;
   status: AgentStatus;
   isDemo: boolean;
@@ -180,11 +184,24 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
   const tools = useRef(agentTools);
   tools.current = agentTools;
   // One soft glow shape for every agent's status halo.
-  const halo = useRef<{ geometry: PlaneGeometry; texture: CanvasTexture } | null>(null);
+  const halo = useRef<{
+    geometry: PlaneGeometry;
+    texture: CanvasTexture;
+    shadow: MeshBasicMaterial;
+  } | null>(null);
   if (!halo.current) {
+    const texture = glowTexture();
     halo.current = {
       geometry: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      texture: glowTexture(),
+      texture,
+      // Tara HQ: a soft dark spot under every character, so it sits on the floor.
+      shadow: new MeshBasicMaterial({
+        map: texture,
+        color: VOXEL_CHARACTER_SHADOW,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+      }),
     };
   }
   const where = useRef(new Vector3());
@@ -197,6 +214,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       map.clear();
       shared?.geometry.dispose();
       shared?.texture.dispose();
+      shared?.shadow.dispose();
     };
   }, []);
 
@@ -218,7 +236,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       seen.add(ch.id);
       let entry = tracked.current.get(ch.id);
       if (!entry) {
-        const rig = buildChibi(ch.palette, ch.repeat);
+        const rig = buildChibi(ch.palette, ch.repeat, ch.providerId);
         // toneMapped off: the tag keeps its true dark colour instead of being
         // washed toward lavender by the scene's tone mapping and grade.
         const label = new Sprite(
@@ -237,6 +255,11 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
         );
         glow.scale.set(VOXEL_STATUS_HALO_RADIUS * 2, 1, VOXEL_STATUS_HALO_RADIUS * 2);
         glow.position.y = 0.045;
+        const contact = new Mesh(shared.geometry, shared.shadow);
+        contact.scale.set(0.8, 1, 0.8);
+        contact.position.y = 0.02;
+        contact.renderOrder = 1;
+        rig.root.add(contact);
         glow.renderOrder = 1;
         glow.visible = false;
         rig.root.add(glow);
@@ -291,7 +314,16 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       const status = ch.isGreeter ? 'idle' : statusOf(ch, text, entry.finished);
       entry.name = name;
       entry.isDemo = !!ch.isDemo;
-      if (!ch.isGreeter) crew.push({ id: ch.id, name, text, status, isDemo: !!ch.isDemo });
+      if (!ch.isGreeter) {
+        crew.push({
+          id: ch.id,
+          name,
+          text,
+          status,
+          isDemo: !!ch.isDemo,
+          providerId: ch.providerId,
+        });
+      }
       if (needsYou(status)) {
         needYou.push({ id: ch.id, name, text, status, isDemo: !!ch.isDemo });
       }
@@ -301,7 +333,12 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       if (tag !== entry.labelText || status !== entry.status) {
         entry.labelText = tag;
         entry.status = status;
-        entry.labelSize = drawLabel(entry.label, tag, status);
+        entry.labelSize = drawLabel(
+          entry.label,
+          tag,
+          status,
+          ch.isGreeter ? undefined : providerLook(ch.providerId).tag,
+        );
         const color = STATUS_COLOR[status];
         entry.halo.visible = color !== null;
         entry.marker.visible = color !== null;
@@ -318,10 +355,11 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       let grow = Math.min(VOXEL_LABEL_GROW_MAX, Math.max(1, distance / VOXEL_LABEL_GROW_FROM));
       // Agents that need you get a bigger tag, so their name reads from afar.
       if (needsYou(entry.status)) grow *= 1.15;
-      entry.grow = grow;
-      entry.label.scale.set(entry.labelSize[0] * grow, entry.labelSize[1] * grow, 1);
+      // The character is drawn bigger (VOXEL_CHARACTER_SCALE); its tag must not be.
+      entry.grow = grow / VOXEL_CHARACTER_SCALE;
+      entry.label.scale.set(entry.labelSize[0] * entry.grow, entry.labelSize[1] * entry.grow, 1);
       // Their glow pulses so the eye finds them first.
-      const pulse = needsYou(entry.status) ? 1 + 0.25 * Math.sin(time * 4 + ch.id) : 1;
+      const pulse = needsYou(entry.status) ? 1 + 0.22 * Math.sin(time * 2.2 + ch.id) : 1;
       entry.halo.scale.set(
         VOXEL_STATUS_HALO_RADIUS * 2 * pulse,
         1,
@@ -336,7 +374,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       if (!seen.has(id)) continue;
       // The marker floats just above the tag, bobbing gently; it beats for
       // agents that need you.
-      const beat = needsYou(entry.status) ? 1 + 0.18 * Math.sin(time * 5 + id) : 1;
+      const beat = needsYou(entry.status) ? 1 + 0.14 * Math.sin(time * 2.6 + id) : 1;
       const size = VOXEL_STATUS_MARKER_SIZE * entry.grow * beat;
       entry.marker.scale.set(size, size, 1);
       entry.marker.position.y =
@@ -347,7 +385,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
     }
 
     const key = needYou.map((a) => `${a.id}:${a.status}:${a.text}`).join('|');
-    const crewNow = crew.map((a) => `${a.id}:${a.status}:${a.text}`).join('|');
+    const crewNow = crew.map((a) => `${a.id}:${a.status}:${a.text}:${a.providerId}`).join('|');
     if (crewNow !== crewKey.current) {
       crewKey.current = crewNow;
       onCrew?.(crew);
@@ -416,7 +454,8 @@ function pose(
   // Phase offset per agent, so a room of agents doesn't move in lockstep.
   const phase = ch.id * 1.7;
   const goal: PoseValues = { ...REST };
-  goal.breathe = 1 + Math.sin(time * 1.6 + phase) * 0.012;
+  // Breathing: a slow 3% rise, kept volume-neutral below (wider when shorter).
+  goal.breathe = 1 + Math.sin(time * 1.6 + phase) * 0.03;
 
   if (walking) {
     const swing = Math.sin(entry.stride);
@@ -430,17 +469,18 @@ function pose(
     goal.sway = Math.sin(entry.stride) * 0.035;
     goal.headX = -0.04;
   } else if (seated) {
-    goal.bodyY = VOXEL_SEAT_HEIGHT - CHIBI_HIP + 0.02;
+    goal.bodyY = VOXEL_SEAT_HEIGHT / VOXEL_CHARACTER_SCALE - CHIBI_HIP + 0.02;
     goal.legL = -Math.PI / 2;
     goal.legR = -Math.PI / 2;
     if (typing) {
       // Typing comes in bursts: quick alternating taps, then a short pause to read.
       const burst = Math.sin(time * 0.9 + phase) > -0.35 ? 1 : 0;
-      const tap = Math.sin(time * VOXEL_TYPE_SPEED * 1.4 + phase) * 0.07 * burst;
+      const tap = Math.sin(time * VOXEL_TYPE_SPEED * 1.4 + phase) * 0.22 * burst;
       goal.armL = -1.28 + tap;
       goal.armR = -1.28 - tap;
       goal.lean = 0.08;
-      goal.headX = 0.14 + (1 - burst) * 0.05;
+      // A small nod while typing, a look up between bursts.
+      goal.headX = 0.14 + (1 - burst) * 0.05 + Math.sin(time * 5 + phase) * 0.04 * burst;
       goal.headY = (1 - burst) * Math.sin(time * 0.5 + phase) * 0.15;
     } else {
       // Waiting at the desk: lean back, hands in the lap, glance around.
@@ -469,16 +509,19 @@ function pose(
   rig.body.position.y = shown.bodyY;
   rig.body.rotation.x = shown.lean;
   rig.body.rotation.z = shown.sway;
-  rig.body.scale.y = shown.breathe;
+  rig.body.scale.set(1 / Math.sqrt(shown.breathe), shown.breathe, 1 / Math.sqrt(shown.breathe));
   rig.leftLeg.rotation.x = shown.legL;
   rig.rightLeg.rotation.x = shown.legR;
+  // Knees: bend fully when the thigh is forward (sitting), a little on each step.
+  rig.leftShin.rotation.x = Math.min(Math.PI / 2, Math.max(0, -shown.legL * 1.0));
+  rig.rightShin.rotation.x = Math.min(Math.PI / 2, Math.max(0, -shown.legR * 1.0));
   rig.leftArm.rotation.x = shown.armL;
   rig.rightArm.rotation.x = shown.armR;
   rig.head.rotation.x = shown.headX;
   rig.head.rotation.y = shown.headY;
 
   // Appear / disappear effect, and helpers drawn a bit smaller.
-  let scale = ch.isSubagent ? VOXEL_SUBAGENT_SCALE : 1;
+  let scale = VOXEL_CHARACTER_SCALE * (ch.isSubagent ? VOXEL_SUBAGENT_SCALE : 1);
   if (ch.matrixEffect) {
     const progress = Math.min(1, ch.matrixEffectTimer / MATRIX_EFFECT_DURATION_SEC);
     // Ease out: pop up quickly, settle gently.
@@ -486,14 +529,15 @@ function pose(
     scale *= ch.matrixEffect === 'spawn' ? eased : 1 - eased;
   }
   rig.root.scale.setScalar(Math.max(scale, 0.001));
-  entry.label.position.y = VOXEL_LABEL_HEIGHT + (seated ? VOXEL_SEAT_HEIGHT - CHIBI_HIP : 0);
+  entry.label.position.y =
+    (VOXEL_LABEL_HEIGHT + (seated ? VOXEL_SEAT_HEIGHT - CHIBI_HIP : 0)) / VOXEL_CHARACTER_SCALE;
 }
 
 /**
  * A small dark name tag over the agent with a status dot. Agents that need you
  * get a border in their status colour. Returns the tag's size in world blocks.
  */
-function drawLabel(label: Sprite, name: string, status: Status): [number, number] {
+function drawLabel(label: Sprite, name: string, status: Status, accent?: string): [number, number] {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return [1, 1];
@@ -517,6 +561,11 @@ function drawLabel(label: Sprite, name: string, status: Status): [number, number
   if (loud && dotColor) {
     ctx.lineWidth = 3;
     ctx.strokeStyle = dotColor;
+    ctx.stroke();
+  } else if (accent) {
+    // Tara HQ: a thin edge in the AI company's colour (Claude, OpenAI...).
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = accent;
     ctx.stroke();
   }
   let x = pad;
@@ -562,7 +611,7 @@ function declutter(
   cameraUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   const placed: Array<[number, number, number, number]> = [];
   for (const entry of entries) {
-    const worldHeight = entry.labelSize[1] * entry.grow;
+    const worldHeight = entry.labelSize[1] * entry.grow * (entry.rig.root.scale.y || 1);
     entry.label.getWorldPosition(scratch);
     projected.copy(scratch).project(camera);
     if (projected.z > 1) continue;

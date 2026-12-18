@@ -47,6 +47,18 @@ const WHEEL_RATE = 0.0016;
  * then glides there a little each frame instead of jumping. The + / − buttons
  * and the mouse wheel zoom; dragging moves the camera around the office.
  */
+/** Round 9: the load fly-in starts this much further out, turned by this much. */
+const FLY_IN_DISTANCE = 1.7;
+const FLY_IN_TURN = 0.45;
+const UP = new Vector3(0, 1, 0);
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 export function CameraRig({
   mode,
   editing = false,
@@ -169,10 +181,16 @@ export function CameraRig({
     if (followed) goalTarget.set(followed.x, goal.target.y, followed.z).add(pan.current);
     else goalTarget.copy(goal.target).add(pan.current);
     goalPosition.copy(goal.offset).divideScalar(wheel.current).add(goalTarget);
-    // First frame: start right at the goal (no glide in from nowhere).
+    // First frame: round 9 fly-in. Start further out and turned a little,
+    // then the usual glide brings the camera in. Reduced motion: start at the goal.
     if (!target.current) {
       target.current = goalTarget.clone();
-      camera.position.copy(goalPosition);
+      if (prefersReducedMotion()) camera.position.copy(goalPosition);
+      else {
+        const offset = goalPosition.clone().sub(goalTarget);
+        offset.applyAxisAngle(UP, FLY_IN_TURN).multiplyScalar(FLY_IN_DISTANCE);
+        camera.position.copy(goalTarget).add(offset);
+      }
     }
     // Ease toward the goal: the same share of the remaining gap each second.
     const t = 1 - Math.exp(-VOXEL_CAMERA_GLIDE_SPEED * dt);

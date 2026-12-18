@@ -473,6 +473,9 @@ export function useExtensionMessages(
             os.setHeadless(id, true);
           }
         }
+        // Tara HQ: which AI company runs it, for the colour code in the office.
+        const created = os.characters.get(id);
+        if (created && typeof msg.providerId === 'string') created.providerId = msg.providerId;
         saveAgentSeats(os);
       } else if (msg.type === 'agentClosed') {
         setAgentInfo((current) => {

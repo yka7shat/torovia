@@ -996,6 +996,18 @@ export const VOXEL_SCREEN_POOL_STRENGTH = 0.28;
 export const VOXEL_PAPER_COLOR = '#f4f1e8';
 export const VOXEL_NOTE_COLORS: readonly string[] = ['#f2d45c', '#f29ac0', '#8fd16a', '#f0a050'];
 export const VOXEL_PEN_COLOR = '#2b2430';
+/** Tara HQ: desk props (round 9), so no two desks look the same. */
+export const VOXEL_DESK_MUG_COLORS = ['#f2efe8', '#2e3440', '#d8b48a', '#7a9cc6'] as const;
+export const VOXEL_DESK_PHONE_COLOR = '#1d1f24';
+export const VOXEL_DESK_PLANT_COLOR = '#5f8f4e';
+export const VOXEL_DESK_POT_COLOR = '#e9e2d6';
+/** Tara HQ: how dark the soft shadow under furniture is. */
+/** Tara HQ round 9: per-style signature effects. */
+export const VOXEL_TILT_BLUR = 0.14;
+export const VOXEL_PIXEL_SIZE = 2;
+export const VOXEL_GRAIN_OPACITY = 0.35;
+export const VOXEL_FURNITURE_SHADOW_OPACITY = 0.34;
+export const VOXEL_DESK_COFFEE_COLOR = '#4a2e1f';
 
 /** Rugs (the layout's carpets in 3D): thickness, border width (blocks), and a
  *  sample pixel used to read a carpet colour setting as one flat colour. */
@@ -1038,6 +1050,37 @@ export const VOXEL_OUTFITS: ReadonlyArray<{
   { shirt: '#8a6ac8', pants: '#33303a', hair: '#6a5a4a', skin: '#e0ac7e', style: 'buzz' },
 ];
 export const VOXEL_EYE_COLOR = '#1a1420';
+/** Tara HQ: characters are drawn this much bigger than life, so they read from the office camera. */
+export const VOXEL_CHARACTER_SCALE = 1.3;
+/** Tara HQ: the white catch-light in each eye. */
+export const VOXEL_EYE_SHINE = '#ffffff';
+/** Tara HQ: the dark shell behind head and body, so a character reads against any floor. */
+export const VOXEL_CHARACTER_OUTLINE = '#15151b';
+/** Tara HQ: the soft contact shadow under each character. */
+export const VOXEL_CHARACTER_SHADOW = '#000000';
+
+/**
+ * Tara HQ: which AI company runs an agent, shown as its hoodie colour (and a
+ * trim colour on the hood and cuffs). No logos: colour and simple shape only.
+ * Status colours stay on the ring, marker and tag, never the hoodie.
+ */
+export const PROVIDER_LOOKS: Readonly<
+  Record<string, { label: string; hoodie: string; trim: string; tag: string }>
+> = {
+  claude: { label: 'Claude', hoodie: '#d97757', trim: '#f4e6dc', tag: '#d97757' },
+  codex: { label: 'OpenAI', hoodie: '#10a37f', trim: '#e6f6f0', tag: '#10a37f' },
+  openai: { label: 'OpenAI', hoodie: '#10a37f', trim: '#e6f6f0', tag: '#10a37f' },
+  gemini: { label: 'Gemini', hoodie: '#4893fc', trim: '#bd99fe', tag: '#4893fc' },
+  // Grok's hoodie is near-black, so its tag edge is white to show on the dark tag.
+  grok: { label: 'Grok', hoodie: '#1c1c1f', trim: '#f4f4f4', tag: '#f4f4f4' },
+};
+/** An agent whose company we don't know. */
+export const PROVIDER_OTHER = {
+  label: 'Other',
+  hoodie: '#8a8f98',
+  trim: '#e4e6ea',
+  tag: '#8a8f98',
+} as const;
 export const VOXEL_MOUTH_COLOR = '#8a4a3a';
 export const VOXEL_SHOE_COLOR = '#3a2a22';
 /** Floating status label above each agent. */

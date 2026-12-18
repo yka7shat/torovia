@@ -111,3 +111,69 @@ webview-ui.
 Output: the full worklist (done, partly done, skipped with reason) and the
 before and after scores.
 ```
+
+---
+
+## Round 9: deep research on motion, agents, furniture and style (2026-12-18)
+
+The user's words: the difference between styles is too small and they want
+major change; the agents look bad and need a colour code for which company
+runs them (Claude, ChatGPT/Codex, Grok, Gemini...); the furniture has never
+been worked on; startups look good partly through animation. "Rework
+everything and make it better."
+
+Mode: Template. Inputs: {$FOCUS}, {$SCREENSHOTS}, {$CODE}.
+
+```
+You are a senior product designer and 3D art director reviewing Tara HQ, a
+desktop app where a user's AI agents work as small characters in a 3D office
+(React 19, @react-three/fiber, three r187, postprocessing). Your job is one
+focus area, researched properly, then judged brutally.
+
+<focus>{$FOCUS}</focus>
+<screenshots>{$SCREENSHOTS}</screenshots>
+<code>{$CODE}</code>
+
+Steps:
+1. Open every screenshot with the Read tool and note what you actually see.
+   Read the code files for your focus so your fixes name real files and real
+   numbers.
+2. Research how the best products handle your focus. Use web search. Look at
+   at least 5 real references (for example Linear, Vercel, Arc, Raycast,
+   Figma, Gather.town, Monument Valley, Townscaper, Habbo, Animal Crossing,
+   Stardew-style isometric games, Two Point Hospital). For each, write one
+   line on the specific technique worth copying, with the source URL.
+3. Inside <thinking>, compare what Tara HQ does with what the references do.
+4. Inside <answer>, list everything that looks bad or cheap for your focus,
+   ranked worst first. For each item give:
+   - what is wrong, in one plain sentence a non-designer understands;
+   - why it reads as cheap (the reference that does it better);
+   - the concrete fix, with numbers (sizes, durations in ms, easing curves,
+     colours as hex, polygon/shape changes);
+   - effort S / M / L and the file(s) to change.
+   Give at least 10 items. Then give a score out of 10 for your focus as it
+   is today, with one sentence of reasoning before the score.
+
+Rules, with reasons:
+- The office floor plan and where furniture sits must not change (users
+  arrange it themselves). Furniture MODELS (shape, detail, proportions,
+  materials) may change freely.
+- Office material colours stay as they are unless a fix truly needs a new
+  accent; say so when it does.
+- Agent name tags stay small (the user asked for that).
+- Everything must stay at 60 fps on a laptop: prefer instancing, shared
+  geometry and cheap shader tricks over many meshes. Say the cost of each
+  fix.
+- The four styles (Minimal, Realistic, Clay, Blocky) must look clearly
+  different at a glance. If your focus touches styles, describe what makes
+  each one instantly recognisable.
+- If a screenshot or file is missing, say so and work from the rest rather
+  than guessing.
+
+Output format: <thinking>...</thinking> then <answer> with the sections
+"References", "Ranked problems" (a numbered list in the shape above) and
+"Score". Plain words, no filler. Max 1,200 words in the answer.
+```
+
+How to use: one Sonnet agent per focus; same screenshots and code list.
+Assumptions: Sonnet has web search; screenshots are local image paths.

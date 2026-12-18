@@ -4,6 +4,7 @@ import { getActivityText } from '../office/components/activityText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
 import { needsYou, STATUS_COLOR, STATUS_WORDS, statusOf } from './agentStatus.js';
+import { providerLook } from './characterModel.js';
 import { OPEN_AGENT_EVENT } from './officeEvents.js';
 
 /** How many recent steps the card lists. */
@@ -64,6 +65,12 @@ export function AgentWorkCard({
       <header>
         <span className="office-work-dot" style={{ background: color }} aria-hidden />
         <strong>{name}</strong>
+        <span
+          className="office-team-provider"
+          style={{ background: providerLook(ch.providerId).hoodie }}
+        >
+          {providerLook(ch.providerId).label}
+        </span>
         {ch.isDemo && <span className="office-work-demo">Demo</span>}
         <button className="office-work-close" aria-label="Close" onClick={onClose}>
           ×

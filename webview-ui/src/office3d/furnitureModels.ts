@@ -413,13 +413,24 @@ function table({ width, depth, palette }: ModelInput, height: number): ModelBox[
   // and a modesty panel at the back.
   const w = width - 0.06;
   const d = depth - 0.08;
-  const top = 0.03;
+  // Round 9: a thicker top over a darker apron, so the edge reads from above.
+  const top = 0.045;
   const frame = VOXEL_CHAIR_FRAME_COLOR;
   const legH = height - top;
   const lx = w / 2 - 0.09;
   const lz = d / 2 - 0.07;
   const boxes: ModelBox[] = [
     { x: 0, z: 0, y: height - top, w, h: top, d, color: shade(palette.main, 1.04), finish: 'wood' },
+    {
+      x: 0,
+      z: 0,
+      y: height - top - 0.035,
+      w: w - 0.05,
+      h: 0.035,
+      d: d - 0.05,
+      color: shade(palette.main, 0.62),
+      finish: 'wood',
+    },
     // Rails under the top along both long sides.
     { x: 0, z: -lz, y: legH - 0.05, w: w - 0.18, h: 0.05, d: 0.035, color: frame, finish: 'metal' },
     { x: 0, z: lz, y: legH - 0.05, w: w - 0.18, h: 0.05, d: 0.035, color: frame, finish: 'metal' },
@@ -674,6 +685,13 @@ function foliage(baseY: number, scale: number, palette: Palette): ModelBox[] {
     [0.1, 0.1, 1.7, 1.2],
     [-0.35, 0.3, 2.3, 0.9],
     [0.3, -0.2, 2.6, 0.7],
+    // Round 9: a fuller crown: outer clusters leaning out, bright tips on top.
+    [-1.05, 0.45, 0.7, 1.0],
+    [1.05, 0.4, 0.75, 1.0],
+    [0.2, 1.05, 0.65, 1.0],
+    [-0.2, -1.05, 0.7, 1.0],
+    [0.55, 0.35, 2.0, 0.8],
+    [-0.5, -0.3, 2.1, 0.8],
   ];
   clusters.forEach(([x, z, y, r], i) => {
     boxes.push({
@@ -683,7 +701,8 @@ function foliage(baseY: number, scale: number, palette: Palette): ModelBox[] {
       w: r * c * 1.6,
       h: r * c * 1.4,
       d: r * c * 1.6,
-      color: tones[(i * 3 + 1) % tones.length],
+      // Higher clusters catch more light.
+      color: y > 1.6 ? shade(leaf, 1.28) : tones[(i * 3 + 1) % tones.length],
       finish: 'leaf',
       shape: 'ball',
     });

@@ -61,6 +61,14 @@ export interface StyleTheme {
     contrast: number;
     /** A light grade on the final image: lift (+) or deepen (-) every tone. */
     brightness: number;
+    /**
+     * Round 9: the one effect that makes the style unmistakable:
+     * - clean: neutral tone mapping, no grain (Minimal);
+     * - photo: AgX film tone mapping and fine grain (Realistic);
+     * - miniature: tilt-shift blur at the top and bottom, like a toy model (Clay);
+     * - pixel: the whole frame drawn in crisp pixels (Blocky).
+     */
+    look: 'clean' | 'photo' | 'miniature' | 'pixel';
   };
   /**
    * Torovia: how night looks in this style, so the four nights differ.
@@ -100,8 +108,10 @@ const REALISTIC: StyleTheme = {
     bloomStrength: 0.4,
     vignette: 0.24,
     // Round 7: a deeper, photographic grade so it stands apart from Minimal.
-    contrast: 0.09,
-    brightness: -0.01,
+    // Round 9: AgX film tone mapping greys the image a little; more contrast puts the depth back.
+    contrast: 0.16,
+    brightness: -0.02,
+    look: 'photo',
   },
   // Warm lamps in a darker room: deep, cosy contrast.
   night: {
@@ -150,6 +160,7 @@ const MINIMAL: StyleTheme = {
     vignette: 0.08,
     contrast: 0,
     brightness: 0.02,
+    look: 'clean',
   },
   // Bright, even, neutral light: everything stays easy to read.
   night: {
@@ -258,6 +269,7 @@ const CLAY: StyleTheme = {
     vignette: 0.14,
     contrast: -0.05,
     brightness: 0.03,
+    look: 'miniature',
   },
   // Soft, as before: a gentle warm glow.
   night: { lights: 1, lightColor: ROOM_LIGHT_COLOR, fillDim: 0.4, contrast: 0, brightness: 0 },
@@ -295,6 +307,7 @@ const BLOCKY: StyleTheme = {
     vignette: 0.3,
     contrast: 0.08,
     brightness: 0,
+    look: 'pixel',
   },
   // Amber lamps and strong contrast, like a lit voxel game at night.
   night: {

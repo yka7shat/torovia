@@ -25,6 +25,7 @@ import {
   type ComputerScreen,
   type FurnitureSelection,
 } from './furniturePlacement.js';
+import { buildFurnitureShadows } from './furnitureShadows.js';
 import { liveLight } from './liveLight.js';
 import { finishedMeshes } from './realMaterials.js';
 import { spriteTexture } from './spriteTexture.js';
@@ -182,6 +183,10 @@ function buildObjects(layout: OfficeLayout): {
     );
     objects.push(mesh);
   }
+
+  // Soft contact shadows under everything that stands on the floor.
+  const shadows = buildFurnitureShadows(scene.boxes);
+  if (shadows) objects.push(shadows);
 
   // Pools of lamp light on the floor (Minimal leaves them out: a calmer floor).
   if (scene.pools.length > 0 && getStyleTheme().lightPools) objects.push(poolMesh(scene.pools));

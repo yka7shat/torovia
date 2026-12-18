@@ -75,6 +75,9 @@ function applyStatus(office: OfficeState, id: number, status: DemoStatus, text: 
   ch.bubbleTimer = STEP_SECONDS + 1;
 }
 
+/** Tara HQ: the demo workers' AI companies, in order. */
+const DEMO_PROVIDERS = ['claude', 'codex', 'gemini', 'grok'] as const;
+
 /**
  * Shows demo workers while `enabled` and no real agent is connected.
  * Returns whether they are showing right now.
@@ -100,6 +103,8 @@ export function useDemoAgents(office: OfficeState, enabled: boolean): boolean {
           if (!ch) return;
           ch.isDemo = true;
           ch.agentName = DEMO_PEOPLE[i].name;
+          // One of each company, so the colour code shows before any real agent.
+          ch.providerId = DEMO_PROVIDERS[i % DEMO_PROVIDERS.length];
         }
         const status = ORDER[(i + step) % ORDER.length];
         applyStatus(office, id, status, DEMO_PEOPLE[i].tasks[status]);

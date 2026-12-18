@@ -6,6 +6,9 @@ import {
   BrightnessContrast,
   EffectComposer,
   N8AO,
+  Noise,
+  Pixelation,
+  TiltShift2,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -27,9 +30,12 @@ import {
   VOXEL_BLOOM_RADIUS,
   VOXEL_CAMERA_FOV,
   VOXEL_FOLLOW_FRAME,
+  VOXEL_GRAIN_OPACITY,
   VOXEL_MAX_PIXEL_RATIO,
+  VOXEL_PIXEL_SIZE,
   VOXEL_STATUS_APPROVAL_COLOR,
   VOXEL_STATUS_WORKING_COLOR,
+  VOXEL_TILT_BLUR,
   ZOOM_MAX,
   ZOOM_MIN,
 } from '../constants.js';
@@ -490,8 +496,24 @@ export function VoxelOffice({
             intensity={post.bloomStrength}
             radius={VOXEL_BLOOM_RADIUS}
           />
-          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          <ToneMapping
+            mode={
+              post.look === 'clean'
+                ? ToneMappingMode.NEUTRAL
+                : post.look === 'photo'
+                  ? ToneMappingMode.AGX
+                  : ToneMappingMode.ACES_FILMIC
+            }
+          />
           <BrightnessContrast ref={grade} brightness={post.brightness} contrast={post.contrast} />
+          {/* Round 9: one signature effect per style, so the four look nothing alike. */}
+          {post.look === 'miniature' ? (
+            <TiltShift2 blur={VOXEL_TILT_BLUR} taper={0.9} start={[0.5, 0]} end={[0.5, 1]} />
+          ) : (
+            <></>
+          )}
+          {post.look === 'pixel' ? <Pixelation granularity={VOXEL_PIXEL_SIZE} /> : <></>}
+          {post.look === 'photo' ? <Noise premultiply opacity={VOXEL_GRAIN_OPACITY} /> : <></>}
           <Vignette ref={vignette} offset={0.3} darkness={post.vignette} />
         </EffectComposer>
       </Canvas>

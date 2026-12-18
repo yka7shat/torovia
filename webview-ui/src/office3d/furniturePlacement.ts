@@ -1,5 +1,10 @@
 import {
   TILE_SIZE,
+  VOXEL_DESK_COFFEE_COLOR,
+  VOXEL_DESK_MUG_COLORS,
+  VOXEL_DESK_PHONE_COLOR,
+  VOXEL_DESK_PLANT_COLOR,
+  VOXEL_DESK_POT_COLOR,
   VOXEL_NOTE_COLORS,
   VOXEL_PAPER_COLOR,
   VOXEL_PEN_COLOR,
@@ -323,11 +328,12 @@ function addClutter(
   forEachTile(item.footprint, (col, row) => {
     if (taken.has(`${col},${row}`)) return;
     const roll = random();
-    if (roll < 0.35) return;
+    if (roll < 0.3) return;
     const { x, z } = blockPosition(col, row, layout.cols, layout.rows);
     const dx = (random() - 0.5) * 0.4;
     const dz = (random() - 0.5) * 0.3;
-    if (roll < 0.65) {
+    const spin = (random() - 0.5) * 0.9;
+    if (roll < 0.47) {
       // A small stack of paper, slightly squint.
       const sheets = 1 + Math.floor(random() * 3);
       for (let i = 0; i < sheets; i++) {
@@ -341,9 +347,10 @@ function addClutter(
           color: VOXEL_PAPER_COLOR,
           finish: 'paper',
           shape: 'box',
+          rotY: spin * 0.4,
         });
       }
-    } else if (roll < 0.85) {
+    } else if (roll < 0.58) {
       // A few sticky notes.
       const notes = 1 + Math.floor(random() * 3);
       for (let i = 0; i < notes; i++) {
@@ -359,6 +366,107 @@ function addClutter(
           shape: 'box',
         });
       }
+    } else if (roll < 0.7) {
+      // A mug of coffee (round 9).
+      const mug = VOXEL_DESK_MUG_COLORS[Math.floor(random() * VOXEL_DESK_MUG_COLORS.length)];
+      boxes.push(
+        {
+          x: x + dx,
+          z: z + dz,
+          y: top,
+          w: 0.09,
+          h: 0.1,
+          d: 0.09,
+          color: mug,
+          finish: 'plastic',
+          shape: 'cyl',
+        },
+        {
+          x: x + dx,
+          z: z + dz,
+          y: top + 0.085,
+          w: 0.07,
+          h: 0.017,
+          d: 0.07,
+          color: VOXEL_DESK_COFFEE_COLOR,
+          finish: 'plastic',
+          shape: 'cyl',
+        },
+        {
+          x: x + dx + 0.06,
+          z: z + dz,
+          y: top + 0.03,
+          w: 0.03,
+          h: 0.05,
+          d: 0.015,
+          color: mug,
+          finish: 'plastic',
+        },
+      );
+    } else if (roll < 0.78) {
+      // A phone, face down or up.
+      boxes.push({
+        x: x + dx,
+        z: z + dz,
+        y: top,
+        w: 0.08,
+        h: 0.012,
+        d: 0.16,
+        color: VOXEL_DESK_PHONE_COLOR,
+        finish: 'plastic',
+        rotY: spin,
+      });
+    } else if (roll < 0.86) {
+      // A small succulent in a white pot.
+      boxes.push(
+        {
+          x: x + dx,
+          z: z + dz,
+          y: top,
+          w: 0.1,
+          h: 0.08,
+          d: 0.1,
+          color: VOXEL_DESK_POT_COLOR,
+          finish: 'plastic',
+          shape: 'cyl',
+        },
+        {
+          x: x + dx,
+          z: z + dz,
+          y: top + 0.07,
+          w: 0.12,
+          h: 0.09,
+          d: 0.12,
+          color: VOXEL_DESK_PLANT_COLOR,
+          finish: 'leaf',
+          shape: 'ball',
+        },
+      );
+    } else if (roll < 0.92) {
+      // Over-ear headphones lying flat.
+      for (const side of [-1, 1]) {
+        boxes.push({
+          x: x + dx + side * 0.07,
+          z: z + dz,
+          y: top,
+          w: 0.08,
+          h: 0.035,
+          d: 0.08,
+          color: VOXEL_DESK_PHONE_COLOR,
+          finish: 'plastic',
+          shape: 'cyl',
+        });
+      }
+      boxes.push({
+        x: x + dx,
+        z: z + dz - 0.04,
+        y: top + 0.01,
+        w: 0.14,
+        h: 0.02,
+        d: 0.025,
+        color: VOXEL_DESK_PHONE_COLOR,
+        finish: 'plastic',
+      });
     } else {
       // A notebook with a pen on it.
       boxes.push({
@@ -370,6 +478,7 @@ function addClutter(
         d: 0.26,
         color: VOXEL_NOTE_COLORS[3],
         finish: 'paper',
+        rotY: spin * 0.3,
       });
       boxes.push({
         x: x + dx + 0.03,

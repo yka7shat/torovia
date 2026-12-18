@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { CrewAgent, NeedYouAgent } from './AgentCharacters.js';
 import { STATUS_COLOR, STATUS_WORDS } from './agentStatus.js';
+import { providerLook } from './characterModel.js';
 import { OPEN_AGENT_EVENT } from './officeEvents.js';
 
 /** How long "Later" hides a row. */
@@ -162,6 +163,13 @@ export function NeedsYouTray({
                       aria-hidden
                     />
                     <strong>{agent.name}</strong>
+                    <span
+                      className="office-team-provider"
+                      style={{ background: providerLook(agent.providerId).hoodie }}
+                      title={providerLook(agent.providerId).label}
+                    >
+                      {providerLook(agent.providerId).label}
+                    </span>
                     <small>{STATUS_WORDS[agent.status]}</small>
                   </button>
                 </li>
