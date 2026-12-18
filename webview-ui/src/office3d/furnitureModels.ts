@@ -303,6 +303,8 @@ export interface ModelInput {
   /** Sprite height in blocks (used for shelf height). */
   spriteHeight: number;
   palette: Palette;
+  /** Round 9: a fixed number per placed item (0..1), so copies vary in shape. */
+  seed?: number;
 }
 
 export function buildModel(input: ModelInput): ModelBox[] {
@@ -580,6 +582,21 @@ function sofa({ width, depth, palette }: ModelInput): ModelBox[] {
     { x: w / 2 - arm / 2, z: 0.01, y: baseY, w: arm, h: 0.48, d: d - 0.02, color: body },
     ...legs(w - 0.08, d - 0.08, baseY, 0.05, VOXEL_WOOD_DARK_COLOR),
   ];
+  // Round 9: a throw pillow against each arm, a shade darker, slightly tilted.
+  for (const side of [-1, 1]) {
+    boxes.push({
+      x: side * (w / 2 - arm - 0.16),
+      z: -d / 2 + back + 0.14,
+      y: seatTop,
+      w: 0.3,
+      h: 0.28,
+      d: 0.1,
+      color: shade(palette.main, 0.8),
+      finish: 'fabric',
+      shape: 'round',
+      rotY: side * 0.25,
+    });
+  }
   // Seat and back cushions, one per seat, with small gaps between them.
   const inner = w - arm * 2;
   const seats = Math.max(1, Math.round(inner / 0.75));
@@ -825,7 +842,7 @@ function hangingPlant({ depth, palette }: ModelInput): ModelBox[] {
   return boxes;
 }
 
-function computer({ type }: ModelInput): ModelBox[] {
+function computer({ type, seed = 0 }: ModelInput): ModelBox[] {
   // Tara HQ2: a modern monitor: a slim aluminium stand on an oval foot, a thin
   // black bezel around a bright panel, a low aluminium keyboard and a mouse.
   const on = /_ON/.test(type);
@@ -833,7 +850,8 @@ function computer({ type }: ModelInput): ModelBox[] {
   const alu = HQ2_ALUMINIUM_COLOR;
   const screenY = 0.2;
   const screenH = 0.34;
-  const screenW = 0.6;
+  // Round 9: about a third of desks have a wide monitor.
+  const screenW = seed > 0.66 ? 0.82 : 0.6;
   const front = -0.02;
   const boxes: ModelBox[] = [
     { x: 0, z: -0.08, y: 0, w: 0.24, h: 0.012, d: 0.16, color: alu, finish: 'metal', shape: 'cyl' },
@@ -847,6 +865,18 @@ function computer({ type }: ModelInput): ModelBox[] {
       d: 0.03,
       color: body,
       finish: 'plastic',
+    },
+    // A rounded housing on the back, so the monitor has depth from above.
+    {
+      x: 0,
+      z: -0.1,
+      y: screenY + 0.04,
+      w: screenW * 0.6,
+      h: screenH * 0.6,
+      d: 0.05,
+      color: body,
+      finish: 'plastic',
+      shape: 'round',
     },
     // The screen glows either way: bright with app windows when in use, dim when idle.
     {
@@ -913,7 +943,7 @@ function computer({ type }: ModelInput): ModelBox[] {
  * of app windows, just in front of the idle screen. Shown over a monitor while
  * an agent works at it.
  */
-export function computerScreenOn(): ModelBox[] {
+export function computerScreenOn(seed = 0): ModelBox[] {
   const screenY = 0.2;
   const front = -0.02;
   const boxes: ModelBox[] = [
@@ -921,7 +951,8 @@ export function computerScreenOn(): ModelBox[] {
       x: 0,
       z: front + 0.004,
       y: screenY,
-      w: 0.6,
+      // Same width as the monitor it lights (see computer()).
+      w: seed > 0.66 ? 0.82 : 0.6,
       h: 0.34,
       d: 0.01,
       color: VOXEL_SCREEN_UI_BG,
@@ -1392,7 +1423,10 @@ function lamp(): ModelBox[] {
   ];
 }
 
-function officeChair({ palette }: ModelInput): ModelBox[] {
+function officeChair({ palette, seed = 0 }: ModelInput): ModelBox[] {
+  // Round 9: three models in the same colours, picked per chair:
+  // a task chair, a high-back with a headrest, and a low armless stool-chair.
+  const model = seed < 0.5 ? 'task' : seed < 0.8 ? 'high' : 'low';
   // Tara HQ2: an ergonomic task chair: five-spoke polished base on round
   // casters, a chrome gas lift, a padded fabric seat, a curved mesh back on a
   // spine, and loop armrests.
@@ -1437,8 +1471,26 @@ function officeChair({ palette }: ModelInput): ModelBox[] {
     },
     // Spine and back.
     { x: 0, z: -0.25, y: seatY, w: 0.07, h: 0.22, d: 0.035, color: frame, finish: 'plastic' },
-    { x: 0, z: -0.27, y: seatY + 0.17, w: 0.46, h: 0.52, d: 0.05, color: frame, finish: 'plastic' },
-    { x: 0, z: -0.25, y: seatY + 0.2, w: 0.4, h: 0.46, d: 0.02, color: fabric, finish: 'fabric' },
+    {
+      x: 0,
+      z: -0.27,
+      y: seatY + 0.17,
+      w: 0.46,
+      h: model === 'low' ? 0.3 : 0.52,
+      d: 0.05,
+      color: frame,
+      finish: 'plastic',
+    },
+    {
+      x: 0,
+      z: -0.25,
+      y: seatY + 0.2,
+      w: 0.4,
+      h: model === 'low' ? 0.24 : 0.46,
+      d: 0.02,
+      color: fabric,
+      finish: 'fabric',
+    },
     // Armrests: a post and a padded top each side.
     {
       x: -0.27,
@@ -1481,6 +1533,36 @@ function officeChair({ palette }: ModelInput): ModelBox[] {
       finish: 'rubber',
     },
   ];
+  if (model === 'high') {
+    // A padded headrest on a short neck.
+    boxes.push(
+      {
+        x: 0,
+        z: -0.28,
+        y: seatY + 0.69,
+        w: 0.06,
+        h: 0.08,
+        d: 0.03,
+        color: frame,
+        finish: 'plastic',
+      },
+      {
+        x: 0,
+        z: -0.27,
+        y: seatY + 0.77,
+        w: 0.3,
+        h: 0.13,
+        d: 0.07,
+        color: fabric,
+        finish: 'fabric',
+        shape: 'round',
+      },
+    );
+  }
+  if (model === 'low') {
+    // No armrests: drop the last four parts (two posts, two pads).
+    boxes.splice(boxes.length - 4, 4);
+  }
   // Five spokes, each ending in a twin-wheel caster.
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 + Math.PI / 2;

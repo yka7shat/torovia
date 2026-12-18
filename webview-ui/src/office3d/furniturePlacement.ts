@@ -192,6 +192,7 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       depth: sideways ? footprint.cols : footprint.rows,
       spriteHeight: item.spriteHeight,
       palette: spritePalette(item.sprite),
+      seed: seedOf(item.uid),
     });
     if (item.kind === 'desk' && getStyleTheme().clutter) {
       const clutter: ModelBox[] = [];
@@ -257,7 +258,10 @@ export function buildFurnitureScene(layout: OfficeLayout): FurnitureScene {
       }
     });
     if (item.kind === 'computer' && !/_ON/.test(item.entry.type)) {
-      screens.push({ uid: item.uid, boxes: computerScreenOn().map((box) => place(box)) });
+      screens.push({
+        uid: item.uid,
+        boxes: computerScreenOn(seedOf(item.uid)).map((box) => place(box)),
+      });
     }
   }
   return { boxes, pictures, pools, screens, parts };
@@ -492,6 +496,13 @@ function addClutter(
       });
     }
   });
+}
+
+/** A fixed number in 0..1 for an item, from its id (the same on every load). */
+function seedOf(uid: string): number {
+  let h = 2166136261;
+  for (const ch of uid) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
 }
 
 interface Described {

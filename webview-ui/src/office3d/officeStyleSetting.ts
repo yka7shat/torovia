@@ -69,5 +69,7 @@ export function useOfficeStyle(): OfficeStyle {
 
 /** Where a style's real preview (a snapshot of your office in it) is kept. */
 export function snapshotKey(style: OfficeStyle): string {
-  return `torovia.stylePreview.${style}`;
+  // v2 (round 10): retaken after each style got its own effect, so old,
+  // look-alike snapshots are not shown.
+  return `torovia.stylePreview.v2.${style}`;
 }

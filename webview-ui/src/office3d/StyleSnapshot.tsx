@@ -45,6 +45,8 @@ export function StyleSnapshot({ style }: { style: OfficeStyle }) {
         HEIGHT,
       );
       localStorage.setItem(snapshotKey(style), canvas.toDataURL('image/jpeg', 0.7));
+      // The snapshot from before round 10 (look-alike styles) is no longer used.
+      localStorage.removeItem(`torovia.stylePreview.${style}`);
     } catch {
       // No picture (storage full or blocked): the menu keeps its drawn preview.
     }

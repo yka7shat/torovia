@@ -99,6 +99,8 @@ interface Tracked {
   marker: Sprite;
   /** Finished a turn and not started another: stays "done" until it works again. */
   finished: boolean;
+  /** Round 10: when the agent last became "done" (clock seconds), for the done pop. */
+  doneAt: number;
   facing: number;
   /** Walk cycle position, advanced by the distance walked (so feet don't slide). */
   stride: number;
@@ -287,6 +289,7 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
           halo: glow,
           marker,
           finished: false,
+          doneAt: -Infinity,
           facing: FACING[ch.dir] ?? 0,
           stride: 0,
           last: null,
@@ -331,6 +334,10 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       // for what it is doing.
       const tag = name || text;
       if (tag !== entry.labelText || status !== entry.status) {
+        // Round 10: a small celebration when work finishes (not on first sight).
+        if (status === 'done' && entry.status !== 'done' && entry.labelText !== '') {
+          entry.doneAt = time;
+        }
         entry.labelText = tag;
         entry.status = status;
         entry.labelSize = drawLabel(
@@ -359,7 +366,10 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       entry.grow = grow / VOXEL_CHARACTER_SCALE;
       entry.label.scale.set(entry.labelSize[0] * entry.grow, entry.labelSize[1] * entry.grow, 1);
       // Their glow pulses so the eye finds them first.
-      const pulse = needsYou(entry.status) ? 1 + 0.22 * Math.sin(time * 2.2 + ch.id) : 1;
+      let pulse = needsYou(entry.status) ? 1 + 0.22 * Math.sin(time * 2.2 + ch.id) : 1;
+      // Done pop: the ring bursts outward once, over DONE_POP seconds.
+      const popped = (time - entry.doneAt) / DONE_POP;
+      if (popped >= 0 && popped < 1 && !reducedMotion()) pulse *= 1 + 1.6 * easeOut(popped);
       entry.halo.scale.set(
         VOXEL_STATUS_HALO_RADIUS * 2 * pulse,
         1,
@@ -374,7 +384,12 @@ export function AgentCharacters({ officeState, agentTools, onPick, onNeedYou, on
       if (!seen.has(id)) continue;
       // The marker floats just above the tag, bobbing gently; it beats for
       // agents that need you.
-      const beat = needsYou(entry.status) ? 1 + 0.14 * Math.sin(time * 2.6 + id) : 1;
+      let beat = needsYou(entry.status) ? 1 + 0.14 * Math.sin(time * 2.6 + id) : 1;
+      const popped = (time - entry.doneAt) / DONE_POP;
+      // Done pop: the marker jumps to 1.7x and settles back with a little overshoot.
+      if (popped >= 0 && popped < 1 && !reducedMotion()) {
+        beat *= 1 + 0.7 * Math.sin(Math.PI * popped) * (1 - popped * 0.5);
+      }
       const size = VOXEL_STATUS_MARKER_SIZE * entry.grow * beat;
       entry.marker.scale.set(size, size, 1);
       entry.marker.position.y =
@@ -537,6 +552,17 @@ function pose(
  * A small dark name tag over the agent with a status dot. Agents that need you
  * get a border in their status colour. Returns the tag's size in world blocks.
  */
+/** Round 10: how long the "done" celebration lasts, in seconds. */
+const DONE_POP = 0.9;
+
+function easeOut(t: number): number {
+  return 1 - (1 - t) ** 3;
+}
+
+function reducedMotion(): boolean {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
 function drawLabel(label: Sprite, name: string, status: Status, accent?: string): [number, number] {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');

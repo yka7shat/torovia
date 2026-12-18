@@ -71,7 +71,6 @@ export function AgentWorkCard({
         >
           {providerLook(ch.providerId).label}
         </span>
-        {ch.isDemo && <span className="office-work-demo">Demo</span>}
         <button className="office-work-close" aria-label="Close" onClick={onClose}>
           ×
         </button>

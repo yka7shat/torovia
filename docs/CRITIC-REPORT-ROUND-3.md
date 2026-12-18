@@ -93,3 +93,18 @@ Synty, Monument Valley, Teardown, Townscaper, clay renders, three.js archviz).
 
 ### Not done yet
 - #2 (Clay bevel), #6 (menu thumbnails), #19 (chair variety), #21, #22 (other furniture models), #24 (ambient motion), #27, #28, #30 to #34.
+
+## Round 10: what was done
+
+- Chairs come in three models, in the same colours: task chair, high-back with a headrest, and a low armless chair. A fixed seed per item picks the model, so it is stable across reloads (#19, #23).
+- About a third of monitors are wide, and every monitor has a rounded back housing (#21).
+- Sofas have a throw pillow against each arm (#22).
+- Leaves on plants and trees sway gently through a shared shader clock (`ambientMotion.ts`, `AmbientClock.tsx`). It holds still under reduced motion (#24, #29).
+- When an agent finishes, its ring bursts outward and its marker pops (#27).
+- On desktop, the office sits in a rounded, framed window with an 8 px gap. Floating panels are frosted glass with a hairline border (#30, #31, #32).
+- DEMO now appears once, on the bottom note, instead of three times (#33).
+- On a narrow office, the connection pill moves to the bottom so it no longer covers the toolbar.
+- The View menu snapshots were retaken (key `v2`), so the thumbnails show each style's new look (#6).
+
+### Still open
+- #2 (Clay bevel), #28 (a calmer waiting pulse), #34 (type scale), screen flicker.

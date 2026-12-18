@@ -47,6 +47,7 @@ import type { OfficeLayout, ToolActivity } from '../office/types.js';
 import type { CrewAgent, NeedYouAgent } from './AgentCharacters.js';
 import { AgentCharacters } from './AgentCharacters.js';
 import { AgentWorkCard } from './AgentWorkCard.js';
+import { AmbientClock } from './AmbientClock.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { skyAt } from './dayNight.js';
@@ -480,6 +481,7 @@ export function VoxelOffice({
         {/* The "shaders": soft contact shadows in every corner (ambient
             occlusion), a glow around bright things only (screens, lamps), film
             tone mapping for rich colour, and a soft dark edge. */}
+        <AmbientClock />
         <EffectComposer multisampling={0}>
           <N8AO
             halfRes

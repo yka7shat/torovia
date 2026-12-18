@@ -67,7 +67,6 @@ export function NeedsYouTray({
     const minutes = Math.floor((now - (since.current.get(id) ?? now)) / 60_000);
     return minutes < 1 ? 'just now' : `${minutes}m`;
   };
-  const allDemo = [...agents, ...crew].every((agent) => agent.isDemo);
   const order = { stuck: 0, waiting: 1, working: 2, done: 3, idle: 4 } as const;
   const team = [...crew].sort((a, b) => order[a.status] - order[b.status]);
   return (
@@ -93,7 +92,6 @@ export function NeedsYouTray({
             <span className="office-needs-you-count">{showing.length}</span>
           </>
         )}
-        {allDemo && <span className="office-needs-you-demo">Demo</span>}
         <span className="office-needs-you-chevron" aria-hidden>
           {collapsed ? '▾' : '▴'}
         </span>

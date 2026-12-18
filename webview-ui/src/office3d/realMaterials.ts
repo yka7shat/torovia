@@ -11,6 +11,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { HQ2_FABRIC_SHEEN_COLOR, HQ2_LEAF_SHEEN_COLOR } from '../constants.js';
+import { withSway } from './ambientMotion.js';
 import type { ModelBox } from './furnitureModels.js';
 import { getStyleTheme } from './styleTheme.js';
 import {
@@ -124,12 +125,15 @@ export function materialFor(finish: Finish): MeshPhysicalMaterial {
     case 'stone':
       return new MeshPhysicalMaterial({ roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 });
     case 'leaf':
-      return new MeshPhysicalMaterial({
-        map: shared('leafTexture', leafTexture),
-        roughness: 0.62,
-        sheen: 0.4,
-        sheenColor: new Color(HQ2_LEAF_SHEEN_COLOR),
-      });
+      // Round 10: leaves sway a little (see ambientMotion.ts).
+      return withSway(
+        new MeshPhysicalMaterial({
+          map: shared('leafTexture', leafTexture),
+          roughness: 0.62,
+          sheen: 0.4,
+          sheenColor: new Color(HQ2_LEAF_SHEEN_COLOR),
+        }),
+      );
     case 'ceramic':
       return new MeshPhysicalMaterial({ roughness: 0.18, clearcoat: 0.8 });
     case 'paper':
