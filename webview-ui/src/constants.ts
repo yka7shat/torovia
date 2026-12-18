@@ -1355,16 +1355,9 @@ export const PREVIEW_SHINE = 'rgba(255, 255, 255, 0.55)';
 export const PREVIEW_CLEAR = 'rgba(255, 255, 255, 0)';
 
 // ── Tara HQ: night surroundings and real room lights ──
-/** The city around the plot: building colour by day, lit window colour at night. */
-export const NIGHT_CITY_WALL = '#b4bac6';
-export const NIGHT_CITY_WINDOW_DARK = '#6d7b90';
-export const NIGHT_CITY_WINDOW_LIT = '#ffd69a';
-export const NIGHT_CITY_WINDOW_COOL = '#bcd8ff';
-/** The land between the plot and the city. */
+/** The open land around the plot. */
 export const NIGHT_CITY_GROUND = '#9aa58c';
 export const NIGHT_STAR_COLOR = '#f4f1ff';
-export const NIGHT_MASK_OFF = '#000000';
-export const NIGHT_MASK_ON = '#ffffff';
 /** Ceiling light in each room at night (Realistic and Blocky only). */
 export const ROOM_LIGHT_COLOR = '#ffd9a8';
 export const ROOM_LIGHT_INTENSITY = 14;
