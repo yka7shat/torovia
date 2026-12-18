@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { UiIcon } from '../hq/UiIcon.js';
 import { usePopoverDismiss } from '../hq/usePopoverDismiss.js';
+import { askTara, replyProblem } from './chatApi.js';
 import {
   CHAT_FILE_COUNT,
   CHAT_FILE_LIMIT,
@@ -12,10 +13,12 @@ import {
   type ChatFile,
   type ChatState,
   type ChatThread,
+  chatTurns,
   initialChatState,
   newThread,
   parseChatState,
   saveOutgoing,
+  saveReply,
 } from './chatState.js';
 import { MessageText } from './MessageText.js';
 
@@ -110,6 +113,10 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const [storageError, setStorageError] = useState('');
   const [notice, setNotice] = useState('');
   const [attaching, setAttaching] = useState(false);
+  // The conversation Tara is answering right now (null: none).
+  const [waitingFor, setWaitingFor] = useState<string | null>(null);
+  // How the last request to Claude went, for the Model connections panel.
+  const [claudeStatus, setClaudeStatus] = useState<'unknown' | 'ok' | 'problem'>('unknown');
   const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -166,18 +173,44 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
     input.current?.focus();
   }
   function submit() {
-    if (attaching || (!thread.draft.trim() && !thread.files.length)) return;
-    if (thread.messages.length >= 100) {
+    if (attaching || waitingFor || (!thread.draft.trim() && !thread.files.length)) return;
+    if (thread.messages.length >= 99) {
       setError('This conversation has 100 messages. Start a new chat to continue.');
       return;
     }
+    const sent = saveOutgoing(thread);
     setState((current) => ({
       ...current,
-      threads: current.threads.map((item) => (item.id === thread.id ? saveOutgoing(item) : item)),
+      threads: current.threads.map((item) => (item.id === thread.id ? sent : item)),
     }));
-    setNotice('Message added to this preview. Connect a model to receive an AI reply.');
     setError('');
     input.current?.focus();
+    if (thread.provider !== 'claude') {
+      setNotice('ChatGPT is not connected yet. Choose Claude in the model menu to get a reply.');
+      return;
+    }
+    const turns = chatTurns(sent);
+    if (!turns.length) {
+      setNotice('Tara reads text only for now; files stay on this device.');
+      return;
+    }
+    setNotice(thread.files.length ? 'Files stay on this device; Tara reads the text only.' : '');
+    setWaitingFor(thread.id);
+    void askTara(turns).then((result) => {
+      setWaitingFor(null);
+      if (result.ok) {
+        setClaudeStatus('ok');
+        setState((current) => ({
+          ...current,
+          threads: current.threads.map((item) =>
+            item.id === sent.id ? saveReply(item, result.reply) : item,
+          ),
+        }));
+      } else {
+        setClaudeStatus('problem');
+        setError(replyProblem(result));
+      }
+    });
   }
   async function attach(files: FileList | File[]) {
     const incoming = Array.from(files);
@@ -308,50 +341,68 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
           </div>
         ) : (
           <div className="chat-messages">
-            {thread.messages.map((message) => (
-              <article className="chat-message chat-message-user" key={message.id}>
-                <div className="chat-bubble">
-                  {message.text && (
+            {thread.messages.map((message) =>
+              message.role === 'assistant' ? (
+                <article className="chat-assistant-row" key={message.id}>
+                  <span className="chat-avatar" aria-hidden="true">
+                    T
+                  </span>
+                  <div className="chat-reply">
                     <MessageText text={message.text} onCopy={(text) => void copy(text)} />
-                  )}
-                  {message.files.map((file) => (
-                    <FileChip key={file.id} file={file} />
-                  ))}
-                </div>
-                <footer className="chat-message-actions">
-                  <span>Not sent · {providerName[message.provider]}</span>
-                  <button
-                    onClick={() => void copy(message.text)}
-                    disabled={!message.text}
-                    aria-label="Copy message"
-                    title="Copy"
-                  >
-                    <UiIcon name="copy" size={15} />
-                  </button>
-                  <button
-                    onClick={() => {
-                      patch({ draft: message.text, files: message.files });
-                      input.current?.focus();
-                    }}
-                    aria-label="Reuse message"
-                    title="Edit and resend"
-                  >
-                    <UiIcon name="edit" size={15} />
-                  </button>
-                </footer>
-              </article>
-            ))}
-            <div className="chat-assistant-row">
-              <span className="chat-avatar" aria-hidden="true">
-                T
-              </span>
-              <p>
-                Connect a model to get replies.{' '}
-                <button type="button" onClick={() => setConnectionOpen(true)}>
-                  Model connections
-                </button>
-              </p>
-            </div>
+                    <footer className="chat-message-actions">
+                      <span>Tara · {providerName[message.provider]}</span>
+                      <button
+                        onClick={() => void copy(message.text)}
+                        aria-label="Copy reply"
+                        title="Copy"
+                      >
+                        <UiIcon name="copy" size={15} />
+                      </button>
+                    </footer>
+                  </div>
+                </article>
+              ) : (
+                <article className="chat-message chat-message-user" key={message.id}>
+                  <div className="chat-bubble">
+                    {message.text && (
+                      <MessageText text={message.text} onCopy={(text) => void copy(text)} />
+                    )}
+                    {message.files.map((file) => (
+                      <FileChip key={file.id} file={file} />
+                    ))}
+                  </div>
+                  <footer className="chat-message-actions">
+                    <span>You · {providerName[message.provider]}</span>
+                    <button
+                      onClick={() => void copy(message.text)}
+                      disabled={!message.text}
+                      aria-label="Copy message"
+                      title="Copy"
+                    >
+                      <UiIcon name="copy" size={15} />
+                    </button>
+                    <button
+                      onClick={() => {
+                        patch({ draft: message.text, files: message.files });
+                        input.current?.focus();
+                      }}
+                      aria-label="Reuse message"
+                      title="Edit and resend"
+                    >
+                      <UiIcon name="edit" size={15} />
+                    </button>
+                  </footer>
+                </article>
+              ),
+            )}
+            {waitingFor === thread.id && (
+              <div className="chat-assistant-row" role="status">
+                <span className="chat-avatar" aria-hidden="true">
+                  T
+                </span>
+                <p>Tara is thinking…</p>
+              </div>
+            )}
           </div>
         )}
         <div ref={end} />
@@ -365,16 +416,23 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
             </button>
           </header>
           <p>
-            ChatGPT and Claude connections are the next step. This preview saves chats and
-            attachments on this device without contacting either provider.
+            Tara answers with Claude Code, signed in on this Mac. To set it up once: open Terminal,
+            type <code>claude</code>, press Return and sign in. Chats are saved on this device; only
+            the text is sent to Claude.
           </p>
           <div>
-            <span>ChatGPT</span>
-            <small>Not connected</small>
+            <span>Claude (Claude Code on this Mac)</span>
+            <small>
+              {claudeStatus === 'ok'
+                ? 'Connected'
+                : claudeStatus === 'problem'
+                  ? 'Needs setup'
+                  : 'Ready when you send'}
+            </small>
           </div>
           <div>
-            <span>Claude</span>
-            <small>Not connected</small>
+            <span>ChatGPT</span>
+            <small>Not connected yet</small>
           </div>
         </aside>
       )}
@@ -521,7 +579,9 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
                   >
                     <span>
                       {providerName[id]}
-                      <small>Not connected</small>
+                      <small>
+                        {id === 'claude' ? 'Claude Code on this Mac' : 'Not connected yet'}
+                      </small>
                     </span>
                     {thread.provider === id && <UiIcon name="check" size={17} />}
                   </button>
@@ -532,8 +592,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
               className="chat-send"
               type="submit"
               aria-label="Send message"
-              title="Save message in this local preview"
-              disabled={attaching || (!thread.draft.trim() && !thread.files.length)}
+              title="Send to Tara"
+              disabled={!!waitingFor || attaching || (!thread.draft.trim() && !thread.files.length)}
             >
               <UiIcon name="arrow" size={19} />
             </button>
@@ -541,7 +601,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         </form>
         <div className="chat-composer-hint">
           <span>
-            Local preview: messages stay on this device.{' '}
+            Tara replies through Claude Code on this Mac.{' '}
             <button
               ref={connectionTrigger}
               type="button"

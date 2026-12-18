@@ -65,3 +65,28 @@ describe('local chat preview', () => {
     expect(parseChatState(JSON.stringify(duplicate))).toBeNull();
   });
 });
+
+describe('Tara replies', () => {
+  it('starts new chats on Claude, the connected model', () => {
+    expect(newThread().provider).toBe('claude');
+  });
+  it('stores a reply, survives a reload and becomes an assistant turn', async () => {
+    const { saveReply, chatTurns } = await import('../src/chat/chatState.js');
+    const sent = saveOutgoing({ ...newThread(), draft: 'Hello Tara' });
+    const answered = saveReply(sent, 'Hi! How can I help?');
+    expect(answered.messages[1]).toMatchObject({ role: 'assistant', text: 'Hi! How can I help?' });
+    const state = { version: 1 as const, activeId: answered.id, threads: [answered] };
+    expect(parseChatState(JSON.stringify(state))).toEqual(state);
+    expect(chatTurns(answered)).toEqual([
+      { role: 'user', text: 'Hello Tara' },
+      { role: 'assistant', text: 'Hi! How can I help?' },
+    ]);
+  });
+  it('rejects an unknown message role', () => {
+    const thread = saveOutgoing({ ...newThread(), draft: 'x' });
+    const bad = { ...thread, messages: [{ ...thread.messages[0], role: 'system' }] };
+    expect(
+      parseChatState(JSON.stringify({ version: 1, activeId: bad.id, threads: [bad] })),
+    ).toBeNull();
+  });
+});

@@ -12,6 +12,8 @@ export interface ChatMessage {
   files: ChatFile[];
   provider: ChatProvider;
   createdAt: number;
+  /** 'assistant' for Tara's replies; absent for the user's own messages. */
+  role?: 'assistant';
 }
 export interface ChatThread {
   id: string;
@@ -30,8 +32,10 @@ export const CHAT_STORAGE_KEY = 'tara-hq.chat.v1';
 export const CHAT_FILE_LIMIT = 512000;
 export const CHAT_FILE_COUNT = 4;
 export const CHAT_MESSAGE_LIMIT = 12000;
+/** Tara's replies may run longer than what the user types. */
+export const CHAT_REPLY_LIMIT = 48000;
 
-export function newThread(provider: ChatProvider = 'chatgpt'): ChatThread {
+export function newThread(provider: ChatProvider = 'claude'): ChatThread {
   return {
     id: crypto.randomUUID(),
     title: 'New conversation',
@@ -99,7 +103,9 @@ export function parseChatState(raw: string | null): ChatState | null {
             record(message) &&
             typeof message.id === 'string' &&
             typeof message.text === 'string' &&
-            message.text.length <= CHAT_MESSAGE_LIMIT &&
+            (message.role === undefined || message.role === 'assistant') &&
+            message.text.length <=
+              (message.role === 'assistant' ? CHAT_REPLY_LIMIT : CHAT_MESSAGE_LIMIT) &&
             provider(message.provider) &&
             typeof message.createdAt === 'number' &&
             files(message.files),
@@ -116,7 +122,7 @@ export function parseChatState(raw: string | null): ChatState | null {
     return null;
   }
 }
-/** Saves an outgoing message locally. Provider transport is deliberately not connected yet. */
+/** Saves an outgoing message locally; ChatPanel then asks Tara for a reply (chatApi.ts). */
 export function saveOutgoing(thread: ChatThread): ChatThread {
   const text = thread.draft.trim();
   if ((!text && !thread.files.length) || thread.messages.length >= 100) return thread;
@@ -136,4 +142,34 @@ export function saveOutgoing(thread: ChatThread): ChatThread {
       },
     ],
   };
+}
+
+/** Adds Tara's reply to a thread (trimmed to the stored limit). */
+export function saveReply(thread: ChatThread, text: string): ChatThread {
+  if (thread.messages.length >= 100) return thread;
+  return {
+    ...thread,
+    messages: [
+      ...thread.messages,
+      {
+        id: crypto.randomUUID(),
+        text: text.slice(0, CHAT_REPLY_LIMIT),
+        files: [],
+        provider: thread.provider,
+        createdAt: Date.now(),
+        role: 'assistant',
+      },
+    ],
+  };
+}
+
+/** The thread as the chat route takes it: text only, newest last, at most 40 turns. */
+export function chatTurns(thread: ChatThread): Array<{ role: 'user' | 'assistant'; text: string }> {
+  return thread.messages
+    .filter((message) => message.text.trim())
+    .map((message) => ({
+      role: message.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+      text: message.text.slice(0, CHAT_MESSAGE_LIMIT),
+    }))
+    .slice(-40);
 }

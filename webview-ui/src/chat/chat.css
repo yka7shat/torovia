@@ -973,3 +973,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Tara's replies: plain text beside her avatar, no bubble. */
+.chat-reply {
+  min-width: 0;
+  max-width: 92%;
+  color: #e6e6e6;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.chat-reply .chat-message-text {
+  padding: 2px 0 0;
+  background: none;
+}
+.chat-reply .chat-message-actions {
+  justify-content: flex-start;
+}
