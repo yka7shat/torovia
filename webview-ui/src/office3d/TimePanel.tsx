@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import { useOnlyPopup } from '../hq/useOnlyPopup.js';
+import { usePopoverDismiss } from '../hq/usePopoverDismiss.js';
 import { clockText, partOfDay } from './dayNight.js';
 import { currentHour, setVoxelTime, STARTER_LIGHTING_HOUR, useVoxelTime } from './timeSetting.js';
 
@@ -22,6 +23,10 @@ export function TimePanel() {
   const time = useVoxelTime();
   const [expanded, setExpanded] = useState(false);
   useOnlyPopup(expanded, () => setExpanded(false));
+  // Escape or a click elsewhere closes the lighting controls, like the other menus.
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePopoverDismiss(expanded, panel, () => setExpanded(false), trigger);
   // In live mode the clock text moves on by itself; tick every 20 seconds.
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -34,10 +39,12 @@ export function TimePanel() {
   const live = time.mode === 'live';
   return (
     <div
+      ref={panel}
       className="pointer-events-auto flex flex-col gap-6 bg-bg/90 border-2 border-border shadow-pixel px-10 py-8 text-sm max-w-[min(230px,calc(100vw-24px))]"
       data-testid="voxel-time-panel"
     >
       <button
+        ref={trigger}
         type="button"
         aria-expanded={expanded}
         aria-controls="voxel-lighting-controls"
