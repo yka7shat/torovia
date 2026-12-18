@@ -1042,8 +1042,7 @@ export const VOXEL_SHOE_COLOR = '#3a2a22';
 export const VOXEL_LABEL_BG = '#1e1830';
 export const VOXEL_LABEL_TEXT = '#fff4dc';
 export const VOXEL_LABEL_ALERT = '#ffb347';
-export const VOXEL_LABEL_FONT =
-  "600 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
+export const VOXEL_LABEL_FONT = "30px 'FS Pixel Sans', monospace";
 /** Label height above the floor (blocks) and its size. */
 export const VOXEL_LABEL_HEIGHT = 1.75;
 export const VOXEL_LABEL_SCALE = 0.0052;
@@ -1270,8 +1269,7 @@ export const VOXEL_LAWN_VARIATION = 0.16;
 // ── Torovia 3D: room name labels ─────────────────────────────────
 export const VOXEL_ROOM_LABEL_BG = '#1e1830';
 export const VOXEL_ROOM_LABEL_TEXT = '#fff4dc';
-export const VOXEL_ROOM_LABEL_FONT =
-  "600 40px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
+export const VOXEL_ROOM_LABEL_FONT = "40px 'FS Pixel Sans', monospace";
 /** Label height above the floor, and its size (world blocks per canvas pixel). */
 export const VOXEL_ROOM_LABEL_HEIGHT = 2.55;
 export const VOXEL_ROOM_LABEL_SCALE = 0.0055;
