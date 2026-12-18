@@ -1046,7 +1046,7 @@ export const VOXEL_LABEL_FONT =
   "600 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
 /** Label height above the floor (blocks) and its size. */
 export const VOXEL_LABEL_HEIGHT = 1.75;
-export const VOXEL_LABEL_SCALE = 0.0052;
+export const VOXEL_LABEL_SCALE = 0.0072;
 /** Walk animation: leg swing speed and size. */
 export const VOXEL_WALK_SWING_SPEED = 9;
 export const VOXEL_WALK_SWING = 0.45;
@@ -1274,7 +1274,7 @@ export const VOXEL_ROOM_LABEL_FONT =
   "600 40px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
 /** Label height above the floor, and its size (world blocks per canvas pixel). */
 export const VOXEL_ROOM_LABEL_HEIGHT = 2.55;
-export const VOXEL_ROOM_LABEL_SCALE = 0.0072;
+export const VOXEL_ROOM_LABEL_SCALE = 0.0095;
 
 // ── Torovia 3D: agent status (glow under the feet, dot on the tag) ──
 export const VOXEL_STATUS_WORKING_COLOR = '#5fb8ff';
@@ -1285,12 +1285,12 @@ export const VOXEL_STATUS_DONE_COLOR = '#5fe07a';
 /** Tara HQ: the marker over each agent's head (tinted by status). */
 export const VOXEL_STATUS_MARKER_RING = '#ffffff';
 export const VOXEL_STATUS_MARKER_CORE = '#e6e6e6';
-export const VOXEL_STATUS_MARKER_SIZE = 0.18;
+export const VOXEL_STATUS_MARKER_SIZE = 0.24;
 export const VOXEL_STATUS_HALO_RADIUS = 0.62;
 export const VOXEL_STATUS_HALO_STRENGTH = 0.55;
 /** Tags grow when the camera is far, so they stay readable: from this distance on, up to this much. */
-export const VOXEL_LABEL_GROW_FROM = 26;
-export const VOXEL_LABEL_GROW_MAX = 2;
+export const VOXEL_LABEL_GROW_FROM = 22;
+export const VOXEL_LABEL_GROW_MAX = 3;
 
 // ── Torovia 3D: files, foosball, reception, logo wall ─────────────
 export const VOXEL_CABINET_COLOR = '#5a5f66';
