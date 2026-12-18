@@ -2,7 +2,7 @@
 
 ## What we're building
 
-A 2D pixel-art office (Terraria-style side view, cute fantasy characters) where AI agents work as a marketing team. First users: indie game devs. Long-term vision: a "lens" over AI agents where each task is a room you can zoom into, and a shared office that co-founders can view together.
+Torovia is a customizable visual AI command center with a 3D/voxel office, for solo founders, creators, agencies, builders and teams. People should be able to observe and manage multiple AI agents and model providers in one workspace. Do not narrow the product to indie game developers or marketing teams unless the owner explicitly chooses a specific validation cohort.
 
 ## About the owner
 
@@ -68,6 +68,16 @@ Not set up yet. When I'm ready, I'll invite them myself:
 - The access token is a secret: never print it or commit it.
 
 ---
+
+## Current implementation and quality workflow
+
+- This checkout has React 19, Three.js/React Three Fiber, a Node/Fastify server and a VS Code adapter. Inspect current files before making architecture claims. Tauri v2, Rust and `session_events.jsonl` are unverified plans unless their implementation is found; do not start a migration from a prior chat summary.
+- Preserve the layering documented below. Trace real provider events through runtime, transport and rendering before changing agent behavior. Keep simulated activity distinguishable from live activity.
+- Use `frontend-design` for new UI while respecting Torovia's existing voxel identity. Apply `vercel-react-best-practices` only where relevant to this React app; do not import Next.js conventions into this stack. Use `web-design-guidelines` for requested UI reviews, treating its stylistic preferences as suggestions when they conflict with the existing brand.
+- Use `web-app-qa` for interactive changes and `founder-build-prompts` when asked to turn ideas into build prompts. These skills supplement this file and do not override the owner's request.
+- Verify the changed behavior using the existing test setup and a browser when available. Check narrow and desktop layouts plus keyboard access for ordinary UI. For 3D changes, inspect rendering and interaction performance. Never claim a build or screenshot proves agent integration works.
+- Existing root commands include `npm run check-types`, `npm run lint`, `npm run test:webview`, `npm run test:server`, `npm run build` and `npm run e2e`. Inspect their current definitions and e2e instructions before running them; choose checks appropriate to the change. Record actual results.
+- When handing work between Codex and Claude, share the branch, acceptance criteria, relevant files, decisions, verification results and remaining issues. Have the reviewer inspect the actual diff independently.
 
 ## Original pixel-agents notes
 
