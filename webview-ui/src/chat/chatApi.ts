@@ -36,6 +36,26 @@ export async function askTara(
   }
 }
 
+/** Round 11: an office agent does a task (Sonnet with web search, on the server). */
+export async function runAgentTask(task: string): Promise<TaraReply> {
+  if (!serverToken) return { ok: false, reason: 'no-server' };
+  try {
+    const res = await fetch('/api/tara/task', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serverToken}` },
+      body: JSON.stringify({ task }),
+    });
+    if (res.status === 401 || res.status === 404) return { ok: false, reason: 'no-server' };
+    return (await res.json()) as TaraReply;
+  } catch (err) {
+    return {
+      ok: false,
+      reason: 'failed',
+      detail: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
 /** What to tell the user when no reply came, in plain words. */
 export function replyProblem(result: Exclude<TaraReply, { ok: true }>): string {
   switch (result.reason) {

@@ -5,6 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 import { UiIcon } from '../hq/UiIcon.js';
 import { useOnlyPopup } from '../hq/useOnlyPopup.js';
 import { usePopoverDismiss } from '../hq/usePopoverDismiss.js';
+import {
+  AGENT_REPLY_EVENT,
+  AGENT_TASK_EVENT,
+  type AgentReplyDetail,
+  type AgentTaskDetail,
+} from '../office3d/officeEvents.js';
 import { askTara, replyProblem } from './chatApi.js';
 import {
   CHAT_FILE_COUNT,
@@ -20,6 +26,7 @@ import {
   parseChatState,
   saveOutgoing,
   saveReply,
+  sonnetTask,
 } from './chatState.js';
 import { MessageText } from './MessageText.js';
 
@@ -84,6 +91,26 @@ function FileChip({ file, onRemove }: { file: ChatFile; onRemove?: () => void })
 
 export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const [state, setState] = useState<ChatState>(readState);
+  // Round 11: the conversation Sonnet's answers go to (the last one that gave it a task).
+  const sonnetThread = useRef<string | null>(null);
+  useEffect(() => {
+    const onReply = (event: Event) => {
+      const { author, text } = (event as CustomEvent<AgentReplyDetail>).detail;
+      setState((current) => {
+        const target = current.threads.some((item) => item.id === sonnetThread.current)
+          ? sonnetThread.current
+          : current.activeId;
+        return {
+          ...current,
+          threads: current.threads.map((item) =>
+            item.id === target ? saveReply(item, text, author) : item,
+          ),
+        };
+      });
+    };
+    window.addEventListener(AGENT_REPLY_EVENT, onReply);
+    return () => window.removeEventListener(AGENT_REPLY_EVENT, onReply);
+  }, []);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [connectionOpen, setConnectionOpen] = useState(false);
   const [popup, setPopup] = useState<'tools' | 'models' | null>(null);
@@ -186,6 +213,28 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
     }));
     setError('');
     input.current?.focus();
+    // Round 11: "@Sonnet ..." is a task for the office's own agent.
+    const task = sonnetTask(thread.draft);
+    if (task) {
+      const detail: AgentTaskDetail = { task, accepted: false, room: null, queued: 0 };
+      window.dispatchEvent(new CustomEvent(AGENT_TASK_EVENT, { detail }));
+      if (!detail.accepted) {
+        setNotice('Sonnet is in the 3D office. Open the office to give it tasks.');
+        return;
+      }
+      sonnetThread.current = sent.id;
+      const where = detail.room ? `Heading to ${detail.room}, then I'll get on it.` : 'On it.';
+      const note = detail.queued
+        ? `Got it. I'll start this after ${detail.queued === 1 ? 'my current task' : `${detail.queued} other tasks`}.`
+        : where;
+      setState((current) => ({
+        ...current,
+        threads: current.threads.map((item) =>
+          item.id === sent.id ? saveReply(item, note, 'Sonnet') : item,
+        ),
+      }));
+      return;
+    }
     if (thread.provider !== 'claude') {
       setNotice('ChatGPT is not connected yet. Choose Claude in the model menu to get a reply.');
       return;
@@ -339,12 +388,15 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
               message.role === 'assistant' ? (
                 <article className="chat-assistant-row" key={message.id}>
                   <span className="chat-avatar" aria-hidden="true">
-                    T
+                    {(message.author ?? 'Tara').charAt(0)}
                   </span>
                   <div className="chat-reply">
                     <MessageText text={message.text} onCopy={(text) => void copy(text)} />
                     <footer className="chat-message-actions">
-                      <span>Tara · {providerName[message.provider]}</span>
+                      <span>
+                        {message.author ?? 'Tara'} ·{' '}
+                        {message.author ? 'Sonnet with web search' : providerName[message.provider]}
+                      </span>
                       <button
                         onClick={() => void copy(message.text)}
                         aria-label="Copy reply"
@@ -472,7 +524,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
             ref={input}
             value={thread.draft}
             maxLength={CHAT_MESSAGE_LIMIT}
-            placeholder="Message Tara…"
+            placeholder="Message Tara, or @Sonnet for a task…"
             onChange={(event) => patch({ draft: event.target.value })}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

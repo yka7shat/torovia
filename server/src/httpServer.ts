@@ -22,7 +22,13 @@ import {
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
 import { hookProviderById } from './providers/index.js';
-import { askTara, parseTaraTurns, TARA_CHAT_BODY_LIMIT } from './taraChat.js';
+import {
+  askTara,
+  parseTaraTask,
+  parseTaraTurns,
+  runTask,
+  TARA_CHAT_BODY_LIMIT,
+} from './taraChat.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import type { AgentState } from './types.js';
@@ -225,6 +231,17 @@ function registerTaraChatRoute(app: FastifyInstance, options: HttpServerOptions)
       if (!turns)
         return reply.code(400).send({ ok: false, reason: 'failed', detail: 'bad request' });
       return reply.send(await askTara(turns));
+    },
+  );
+  // Round 11: a task for an office agent (Sonnet with web search only).
+  app.post<{ Body: unknown }>(
+    '/api/tara/task',
+    { preHandler: bearerAuth(options.token), bodyLimit: TARA_CHAT_BODY_LIMIT },
+    async (request, reply) => {
+      const task = parseTaraTask(request.body);
+      if (!task)
+        return reply.code(400).send({ ok: false, reason: 'failed', detail: 'bad request' });
+      return reply.send(await runTask(task));
     },
   );
 }

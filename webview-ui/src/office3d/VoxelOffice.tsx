@@ -45,9 +45,9 @@ import type { OfficeLayout, ToolActivity } from '../office/types.js';
 import type { CrewAgent, NeedYouAgent } from './agents/AgentCharacters.js';
 import { AgentCharacters } from './agents/AgentCharacters.js';
 import { AgentWorkCard } from './agents/AgentWorkCard.js';
-import { useDemoAgents } from './agents/demoAgents.js';
 import { EdgeArrows } from './agents/EdgeArrows.js';
 import { NeedsYouTray } from './agents/NeedsYouTray.js';
+import { useSonnetBot } from './agents/sonnetBot.js';
 import type { Vec3 } from './cameraFit.js';
 import { CameraRig } from './CameraRig.js';
 import { EditorPanel, type EditorTab } from './editor/EditorPanel.js';
@@ -111,7 +111,7 @@ export function VoxelOffice({
   onLayoutEdit,
 }: VoxelOfficeProps) {
   // Demo workers while no real agent is connected, so the office isn't empty.
-  const demoShowing = useDemoAgents(officeState, true);
+  const demoShowing = useSonnetBot(officeState, true);
   // Agents that are stuck or waiting for you: the Needs you tray, and the
   // Agents button's badge (real agents only).
   const [needYouAgents, setNeedYouAgents] = useState<NeedYouAgent[]>([]);
@@ -701,7 +701,7 @@ export function VoxelOffice({
       {demoShowing && welcomed && (
         <div className="office-demo-note" role="status">
           <span className="office-demo-tag">Demo</span>
-          <span>This is a test bot. Your agents will appear here.</span>
+          <span>Sonnet is ready. Give it a task in the chat with @Sonnet.</span>
           <button onClick={() => window.dispatchEvent(new Event(NEW_AGENT_EVENT))}>
             Start your first agent
           </button>

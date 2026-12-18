@@ -3,7 +3,14 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
-import { askTara, parseTaraTurns, readClaudeOutput, taraPrompt } from '../src/taraChat.js';
+import {
+  askTara,
+  parseTaraTask,
+  parseTaraTurns,
+  readClaudeOutput,
+  runTask,
+  taraPrompt,
+} from '../src/taraChat.js';
 
 describe('parseTaraTurns', () => {
   it('accepts a conversation that ends with the user', () => {
@@ -78,6 +85,34 @@ describe('askTara', () => {
         ok: true,
         reply: 'echo: ping',
       });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('runTask (office agent tasks)', () => {
+  it('accepts one short task and rejects the rest', () => {
+    expect(parseTaraTask({ task: '  find 3 trends ' })).toBe('find 3 trends');
+    expect(parseTaraTask({ task: '' })).toBeNull();
+    expect(parseTaraTask({ task: 'x'.repeat(2001) })).toBeNull();
+    expect(parseTaraTask({})).toBeNull();
+  });
+  it('runs Sonnet with only the web tools', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tara-fake-'));
+    const fake = path.join(dir, 'fake-claude');
+    // Echo the arguments back, so the test sees the model and tool flags.
+    fs.writeFileSync(fake, '#!/bin/sh\ncat >/dev/null\nprintf \'{"result":"%s"}\' "$*"\n', {
+      mode: 0o755,
+    });
+    try {
+      const result = await runTask('find 3 trends', fake);
+      expect(result.ok).toBe(true);
+      const args = result.ok ? result.reply : '';
+      expect(args).toContain('--model sonnet');
+      expect(args).toContain('--tools WebSearch,WebFetch');
+      expect(args).toContain('--allowedTools WebSearch,WebFetch');
+      expect(args).toContain('--strict-mcp-config');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

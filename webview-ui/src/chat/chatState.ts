@@ -14,6 +14,8 @@ export interface ChatMessage {
   createdAt: number;
   /** 'assistant' for Tara's replies; absent for the user's own messages. */
   role?: 'assistant';
+  /** Who wrote a reply when it isn't Tara (an office agent, such as 'Sonnet'). */
+  author?: string;
 }
 export interface ChatThread {
   id: string;
@@ -104,6 +106,8 @@ export function parseChatState(raw: string | null): ChatState | null {
             typeof message.id === 'string' &&
             typeof message.text === 'string' &&
             (message.role === undefined || message.role === 'assistant') &&
+            (message.author === undefined ||
+              (typeof message.author === 'string' && message.author.length <= 40)) &&
             message.text.length <=
               (message.role === 'assistant' ? CHAT_REPLY_LIMIT : CHAT_MESSAGE_LIMIT) &&
             provider(message.provider) &&
@@ -145,7 +149,7 @@ export function saveOutgoing(thread: ChatThread): ChatThread {
 }
 
 /** Adds Tara's reply to a thread (trimmed to the stored limit). */
-export function saveReply(thread: ChatThread, text: string): ChatThread {
+export function saveReply(thread: ChatThread, text: string, author?: string): ChatThread {
   if (thread.messages.length >= 100) return thread;
   return {
     ...thread,
@@ -158,6 +162,7 @@ export function saveReply(thread: ChatThread, text: string): ChatThread {
         provider: thread.provider,
         createdAt: Date.now(),
         role: 'assistant',
+        ...(author ? { author } : {}),
       },
     ],
   };
@@ -172,4 +177,15 @@ export function chatTurns(thread: ChatThread): Array<{ role: 'user' | 'assistant
       text: message.text.slice(0, CHAT_MESSAGE_LIMIT),
     }))
     .slice(-40);
+}
+
+/**
+ * Round 11: a message for Sonnet, the office's own agent ("@Sonnet ...",
+ * "hey sonnet, ..."). Returns the task without the greeting, or null.
+ */
+export function sonnetTask(text: string): string | null {
+  const match = /^\s*(?:(?:hey|hi|yo|ok|okay)[\s,]+)?@?sonnet\b[\s,:;.!-]*/i.exec(text);
+  if (!match) return null;
+  const task = text.slice(match[0].length).trim();
+  return task || null;
 }
