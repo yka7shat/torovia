@@ -220,7 +220,7 @@ export const PERMISSION_VOLUME = 0.12;
 export const FURNITURE_ANIM_INTERVAL_SEC = 0.2;
 
 // ── Version Notice ──────────────────────────────────────────
-export const WHATS_NEW_AUTO_CLOSE_MS = 20000;
+export const WHATS_NEW_AUTO_CLOSE_MS = 6000;
 export const WHATS_NEW_FADE_MS = 1000;
 
 // ── Game Logic ───────────────────────────────────────────────

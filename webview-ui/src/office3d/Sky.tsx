@@ -83,7 +83,7 @@ export function Sky({ size, onSunMoved, bloom, vignette, grade }: SkyProps) {
       bloom.current.intensity = base.bloom + (VOXEL_BLOOM_NIGHT_STRENGTH - base.bloom) * sky.night;
     }
     if (vignette.current) {
-      vignette.current.darkness = base.vignette + 0.15 * sky.night;
+      vignette.current.darkness = base.vignette + 0.08 * sky.night;
     }
     if (grade?.current) {
       grade.current.brightness = post.brightness + nightLook.brightness * sky.night;

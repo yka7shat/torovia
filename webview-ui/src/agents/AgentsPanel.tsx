@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { UiIcon } from '../hq/UiIcon.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
+import { NEW_AGENT_EVENT } from '../office3d/officeEvents.js';
 import {
   AGENT_GROUPS_KEY,
   type AgentGroup,
@@ -56,6 +57,7 @@ export function AgentsPanel({
 }) {
   const [workspace, setWorkspace] = useState(loadGroups);
   const [manage, setManage] = useState(false);
+  const [purposeOpen, setPurposeOpen] = useState(false);
   const [purpose, setPurpose] = useState(() => {
     try {
       return localStorage.getItem('torovia.office-purpose') ?? '';
@@ -161,58 +163,70 @@ export function AgentsPanel({
           {manage ? 'Close groups' : 'Groups'}
         </button>
       </header>
-      <label className="agent-purpose">
-        Office purpose
-        <textarea
-          value={purpose}
-          maxLength={500}
-          placeholder="What is this office working on?"
-          onChange={(event) => {
-            const value = event.target.value;
-            setPurpose(value);
-            try {
-              localStorage.setItem('torovia.office-purpose', value);
-            } catch {
-              setStorageError(
-                'Office purpose is only in memory because device storage is unavailable.',
-              );
-            }
-          }}
-        />
-        <small>Saved on this device. Agent instructions are not connected yet.</small>
-      </label>
-      <div className="agents-summary" aria-label="Live agent counts">
-        <span>
-          <i className="agent-dot working" />
-          {working} working
-        </span>
-        <span>
-          <i className="agent-dot idle" />
-          {idle} idle
-        </span>
-        <span>
-          <i className="agent-dot waiting" />
-          {needsYou} need you
-        </span>
-      </div>
-      <div className="agents-toolbar">
-        <input
-          aria-label="Search agents"
-          placeholder="Find an agent or group…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <select
-          aria-label="Filter agent status"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        >
-          <option value="all">All agents</option>
-          <option value="working">Working</option>
-          <option value="idle">Idle</option>
-          <option value="needs">Needs you</option>
-        </select>
-      </div>
+      {purposeOpen || purpose ? (
+        <label className="agent-purpose">
+          Office purpose
+          <textarea
+            autoFocus={purposeOpen && !purpose}
+            value={purpose}
+            maxLength={500}
+            placeholder="What is this office working on?"
+            onChange={(event) => {
+              const value = event.target.value;
+              setPurpose(value);
+              try {
+                localStorage.setItem('torovia.office-purpose', value);
+              } catch {
+                setStorageError(
+                  'Office purpose is only in memory because device storage is unavailable.',
+                );
+              }
+            }}
+          />
+          <small>Saved on this device.</small>
+        </label>
+      ) : (
+        <button className="agent-purpose-add" onClick={() => setPurposeOpen(true)}>
+          + Add an office purpose
+        </button>
+      )}
+      {rows.length > 0 && (
+        <div className="agents-summary" aria-label="Live agent counts">
+          <span>
+            <i className="agent-dot working" />
+            {working} working
+          </span>
+          <span>
+            <i className="agent-dot idle" />
+            {idle} idle
+          </span>
+          <span>
+            <i className="agent-dot waiting" />
+            {needsYou} need you
+          </span>
+        </div>
+      )}
+      {/* Search only helps once there are a few agents. */}
+      {rows.length >= 5 && (
+        <div className="agents-toolbar">
+          <input
+            aria-label="Search agents"
+            placeholder="Find an agent or group…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <select
+            aria-label="Filter agent status"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          >
+            <option value="all">All agents</option>
+            <option value="working">Working</option>
+            <option value="idle">Idle</option>
+            <option value="needs">Needs you</option>
+          </select>
+        </div>
+      )}
       {manage && (
         <section className="agent-groups" aria-label="Agent groups">
           <form
@@ -330,11 +344,17 @@ export function AgentsPanel({
         {!rows.length ? (
           <div className="agents-empty">
             <UiIcon name="agents" size={28} />
-            <h3>The office is quiet.</h3>
+            <h3>No agents yet</h3>
             <p>
-              Launch an agent terminal to see its live status here. Existing supported sessions
-              appear as they connect.
+              The people in the office are demos. Start an agent and it shows up here, with what it
+              is doing and when it needs you.
             </p>
+            <button
+              className="agents-empty-start"
+              onClick={() => window.dispatchEvent(new Event(NEW_AGENT_EVENT))}
+            >
+              Start an agent
+            </button>
           </div>
         ) : !visible.length ? (
           <p className="agents-empty-filter">No agents match this view.</p>

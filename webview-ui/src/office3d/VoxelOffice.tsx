@@ -201,6 +201,8 @@ export function VoxelOffice({
   const [followId, setFollowId] = useState<number | null>(null);
   // Tara HQ: the agent whose work card is open (you clicked it).
   const [pickedId, setPickedId] = useState<number | null>(null);
+  // The agent card is a popup too: opening a menu closes it, and the other way round.
+  useOnlyPopup(pickedId !== null, () => setPickedId(null));
   const followFocus = useMemo(
     () => (followId === null ? null : { x: 0, z: 0, ...VOXEL_FOLLOW_FRAME }),
     [followId],
@@ -666,7 +668,7 @@ export function VoxelOffice({
         />
       )}
       {onZoomChange && (
-        <div className="office-zoom" role="group" aria-label={`Zoom ${zoom}x`}>
+        <div className="office-zoom-stack" role="group" aria-label={`Zoom ${zoom}x`}>
           <button
             aria-label="Zoom in"
             title="Zoom in (Ctrl+Scroll)"

@@ -84,3 +84,30 @@ Do this:
 Check each style at 22:00 at the default camera and zoomed in: no disc with
 a hard edge anywhere, no blown-out white centre, furniture shaded.
 ```
+
+## Round 6: critics again, then fix everything they find
+
+```
+You are improving the Tara HQ 3D office (React Three Fiber, webview-ui in
+~/tara-hq-3d, branch fix/first-impression) after a first round of fixes:
+name-only agent tags, the Needs you tray, a slim toolbar (Rooms, Agents,
+View, Edit) and one name (Tara HQ, assistant Tara). First take fresh
+screenshots of the current build: day, night, a menu open, an agent card
+open, and the phone view. Then send four Sonnet critics, each with one lens:
+agents and status (scored 3/10 last time), first impression and brand (4/10),
+app UI (5/10) and 3D art (5/10). Each critic researches 4 to 6 praised
+references, cites a URL per principle, scores the build again, and lists
+every remaining problem with the exact element and a concrete fix. Merge the
+four lists into one worklist ranked by impact, with duplicates folded
+together. Then implement every item that keeps these rules: colours and
+furniture code and layout never change (styles change only light, material,
+texture, detail and clutter); all four styles stay; fonts stay as they are
+now; the real Tara HQ token is never handled; nothing is pushed. List any
+item you skip and say why. Verify each fix in the browser preview on desktop
+and phone, then run vitest, tsc, eslint and prettier, commit, fast-forward
+~/.codex/worktrees/tara-hq/torovia after checking it is clean, and rebuild
+webview-ui.
+
+Output: the full worklist (done, partly done, skipped with reason) and the
+before and after scores.
+```

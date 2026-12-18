@@ -371,10 +371,10 @@ export function HqWorkspace(props: Props) {
               aria-pressed={typeof dock === 'number'}
               onClick={() => setDock(currentTerminal ?? -1)}
             >
-              Terminals <span>{props.terminalIds.length}</span>
+              Terminals {props.terminalIds.length > 0 && <span>{props.terminalIds.length}</span>}
             </button>
             <button aria-pressed={dock === 'agents'} onClick={() => setDock('agents')}>
-              Agents <span>{liveAgents.length}</span>
+              Agents {liveAgents.length > 0 && <span>{liveAgents.length}</span>}
             </button>
             <button aria-pressed={dock === 'activity'} onClick={() => setDock('activity')}>
               Activity
@@ -496,7 +496,9 @@ export function HqWorkspace(props: Props) {
           </div>
           <footer className="hq-dock-footer">
             <span>
-              {props.agentIds.length} connected {props.agentIds.length === 1 ? 'agent' : 'agents'}
+              {props.agentIds.length === 0
+                ? 'No agents connected'
+                : `${props.agentIds.length} connected ${props.agentIds.length === 1 ? 'agent' : 'agents'}`}
             </span>
             <span>Live workspace</span>
           </footer>

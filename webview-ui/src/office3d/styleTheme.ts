@@ -143,11 +143,11 @@ const MINIMAL: StyleTheme = {
   post: {
     // Soft, wide contact shadows; no glare; a clean, light frame.
     aoRadius: 0.65,
-    aoIntensity: 1.35,
+    aoIntensity: 1.7,
     bloomThreshold: 1.0,
     bloomStrength: 0.08,
     vignette: 0.08,
-    contrast: -0.03,
+    contrast: 0,
     brightness: 0.02,
   },
   // Bright, even, neutral light: everything stays easy to read.

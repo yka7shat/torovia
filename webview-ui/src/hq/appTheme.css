@@ -13,8 +13,8 @@
   --color-active-bg: #3a3a3a;
   --color-text: #ececec;
   --color-text-solid: #ececec;
-  --color-text-muted: #a0a0a0;
-  --color-text-muted-solid: #a0a0a0;
+  --color-text-muted: #b4b4b4;
+  --color-text-muted-solid: #b4b4b4;
   --shadow-pixel: none;
   --shadow-ledge-up: none;
   --color-shadow: transparent;
@@ -1044,7 +1044,7 @@
   color: #141414;
 }
 
-.torovia-office .office-zoom {
+.torovia-office .office-zoom-stack {
   position: absolute;
   left: 12px;
   bottom: 18px;
@@ -1057,7 +1057,7 @@
   backdrop-filter: blur(10px);
   box-shadow: 0 6px 22px #0004;
 }
-.torovia-office [data-testid='voxel-office'] .office-zoom button {
+.torovia-office [data-testid='voxel-office'] .office-zoom-stack button {
   width: 34px;
   height: 32px;
   border: 0 !important;
@@ -1067,13 +1067,13 @@
   font-size: 18px;
   cursor: pointer;
 }
-.torovia-office [data-testid='voxel-office'] .office-zoom button + button {
+.torovia-office [data-testid='voxel-office'] .office-zoom-stack button + button {
   border-top: 1px solid #ffffff14 !important;
 }
-.torovia-office [data-testid='voxel-office'] .office-zoom button:hover:not(:disabled) {
+.torovia-office [data-testid='voxel-office'] .office-zoom-stack button:hover:not(:disabled) {
   background: #ffffff14;
 }
-.torovia-office [data-testid='voxel-office'] .office-zoom button:disabled {
+.torovia-office [data-testid='voxel-office'] .office-zoom-stack button:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -1086,7 +1086,7 @@
     width: auto;
     max-width: none;
   }
-  .torovia-office .office-zoom {
+  .torovia-office .office-zoom-stack {
     display: none;
   }
 }
@@ -1203,4 +1203,62 @@
     right: 8px;
     width: auto;
   }
+}
+
+/* ── Tara HQ round 6: tray rows, icons and wait times; one UI font for chrome ── */
+.torovia-office .office-needs-you-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: #1a1a1a;
+  font-size: 11px;
+  font-weight: 800;
+}
+.torovia-office [data-testid='voxel-office'] .office-needs-you li .office-needs-you-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0 !important;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.torovia-office .office-needs-you-text strong {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.torovia-office .office-needs-you-text em {
+  color: #b4b4b4;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+}
+.torovia-office .office-needs-you li:hover {
+  background: #ffffff12;
+}
+.torovia-office .office-demo-note,
+.torovia-office .office-demo-tag,
+.torovia-office [data-testid='voxel-office'] .office-demo-note button {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif !important;
+  letter-spacing: 0;
+}
+.torovia-office .office-demo-note {
+  font-size: 13px;
+}
+.torovia-office .office-demo-tag {
+  font-size: 11px;
+  font-weight: 600;
+}
+.torovia-office [data-testid='voxel-office'] .office-demo-note button {
+  font-size: 13px;
+  font-weight: 600;
+}
+.torovia-office .office-demo-note *,
+.torovia-office .office-needs-you em {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif !important;
+  letter-spacing: 0;
 }

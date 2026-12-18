@@ -445,3 +445,33 @@
 .agent-purpose small {
   color: #969f90;
 }
+
+/* Tara HQ: the office purpose folds into one line until you add one, and the
+   empty list has one clear next step. */
+.agent-purpose-add {
+  justify-self: start;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted, #b4b4b4);
+  font-size: 13px;
+  cursor: pointer;
+}
+.agent-purpose-add:hover {
+  color: #fff;
+}
+.agents-panel .agents-empty .agents-empty-start {
+  margin-top: 12px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: #f2f2f2;
+  color: #141414;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agents-panel .agents-empty .agents-empty-start:hover {
+  background: #fff;
+}

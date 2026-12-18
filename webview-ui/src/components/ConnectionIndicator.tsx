@@ -24,7 +24,18 @@ export function ConnectionIndicator() {
     return transport.onStateChange(setState);
   }, []);
 
-  if (state === 'connected') return null;
+  // Tara HQ: a normal connect takes a moment; only show the pill when it is
+  // still not connected after a few seconds, so it never reads as a bug.
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (state === 'connected') {
+      setLate(false);
+      return;
+    }
+    const id = window.setTimeout(() => setLate(true), 3000);
+    return () => window.clearTimeout(id);
+  }, [state]);
+  if (state === 'connected' || !late) return null;
 
   const label = STATE_LABELS[state] ?? 'Disconnected';
   const dotClass = state === 'connecting' ? 'bg-status-permission' : 'bg-status-error';
