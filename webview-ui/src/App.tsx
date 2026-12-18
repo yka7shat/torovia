@@ -59,7 +59,6 @@ import { migrateLayoutColors } from './office/layout/layoutSerializer.js';
 import { overlayProjection } from './office/projection.js';
 import { getPetCount } from './office/sprites/petSpriteData.js';
 import { EditTool, type OfficeLayout, TILE_SIZE } from './office/types.js';
-import { useVoxelViewEnabled } from './office3d/voxelViewSetting.js';
 import { isBrowserRuntime, isE2E } from './runtime.js';
 import { TaraPanel } from './tara/TaraPanel.js';
 import { installTestHooks } from './testHooks.js';
@@ -164,7 +163,9 @@ function App() {
   // The Layout editor's panel, kept on screen while it rolls shut.
   const editorPanel = usePresence(editor.isEditMode);
   const sidebar = useConversationSidebar(terminalAvailable, officeReadOnly);
-  const voxelView = useVoxelViewEnabled();
+  // Torovia: the 3D office is the office. The 2D canvas only draws while the
+  // (hidden) layout editor is open.
+  const voxelView = !editor.isEditMode;
   const { hasSidebar } = sidebar;
   // The phone menu (recent conversations + Settings).
   const menu = useMobileMenu();

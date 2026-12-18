@@ -879,8 +879,8 @@ export const VERSION_LABEL_BOTTOM_PX = 10;
 export const VERSION_NOTICE_ABOVE_PX = 34;
 
 // ── Torovia: 3D voxel office (beta) ──────────────────────────
-/** localStorage key: whether this browser shows the 3D voxel office instead of the 2D one. */
-export const VOXEL_VIEW_KEY = 'torovia.voxelView';
+/** The 2D Layout editor is kept in the code but its button is hidden until a 3D editor exists. */
+export const LAYOUT_EDITOR_VISIBLE = false;
 /** Sky behind the office (seen above the lawn in the side view): soft late-afternoon blue. */
 export const VOXEL_BG_COLOR = '#9cbfdc';
 /** Warm late-afternoon sun key light. */

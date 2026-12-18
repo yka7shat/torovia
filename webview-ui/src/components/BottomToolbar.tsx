@@ -1,4 +1,8 @@
-import { ROSTER_ARROW_WIDTH_PX, ROSTER_HOVER_CLOSE_DELAY_MS } from '../constants.js';
+import {
+  LAYOUT_EDITOR_VISIBLE,
+  ROSTER_ARROW_WIDTH_PX,
+  ROSTER_HOVER_CLOSE_DELAY_MS,
+} from '../constants.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
 import { useHoverPin } from '../hooks/useHoverPin.js';
 import { popClass, usePresence } from '../hooks/usePresence.js';
@@ -217,15 +221,17 @@ export function BottomToolbar({
             </span>
           </button>
         </div>
-        <Button
-          variant={isEditMode ? 'active' : 'default'}
-          onClick={onToggleEditMode}
-          title="Edit office layout"
-          className={`${ROW_HEIGHT} press-juice`}
-          icon="layout"
-        >
-          Layout
-        </Button>
+        {LAYOUT_EDITOR_VISIBLE && (
+          <Button
+            variant={isEditMode ? 'active' : 'default'}
+            onClick={onToggleEditMode}
+            title="Edit office layout"
+            className={`${ROW_HEIGHT} press-juice`}
+            icon="layout"
+          >
+            Layout
+          </Button>
+        )}
         {showSettings && (
           <Button
             variant={isSettingsOpen ? 'active' : 'default'}

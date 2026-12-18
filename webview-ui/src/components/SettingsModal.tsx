@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { officeRadio } from '../music/musicEngine.js';
 import { useOfficeRadio } from '../music/useOfficeRadio.js';
 import { isSoundEnabled, setSoundEnabled } from '../notificationSound.js';
-import { setVoxelViewEnabled, useVoxelViewEnabled } from '../office3d/voxelViewSetting.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
 import { useUsageBridge } from '../usage/useUsageBridge.js';
@@ -75,7 +74,6 @@ export function SettingsModal({
 }: SettingsModalProps) {
   // The office radio's player is a per-browser setting the radio keeps itself.
   const radio = useOfficeRadio();
-  const voxelView = useVoxelViewEnabled();
   const [soundLocal, setSoundLocal] = useState(isSoundEnabled);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assetDirDraft, setAssetDirDraft] = useState('');
@@ -210,12 +208,6 @@ export function SettingsModal({
           title="The office radio's player, bottom of the office"
           checked={!radio.hidden}
           onChange={() => officeRadio.setHidden(!radio.hidden)}
-        />
-        <Checkbox
-          label="3D View (beta)"
-          title="Torovia's 3D voxel office, work in progress"
-          checked={voxelView}
-          onChange={() => setVoxelViewEnabled(!voxelView)}
         />
         <Checkbox
           label="Watch All Sessions"
