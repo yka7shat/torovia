@@ -22,6 +22,7 @@ import {
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
 import { hookProviderById } from './providers/index.js';
+import { askTara, parseTaraTurns, TARA_CHAT_BODY_LIMIT } from './taraChat.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import type { AgentState } from './types.js';
@@ -122,6 +123,7 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   registerHookRoute(app, options);
   registerUsageRoute(app, options);
   registerWebSocketRoute(app, options, allowedHostnames);
+  if (!options.embedded) registerTaraChatRoute(app, options);
   registerTerminalRoutes(app, {
     token: options.token,
     allowedHostnames,
@@ -205,6 +207,24 @@ function registerUsageRoute(app: FastifyInstance, options: HttpServerOptions): v
       const context = provider?.usageBridge?.normalizeContext(request.body);
       if (context) applyReportedContext(options.store, context);
       reply.send('ok');
+    },
+  );
+}
+
+// ── Tara chat ──────────────────────────────────────────────────
+
+/** The office chat asks the signed-in Claude Code CLI for a reply (taraChat.ts).
+ *  Token-only, like the hook and usage routes: the page sends the `?token=` it
+ *  was opened with as a Bearer header. */
+function registerTaraChatRoute(app: FastifyInstance, options: HttpServerOptions): void {
+  app.post<{ Body: unknown }>(
+    '/api/tara/chat',
+    { preHandler: bearerAuth(options.token), bodyLimit: TARA_CHAT_BODY_LIMIT },
+    async (request, reply) => {
+      const turns = parseTaraTurns(request.body);
+      if (!turns)
+        return reply.code(400).send({ ok: false, reason: 'failed', detail: 'bad request' });
+      return reply.send(await askTara(turns));
     },
   );
 }
