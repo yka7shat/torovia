@@ -62,6 +62,8 @@ export function FurnitureVoxels({
   // Monitors switch to their "in use" screen while an agent types at them.
   const shownFor = useRef<{ screens: ScreenSet; lit: ReadonlySet<string> } | null>(null);
   useFrame(() => {
+    // The pools are a faint hint of lamplight; the real room lights do the
+    // lighting at night, so the pools fade rather than flare into discs.
     pools?.color.setScalar(VOXEL_POOL_DAY + VOXEL_POOL_NIGHT_BOOST * liveLight.night);
     const lit = officeState?.litComputers;
     if (

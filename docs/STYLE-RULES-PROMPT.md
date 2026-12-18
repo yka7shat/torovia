@@ -57,3 +57,30 @@ colours, only the look changes. Read styleTheme.ts, realMaterials.ts and VoxelOf
 Give each style its own exposure. Check all four at the same camera; each must look finished
 and clearly different. Output: the change, the check, and commit to feature/tara-hq-office3d.
 ```
+
+## Round 5: realistic lights in every style
+
+```
+You are polishing the night lighting of the Tara HQ 3D office (React Three
+Fiber, three r187) in all four styles: Minimal, Realistic, Clay, Blocky.
+
+Problem: lamps and ceiling lights read as flat yellow circles on the floor.
+Three things cause it: additive "light pool" discs under every lamp (boosted
+at night), spotlights whose hard cone edge draws a disc, and a strong night
+bloom. The flat fill light was also dimmed at night, so the discs stand out.
+
+Do this:
+1. Light comes from real lights. Every style gets real room lights at night;
+   use point lights just under the ceiling (no cone edge, so no disc) with
+   physical falloff (decay 2) and a reach that overlaps the next fixture, so a
+   room reads as evenly lit with soft falloff toward walls and corners.
+2. The fake pools stay only as a faint warm hint. At night, in styles with
+   real lights, they fade almost out; they never get a night boost.
+3. Night bloom is low enough that a bulb glows but does not flare into a blob.
+4. The flat fill dims at night only enough for the lights to model the
+   furniture (lit tops, shaded sides), not so much the room goes black.
+5. Per style: Realistic and Blocky warm and contrasty; Minimal soft and even;
+   Clay soft. Colours and furniture never change: only light.
+Check each style at 22:00 at the default camera and zoomed in: no disc with
+a hard edge anywhere, no blown-out white centre, furniture shaded.
+```

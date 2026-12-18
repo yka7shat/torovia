@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { Color, Group, SpotLight } from 'three';
+import { Color, Group, PointLight } from 'three';
 
 import {
   ROOM_LIGHT_COLOR,
@@ -12,8 +12,9 @@ import { liveLight } from './liveLight.js';
 import type { OfficeRoom } from './rooms.js';
 
 /**
- * Tara HQ: real ceiling lights for the Realistic and Blocky styles. Each room
- * gets a soft spotlight from its ceiling that comes on as night falls, so
+ * Tara HQ: real ceiling lights for every style. Each room gets soft point
+ * lights just under its ceiling (no cone, so no hard-edged disc on the floor),
+ * reaching far enough to overlap, and they come on as night falls, so
  * furniture is lit from above with real falloff and shading instead of flat
  * glow; big rooms get a small grid of fixtures. The moon still casts the
  * shadows (a shadow pass per lamp would cost too much). Off (invisible) by day.
@@ -48,19 +49,11 @@ export function NightRoomLights({
         for (let j = 0; j < down; j++) {
           const x = room.x - room.width / 2 + cellW * (i + 0.5);
           const z = room.z - room.depth / 2 + cellD * (j + 0.5);
-          const light = new SpotLight(
-            color,
-            0,
-            reach * 2.6 + 4,
-            Math.min(1.3, Math.atan((reach * 1.3) / height)),
-            1,
-            1.1,
-          );
+          const light = new PointLight(color, 0, reach * 2.4 + 5, 2);
           light.position.set(x, height, z);
-          light.target.position.set(x, 0, z);
           light.visible = false;
           light.userData.strength = ROOM_LIGHT_INTENSITY * Math.min(1.6, Math.max(0.7, reach / 5));
-          root.add(light, light.target);
+          root.add(light);
         }
       }
     }
@@ -78,12 +71,11 @@ export function NightRoomLights({
         const z = -depth / 2 + (depth / down) * (j + 0.5);
         if (inRoom(x, z)) continue;
         budget--;
-        const light = new SpotLight(color, 0, step * 2 + 4, 1.1, 1, 1.1);
+        const light = new PointLight(color, 0, step * 2 + 5, 2);
         light.position.set(x, height, z);
-        light.target.position.set(x, 0, z);
         light.visible = false;
         light.userData.strength = ROOM_LIGHT_INTENSITY * 1.2;
-        root.add(light, light.target);
+        root.add(light);
       }
     }
     return root;
@@ -91,7 +83,7 @@ export function NightRoomLights({
 
   useEffect(
     () => () => {
-      for (const child of group.children) if (child instanceof SpotLight) child.dispose();
+      for (const child of group.children) if (child instanceof PointLight) child.dispose();
     },
     [group],
   );
@@ -100,7 +92,7 @@ export function NightRoomLights({
     const night = liveLight.night;
     const on = night > 0.05;
     for (const child of group.children) {
-      if (!(child instanceof SpotLight)) continue;
+      if (!(child instanceof PointLight)) continue;
       // Toggling visibility recompiles shaders, so it only flips at dusk and dawn.
       if (child.visible !== on) child.visible = on;
       child.intensity = (child.userData.strength as number) * night;

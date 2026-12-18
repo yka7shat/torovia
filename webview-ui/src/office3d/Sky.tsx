@@ -66,7 +66,7 @@ export function Sky({ size, onSunMoved, bloom, vignette }: SkyProps) {
       hemi.groundColor.copy(sky.fillGround);
       // With real room lights, the flat fill dims at night so lamps model the
       // furniture with real light and shade.
-      hemi.intensity = sky.fillIntensity * (realLights ? 1 - 0.6 * sky.night : 1);
+      hemi.intensity = sky.fillIntensity * (realLights ? 1 - 0.4 * sky.night : 1);
     }
     if (scene.background instanceof Color) scene.background.copy(sky.background);
 

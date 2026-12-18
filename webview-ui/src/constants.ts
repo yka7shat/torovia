@@ -1176,10 +1176,10 @@ export const VOXEL_SKY_KEYS: ReadonlyArray<{
   },
 ];
 /** Bloom and vignette by day and at night (the glow of lamps carries further in the dark). */
-export const VOXEL_BLOOM_NIGHT_STRENGTH = 0.43;
+export const VOXEL_BLOOM_NIGHT_STRENGTH = 0.22;
 /** How brightly lamp and screen light pools show by day, and the extra at night. */
-export const VOXEL_POOL_DAY = 0.45;
-export const VOXEL_POOL_NIGHT_BOOST = 1.25;
+export const VOXEL_POOL_DAY = 0.3;
+export const VOXEL_POOL_NIGHT_BOOST = -0.15;
 /** Warm light from inside falling on the lawn below each window at night. */
 export const VOXEL_WINDOW_SPILL_COLOR = '#ffb866';
 export const VOXEL_WINDOW_SPILL_RADIUS = 1.6;
@@ -1360,7 +1360,7 @@ export const NIGHT_CITY_GROUND = '#9aa58c';
 export const NIGHT_STAR_COLOR = '#f4f1ff';
 /** Ceiling light in each room at night (Realistic and Blocky only). */
 export const ROOM_LIGHT_COLOR = '#ffd9a8';
-export const ROOM_LIGHT_INTENSITY = 14;
+export const ROOM_LIGHT_INTENSITY = 9;
 /** At most this many ceiling fixtures in all (each one costs shading time). */
 export const ROOM_LIGHT_MAX = 28;
 
