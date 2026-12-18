@@ -1,12 +1,15 @@
 import {
   BackSide,
   BoxGeometry,
+  type BufferGeometry,
   Color,
+  Float32BufferAttribute,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import {
   PROVIDER_LOOKS,
@@ -61,6 +64,8 @@ export function providerLook(providerId: string | undefined): {
 const box = new BoxGeometry(1, 1, 1);
 const materials = new Map<string, MeshStandardMaterial>();
 const outline = new MeshBasicMaterial({ color: VOXEL_CHARACTER_OUTLINE, side: BackSide });
+/** One material for every merged body part: the colours live in the vertices. */
+const painted = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 
 /** Materials are shared between all characters, one per colour. */
 function material(color: string): MeshStandardMaterial {
@@ -195,7 +200,42 @@ export function buildChibi(palette: number, repeat: number, providerId?: string)
   block(head, VOXEL_MOUTH_COLOR, [0.06, 0.016, 0.01], [0, 0.08, face]);
   addHair(head, style, hair, trim, pants, size);
 
+  // Round 11 (speed): each moving part's blocks become one mesh, so an agent
+  // is about ten draws instead of forty (and as many fewer in the shadow pass).
+  for (const part of [body, leftLeg, rightLeg, leftShin, rightShin, leftArm, rightArm, head]) {
+    mergeBlocks(part);
+  }
+
   return { root, body, leftLeg, rightLeg, leftShin, rightShin, leftArm, rightArm, head };
+}
+
+/** Bake a group's own block meshes into one coloured mesh (and its outlines into one more). */
+function mergeBlocks(part: Group): void {
+  const solid: BufferGeometry[] = [];
+  const lines: BufferGeometry[] = [];
+  for (const child of [...part.children]) {
+    if (!(child instanceof Mesh)) continue;
+    child.updateMatrix();
+    const geometry = (child.geometry as BufferGeometry).clone().applyMatrix4(child.matrix);
+    if (child.material === outline) {
+      lines.push(geometry);
+    } else {
+      const { r, g, b } = (child.material as MeshStandardMaterial).color;
+      const count = geometry.getAttribute('position').count;
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);
+      geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+      solid.push(geometry);
+    }
+    part.remove(child);
+  }
+  if (solid.length) {
+    const mesh = new Mesh(mergeGeometries(solid), painted);
+    mesh.castShadow = true;
+    part.add(mesh);
+  }
+  if (lines.length) part.add(new Mesh(mergeGeometries(lines), outline));
+  for (const geometry of [...solid, ...lines]) geometry.dispose();
 }
 
 function addHair(

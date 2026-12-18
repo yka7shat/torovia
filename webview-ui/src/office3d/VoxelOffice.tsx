@@ -485,7 +485,7 @@ export function VoxelOffice({
             aoRadius={post.aoRadius}
             intensity={post.aoIntensity}
             distanceFalloff={0.35}
-            quality="high"
+            quality="medium"
           />
           <Bloom
             ref={bloom}

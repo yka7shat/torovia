@@ -846,7 +846,7 @@ export const VOXEL_FILL_INTENSITY = 1.55;
 export const VOXEL_SHADOW_BIAS = -0.0005;
 export const VOXEL_SHADOW_NORMAL_BIAS = 0.02;
 /** Shadow sharpness (texture size in pixels; higher = crisper, slower). */
-export const VOXEL_SHADOW_MAP_SIZE = 4096;
+export const VOXEL_SHADOW_MAP_SIZE = 2048;
 /** Extra room (in blocks) around the office that the sun's shadows still cover. */
 export const VOXEL_SHADOW_MARGIN = 9;
 /** localStorage key: which 3D camera this browser last used ('dollhouse' | 'side'). */
@@ -1065,7 +1065,7 @@ export const VOXEL_CEILING_LIGHT_COLOR = '#ffcf94';
 export const VOXEL_CEILING_LIGHT_INTENSITY = 0;
 export const VOXEL_CEILING_LIGHT_RANGE = 3.5;
 /** Caps the 3D view's sharpness on high-density screens, to keep it smooth. */
-export const VOXEL_MAX_PIXEL_RATIO = 2;
+export const VOXEL_MAX_PIXEL_RATIO = 1.5;
 /** Baked soft shadow where the floor meets walls and furniture (ambient occlusion). */
 export const VOXEL_AO_PIXELS_PER_BLOCK = 8;
 export const VOXEL_AO_BLUR_PIXELS = 5;
@@ -1436,7 +1436,7 @@ export const NIGHT_LIGHT_NEUTRAL = '#fff4e6';
 export const NIGHT_LIGHT_AMBER = '#ffb06a';
 export const ROOM_LIGHT_INTENSITY = 9;
 /** At most this many ceiling fixtures in all (each one costs shading time). */
-export const ROOM_LIGHT_MAX = 28;
+export const ROOM_LIGHT_MAX = 12;
 
 /** Tara HQ: how much of the office a double-click / right-click zoom frames (blocks). */
 export const SPOT_ZOOM_WIDTH = 14;

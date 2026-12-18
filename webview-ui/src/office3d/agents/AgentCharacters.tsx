@@ -744,6 +744,10 @@ function pointAtHidden(
 }
 
 function disposeEntry(entry: Tracked): void {
+  // The body's merged geometry is this agent's own (materials are shared).
+  entry.rig.body.traverse((part) => {
+    if (part instanceof Mesh) part.geometry.dispose();
+  });
   entry.marker.material.dispose();
   entry.label.material.map?.dispose();
   entry.label.material.dispose();

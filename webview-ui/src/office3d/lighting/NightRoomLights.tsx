@@ -55,9 +55,10 @@ export function NightRoomLights({
     let budget = ROOM_LIGHT_MAX;
     // Biggest rooms first, so they get their share of the light budget.
     for (const room of [...rooms].sort((a, b) => b.width * b.depth - a.width * a.depth)) {
-      // A small grid of fixtures in big rooms, one in small ones.
-      const across = Math.max(1, Math.min(3, Math.round(room.width / 10)));
-      const down = Math.max(1, Math.min(2, Math.round(room.depth / 10)));
+      // One fixture per room (round 11: every light costs shading time on
+      // every pixel, so the office keeps to about a dozen in all).
+      const across = 1;
+      const down = 1;
       if (budget < across * down) continue;
       budget -= across * down;
       const cellW = room.width / across;
@@ -85,7 +86,7 @@ export function NightRoomLights({
       rooms.some(
         (room) => Math.abs(x - room.x) < room.width / 2 && Math.abs(z - room.z) < room.depth / 2,
       );
-    const step = 9;
+    const step = 14;
     const across = Math.max(1, Math.round(width / step));
     const down = Math.max(1, Math.round(depth / step));
     for (let i = 0; i < across && budget > 0; i++) {
