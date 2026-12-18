@@ -13,6 +13,7 @@ import type { ToolActivity } from '../office/types.js';
 import { NEW_AGENT_EVENT, OPEN_AGENT_EVENT, SHOW_AGENTS_EVENT } from '../office3d/officeEvents.js';
 import type { TerminalConnectionStatus } from '../terminal/terminalClient.js';
 import { UiIcon } from './UiIcon.js';
+import { useOnlyPopup } from './useOnlyPopup.js';
 import { usePopoverDismiss } from './usePopoverDismiss.js';
 
 type View = 'office' | 'split' | 'terminals';
@@ -62,6 +63,8 @@ export function HqWorkspace(props: Props) {
   const officeMenu = useRef<HTMLDivElement>(null);
   const officeMenuTrigger = useRef<HTMLButtonElement>(null);
   usePopoverDismiss(officeMenuOpen, officeMenu, () => setOfficeMenuOpen(false), officeMenuTrigger);
+  useOnlyPopup(officeMenuOpen, () => setOfficeMenuOpen(false));
+  useOnlyPopup(launchOpen, () => setLaunchOpen(false));
   const [width, setWidth] = useState(390);
   const [resizeStart, setResizeStart] = useState<{ x: number; width: number } | null>(null);
   const [notice, setNotice] = useState('');
@@ -197,10 +200,11 @@ export function HqWorkspace(props: Props) {
                 <button
                   onClick={() => {
                     props.onExport();
+                    setNotice('Office exported. Share the file to share your design.');
                     setOfficeMenuOpen(false);
                   }}
                 >
-                  Export office
+                  Export or share office design
                 </button>
                 {!props.readOnly && (
                   <button
@@ -219,15 +223,6 @@ export function HqWorkspace(props: Props) {
                   }}
                 >
                   Open terminals in a new tab <UiIcon name="expand" size={15} />
-                </button>
-                <button
-                  onClick={() => {
-                    props.onExport();
-                    setNotice('Office design exported');
-                    setOfficeMenuOpen(false);
-                  }}
-                >
-                  Share office design
                 </button>
               </div>
             )}
@@ -261,12 +256,19 @@ export function HqWorkspace(props: Props) {
             <button
               key={item}
               aria-pressed={view === item}
+              title={
+                item === 'office'
+                  ? 'Only the office'
+                  : item === 'split'
+                    ? 'Office and side panel'
+                    : 'Only the side panel'
+              }
               onClick={() => {
                 setView(item);
                 if (item === 'terminals') setDock(currentTerminal ?? -1);
               }}
             >
-              {item === 'office' ? 'Office' : item === 'split' ? 'Split' : 'Terminals'}
+              {item === 'office' ? 'Office' : item === 'split' ? 'Split' : 'Panel'}
             </button>
           ))}
         </div>
@@ -507,14 +509,6 @@ export function HqWorkspace(props: Props) {
           Torovia <span className="hq-status-muted">/ 3D beta</span>
         </span>
         <span>{notice}</span>
-        <button
-          onClick={() => {
-            props.onExport();
-            setNotice('Office exported. Share the file to share your design.');
-          }}
-        >
-          Share office design ↗
-        </button>
       </footer>
     </main>
   );
