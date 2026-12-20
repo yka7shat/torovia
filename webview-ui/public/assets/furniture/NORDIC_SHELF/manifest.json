@@ -1,0 +1,14 @@
+{
+  "id": "NORDIC_SHELF",
+  "name": "Nordic Studio Shelf",
+  "category": "storage",
+  "type": "asset",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 16,
+  "footprintW": 2,
+  "footprintH": 1,
+  "file": "NORDIC_SHELF_FRONT.png"
+}

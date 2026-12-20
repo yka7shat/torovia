@@ -1,0 +1,14 @@
+{
+  "id": "NORDIC_TABLE",
+  "name": "Nordic Studio Meeting Table",
+  "category": "desks",
+  "type": "asset",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 48,
+  "footprintW": 2,
+  "footprintH": 3,
+  "file": "NORDIC_TABLE_FRONT.png"
+}
