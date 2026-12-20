@@ -68,3 +68,15 @@ export function fitDistance(input: FitInput): number {
   }
   return needed;
 }
+
+/**
+ * Keep depth precision proportional to the viewed scene, including wheel zoom.
+ * The lawn, road and floor overlays are only millimetres apart in world units;
+ * a fixed near plane makes them share depth values in distant office views.
+ */
+export function cameraDepthRange(
+  distance: number,
+  minimumFar: number,
+): { near: number; far: number } {
+  return { near: Math.max(0.1, distance / 5), far: Math.max(minimumFar, distance * 6) };
+}
