@@ -4,6 +4,7 @@ import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HookProvider } from '../../core/src/provider.js';
+import { CONTENT_AGENT_INSTRUCTIONS } from '../../core/src/roles.js';
 import { AgentRuntime } from '../src/agentRuntime.js';
 import { AgentStateStore } from '../src/agentStateStore.js';
 import { JSONL_POLL_INTERVAL_MS } from '../src/constants.js';
@@ -176,6 +177,45 @@ describe('launchStandaloneAgent', () => {
 
     // The UI learns a terminal exists so the drawer opens a tab.
     expect(broadcasts).toContainEqual({ type: 'terminalSessionOpened', agentId: 1 });
+  });
+
+  // ── Roles ────────────────────────────────────────────────────
+
+  it("appends a known role's instructions to the system prompt and records the role", () => {
+    const harness = workingPtyManager();
+    const cwd = path.join(tempDir, 'workspace');
+    fs.mkdirSync(cwd);
+
+    const added: Array<{ id: number; role?: string }> = [];
+    store.on('agentAdded', (addedId: number, addedAgent: { role?: string }) => {
+      added.push({ id: addedId, role: addedAgent.role });
+    });
+
+    const id = launch(harness, { directoryPath: cwd, role: 'content-agent' });
+
+    const agent = store.get(id!);
+    expect(agent?.role).toBe('content-agent');
+    // The real provider builds the command: the instructions ride along as
+    // --append-system-prompt, after the session id.
+    expect(harness.spawnArgs[0].args).toEqual([
+      '--session-id',
+      agent?.sessionId,
+      '--append-system-prompt',
+      CONTENT_AGENT_INSTRUCTIONS,
+    ]);
+    // The office learns the role so it can show the name and prefer its Area.
+    expect(added).toEqual([{ id, role: 'content-agent' }]);
+  });
+
+  it('an unknown or non-string role launches a plain agent with no extra prompt', () => {
+    for (const role of ['not-a-role', '', 7, {}]) {
+      const harness = workingPtyManager();
+      const id = launch(harness, { directoryPath: tempDir, role } as { role: unknown });
+
+      const agent = store.get(id!);
+      expect(agent?.role).toBeUndefined();
+      expect(harness.spawnArgs[0].args).toEqual(['--session-id', agent?.sessionId]);
+    }
   });
 
   it("never hands a launched agent the office's own CLI session markers", () => {

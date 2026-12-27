@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { AGENT_ROLES } from '../../../core/src/roles.js';
 import { LAUNCH_DRAWER_PENCIL_GAP_PX } from '../constants.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
 import { useLongPress } from '../hooks/useLongPress.js';
@@ -16,6 +17,11 @@ interface LaunchDrawerProps {
    *  its order) decide. The surface owns the send, because what else a launch
    *  does differs per surface (mobile also slides to the new terminal). */
   onSelect: (directory: Directory, palette?: number) => void;
+  /** The role the next launch uses: a role id from the server's list, or
+   *  undefined for a plain agent. The drawer only sends this id. */
+  role?: string;
+  /** Picked a role (undefined = Plain agent) in the drawer's role strip. */
+  onRoleChange: (role: string | undefined) => void;
   /** Open the Directory modal empty (the pinned `+ Directory` row). */
   onAddDirectory: () => void;
   /** Open the Directory modal pre-filled with this entry (user-defined rows). */
@@ -62,6 +68,8 @@ export function LaunchDrawer({
   isOpen,
   directories,
   onSelect,
+  role,
+  onRoleChange,
   onAddDirectory,
   onEditDirectory,
   pick,
@@ -131,6 +139,38 @@ export function LaunchDrawer({
         {pick && (
           <div className="shrink-0 px-12 pt-2 pb-4 text-sm text-text-muted">{pick.heading}</div>
         )}
+        {/* The role choice: Plain agent (unchanged launch) or a role from the
+            server's list. Only the role id is sent; the server resolves the
+            instructions. Pinned above the rows so it never scrolls away. */}
+        <div
+          data-testid="launch-role-picker"
+          className="shrink-0 flex items-center gap-6 px-12 py-4 border-b-2 border-border"
+        >
+          <span className="text-sm text-text-muted">Role</span>
+          <div className="flex gap-4" role="group" aria-label="Agent role">
+            {[
+              { id: undefined, name: 'Plain agent' },
+              ...AGENT_ROLES.map((r) => ({ id: r.id as string | undefined, name: r.name })),
+            ].map((option) => {
+              const selected = option.id === role;
+              return (
+                <button
+                  key={option.id ?? 'plain'}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onRoleChange(option.id)}
+                  className={`px-6 py-1 text-sm border-2 rounded-none cursor-pointer leading-none ${
+                    selected
+                      ? 'bg-accent-bright border-accent-bright text-white'
+                      : 'bg-btn-bg border-border text-text-muted hover:text-text'
+                  }`}
+                >
+                  {option.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {/* DropdownItem hard-resets to border-none, so the separator lives on
             this wrapper. Pinned: it never scrolls away with the rows. */}
         <div

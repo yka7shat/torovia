@@ -38,6 +38,9 @@ export interface PersistedAgent {
   /** Pre-`backgroundSpawns` form (tool ids only), written by releases up to
    *  v1.5.x. Read on restore; never written. */
   backgroundAgentToolIds?: string[];
+  /** Role id from core/src/roles.ts (e.g. "content-agent"). Absent for a plain
+   *  agent. Persisted so the role (and its prompt) survives a restart. */
+  role?: string;
   /** Preferred character palette (0-5). Persisted so colors stay stable
    *  across server restarts; assignPaletteIfNeeded is a no-op on restore. */
   palette?: number;

@@ -32,6 +32,9 @@ interface MobileShellProps {
   terminalUnavailableReason: string | null;
   /** The + card's launch drawer. */
   directories: Directory[];
+  /** The role the next launch uses (role id, or undefined for Plain agent). */
+  role?: string;
+  onRoleChange: (role: string | undefined) => void;
   onAddDirectory: () => void;
   onEditDirectory: (directory: Directory) => void;
   onCloseAgent: (agentId: number) => void;
@@ -64,6 +67,8 @@ export function MobileShell({
   terminalAvailable,
   terminalUnavailableReason,
   directories,
+  role,
+  onRoleChange,
   onAddDirectory,
   onEditDirectory,
   onCloseAgent,
@@ -149,6 +154,8 @@ export function MobileShell({
         onCloseAgent={onCloseAgent}
         onReorder={onReorder}
         onLaunchDirectory={shell.launch}
+        role={role}
+        onRoleChange={onRoleChange}
         directories={directories}
         onAddDirectory={onAddDirectory}
         onEditDirectory={onEditDirectory}

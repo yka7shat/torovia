@@ -40,6 +40,9 @@ import type { AgentState } from './types.js';
 
 export type ConversationLook = Omit<AgentLook, 'id'> & {
   seatId?: string;
+  /** Role id from core/src/roles.ts (e.g. "content-agent"); absent for plain.
+   *  Remembered so resuming brings the role (and its prompt) back. */
+  role?: string;
   /** When it was last recorded (ms), for pruning. */
   at: number;
 };
@@ -62,6 +65,7 @@ function readLooks(): Looks {
         palette: l.palette!,
         repeat: l.repeat!,
         seatId: typeof l.seatId === 'string' ? l.seatId : undefined,
+        role: typeof l.role === 'string' ? l.role : undefined,
         at: typeof l.at === 'number' ? l.at : 0,
       };
     }
@@ -132,13 +136,15 @@ export function recordConversationLooks(
       palette: agent.palette,
       repeat: agent.repeat ?? 0,
       seatId: typeof meta.seatId === 'string' ? meta.seatId : before?.seatId,
+      role: agent.role ?? before?.role,
       at: now,
     };
     if (
       before &&
       before.palette === look.palette &&
       before.repeat === look.repeat &&
-      before.seatId === look.seatId
+      before.seatId === look.seatId &&
+      before.role === look.role
     ) {
       continue;
     }
@@ -228,7 +234,14 @@ export function resumeRequest(
   if ([...store].some(([, agent]) => agent.sessionId === sessionId)) return null;
   const transcript = findTranscript(provider, directoryPath, sessionId);
   if (!transcript) return null;
-  return { sessionId, directoryPath, transcript, look: conversationLook(sessionId) };
+  const look = conversationLook(sessionId);
+  // The saved agent record is the fallback for a role whose look was never
+  // written (the office had not saved seats before the restart).
+  if (look && look.role === undefined) {
+    const saved = store.loadPersistedAgents().find((p) => p.sessionId === sessionId);
+    if (saved?.role) look.role = saved.role;
+  }
+  return { sessionId, directoryPath, transcript, look };
 }
 
 /** A transcript as the listing sees it. */

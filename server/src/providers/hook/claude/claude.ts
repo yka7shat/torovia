@@ -125,11 +125,15 @@ function sessionDirOf(workspacePath: string): string {
 function buildLaunchCommand(
   sessionId: string,
   cwd: string,
-  opts?: { bypassPermissions?: boolean; resume?: boolean },
+  opts?: { bypassPermissions?: boolean; resume?: boolean; instructions?: string },
 ): { command: string; args: string[]; env?: Record<string, string> } {
   // A resumed session keeps its id and appends to its old transcript.
   const args = [opts?.resume ? '--resume' : '--session-id', sessionId];
   if (opts?.bypassPermissions) args.push('--dangerously-skip-permissions');
+  // A role's instructions are appended to the system prompt, on a fresh launch
+  // and on resume alike (the office passes the same text both times). A plain
+  // agent has none, so its command is unchanged.
+  if (opts?.instructions) args.push('--append-system-prompt', opts.instructions);
   return { command: 'claude', args, env: { PWD: cwd } };
 }
 

@@ -178,6 +178,9 @@ function App() {
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
   const [alwaysShowOverlay, setAlwaysShowOverlay] = useState(false);
+  // The + drawer's role choice: a role id from the server's list, or undefined
+  // for a plain agent (the unchanged launch).
+  const [launchRole, setLaunchRole] = useState<string | undefined>(undefined);
 
   // Mobile shell (phones, touch tablets): office and terminal as sliding
   // full-screen pages with the cards in a bottom bar. Desktop keeps the
@@ -567,6 +570,8 @@ function App() {
             zoom={editor.zoom}
             officeState={officeState}
             agentTools={agentTools}
+            terminalAgentIds={terminalAgentIds}
+            onOpenAgent={officeReadOnly ? undefined : handleClick}
           />
         </Suspense>
       ) : (
@@ -773,6 +778,8 @@ function App() {
           onEditDirectory={directoryEditor.edit}
           terminalAvailable={terminalAvailable}
           terminalUnavailableReason={terminalUnavailableReason}
+          role={launchRole}
+          onRoleChange={setLaunchRole}
           onLaunch={launchIntoDirectory}
         />
       )}
@@ -844,6 +851,8 @@ function App() {
           terminalAvailable={terminalAvailable}
           terminalUnavailableReason={terminalUnavailableReason}
           directories={directories}
+          role={launchRole}
+          onRoleChange={setLaunchRole}
           onAddDirectory={directoryEditor.add}
           onEditDirectory={directoryEditor.edit}
           onCloseAgent={handleCloseAgent}

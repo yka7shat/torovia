@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { findAgentRole } from '../../../core/src/roles.js';
 import {
   VOXEL_STATUS_APPROVAL_COLOR,
   VOXEL_STATUS_WAITING_COLOR,
@@ -13,6 +14,9 @@ type Status = 'working' | 'waiting' | 'approval' | 'idle';
 interface Member {
   id: number;
   name: string;
+  /** Role name from the server's role list (e.g. "Content Agent"); absent for
+   *  a plain agent. */
+  role?: string;
   status: Status;
   helper: boolean;
 }
@@ -47,6 +51,7 @@ function readTeam(officeState: OfficeState): Member[] {
     .map((ch) => ({
       id: ch.id,
       name: ch.agentName ?? (ch.isSubagent ? `Helper ${ch.id}` : `Agent ${ch.id}`),
+      role: findAgentRole(ch.role)?.name,
       status: statusOf(ch),
       helper: ch.isSubagent,
     }))
@@ -62,10 +67,14 @@ export function TeamPanel({
   officeState,
   followId,
   onFollow,
+  onOpenAgent,
+  terminalAgentIds,
 }: {
   officeState: OfficeState;
   followId: number | null;
   onFollow: (id: number | null) => void;
+  onOpenAgent?: (id: number) => void;
+  terminalAgentIds: readonly number[];
 }) {
   const [team, setTeam] = useState<Member[]>(() => readTeam(officeState));
   useEffect(() => {
@@ -106,27 +115,50 @@ export function TeamPanel({
         {team.map((member) => {
           const active = member.id === followId;
           return (
-            <button
-              key={member.id}
-              type="button"
-              title={`${STATUS_TEXT[member.status]}. ${active ? 'Stop following' : 'Follow with the camera'}`}
-              onClick={() => onFollow(active ? null : member.id)}
-              className={`flex items-center gap-6 w-full text-left px-6 py-1 border-2 rounded-none cursor-pointer ${
-                active
-                  ? 'bg-active-bg border-accent text-text-solid'
-                  : 'bg-transparent border-transparent text-text-muted hover:text-text hover:bg-btn-bg'
-              } ${member.helper ? 'pl-16' : ''}`}
-            >
-              <span
-                className="inline-block w-8 h-8 shrink-0"
-                style={{
-                  background: STATUS_COLOR[member.status] ?? 'transparent',
-                  outline: STATUS_COLOR[member.status] ? 'none' : '1px solid currentColor',
-                }}
-              />
-              <span className="truncate">{member.name}</span>
-              {active && <span className="ml-auto">◉</span>}
-            </button>
+            <div key={member.id} className="flex min-w-0 items-start">
+              <button
+                aria-pressed={active}
+                type="button"
+                title={`${STATUS_TEXT[member.status]}. ${active ? 'Stop following' : 'Follow with the camera'}`}
+                onClick={() => onFollow(active ? null : member.id)}
+                className={`flex items-center gap-6 w-full text-left px-6 py-1 border-2 rounded-none cursor-pointer ${
+                  active
+                    ? 'bg-active-bg border-accent text-text-solid'
+                    : 'bg-transparent border-transparent text-text-muted hover:text-text hover:bg-btn-bg'
+                } ${member.helper ? 'pl-16' : ''}`}
+              >
+                <span
+                  className="inline-block w-8 h-8 shrink-0"
+                  style={{
+                    background: STATUS_COLOR[member.status] ?? 'transparent',
+                    outline: STATUS_COLOR[member.status] ? 'none' : '1px solid currentColor',
+                  }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{member.name}</span>
+                  <span className="block truncate text-2xs">{STATUS_TEXT[member.status]}</span>
+                </span>
+                {member.role && (
+                  <span
+                    className="shrink-0 text-2xs px-4 leading-none border-2 border-border text-text"
+                    title={`Role: ${member.role}`}
+                  >
+                    {member.role}
+                  </span>
+                )}
+                {active && <span className="ml-auto">◉</span>}
+              </button>
+              {onOpenAgent && terminalAgentIds.includes(member.id) && (
+                <button
+                  type="button"
+                  className="shrink-0 px-4 py-2 text-text-muted hover:text-text-solid"
+                  aria-label={`Open terminal for ${member.name}`}
+                  onClick={() => onOpenAgent(member.id)}
+                >
+                  &gt;_
+                </button>
+              )}
+            </div>
           );
         })}
       </div>

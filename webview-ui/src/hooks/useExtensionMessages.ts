@@ -457,7 +457,10 @@ export function useExtensionMessages(
           const repeat = msg.repeat as number | undefined;
           // A resumed conversation asks for the seat its agent sat in.
           const seatId = msg.seatId as string | undefined;
-          os.addAgent(id, palette, repeat, seatId, undefined, directoryName);
+          // Role id from the server's role list; the role's Area is preferred
+          // when seating, and its name shows in the Team panel and label.
+          const role = msg.role as string | undefined;
+          os.addAgent(id, palette, repeat, seatId, undefined, directoryName, undefined, role);
           noteDirectoryName(directoryName);
           if (isHeadlessAgent(msg.isExternal as boolean | undefined)) {
             os.setHeadless(id, true);

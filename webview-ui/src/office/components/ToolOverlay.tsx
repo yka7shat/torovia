@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 
+import { findAgentRole } from '../../../../core/src/roles.js';
 import { Button } from '../../components/ui/Button.js';
 import { PixelIcon } from '../../components/ui/PixelIcon.js';
 import {
@@ -241,8 +242,10 @@ export function ToolOverlay({
           dotColor = 'var(--color-status-active)';
         }
 
-        // Team info
+        // Team info and the agent's role (e.g. "Content Agent"); both shown
+        // as their own line above the activity text.
         const teamRoleLabel = ch.isTeamLead ? 'LEAD' : ch.agentName || null;
+        const roleLabel = ch.isSubagent ? undefined : findAgentRole(ch.role)?.name;
 
         // Context gauge. Every agent gets one — lead, teammate, adopted,
         // headless — as soon as the server reports its context (a cleared
@@ -288,6 +291,18 @@ export function ToolOverlay({
                       }}
                     >
                       {teamRoleLabel}
+                    </span>
+                  )}
+                  {roleLabel && (
+                    <span
+                      className="overflow-hidden text-ellipsis block leading-none"
+                      style={{
+                        fontSize: '18px',
+                        color: TEAM_ROLE_COLOR,
+                        fontWeight: 'bold',
+                      }}
+                    >
+                      {roleLabel}
                     </span>
                   )}
                   <span

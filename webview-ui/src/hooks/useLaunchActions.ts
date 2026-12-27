@@ -12,10 +12,17 @@ import type { Directory } from './useExtensionMessages.js';
 export function useLaunchActions(expectLaunch: () => void) {
   // palette: the character picked from the roster (absent = the Directory's
   // default characters, else a random pick, server-side).
+  // role: a role id from the server's list (absent = a plain agent). Only the
+  // id is sent; the server resolves it and refuses unknown ids.
   const launch = useCallback(
-    (directory: Directory, palette?: number) => {
+    (directory: Directory, palette?: number, role?: string) => {
       expectLaunch();
-      transport.send({ type: 'launchAgent', directoryPath: directory.path, palette });
+      transport.send({
+        type: 'launchAgent',
+        directoryPath: directory.path,
+        palette,
+        ...(role ? { role } : {}),
+      });
     },
     [expectLaunch],
   );

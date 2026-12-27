@@ -102,4 +102,10 @@ export interface AgentState {
   /** The seat it asks for when it appears (a resumed conversation's old seat);
    *  the office seats it elsewhere when that one is taken. */
   seatId?: string;
+
+  // -- Roles --
+  /** Role id from core/src/roles.ts (e.g. "content-agent"). Absent for a plain
+   *  agent. The role's instructions are appended to the CLI's system prompt at
+   *  launch and on resume, and the office shows the role and prefers its Area. */
+  role?: string;
 }

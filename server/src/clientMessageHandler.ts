@@ -1,6 +1,7 @@
 import type { StateAdapter } from '../../core/src/adapter.js';
 import { rosterPick } from '../../core/src/paletteUtils.js';
 import type { HookProvider } from '../../core/src/provider.js';
+import { findAgentRole } from '../../core/src/roles.js';
 import { resendAgentActivity } from './agentActivityResend.js';
 import { buildAgentDiagnostics } from './agentDiagnostics.js';
 import type { AgentRuntime } from './agentRuntime.js';
@@ -183,6 +184,18 @@ export function handleClientMessage(
       // field: the client sends only where to launch. Every launch comes from a
       // drawer row and carries its Directory's path; no directoryPath falls
       // back to the server cwd (launchStandaloneAgent's own default).
+      // Role: the browser sends only an id from the server's role list. An
+      // absent role is a plain agent; an unknown (or non-string) id is refused
+      // outright, so a web page can never inject instructions or role names.
+      let roleId: string | undefined;
+      if (msg.role !== undefined) {
+        const role = findAgentRole(msg.role);
+        if (!role) {
+          console.warn('[Pixel Agents] Refusing launchAgent with an unknown role.');
+          break;
+        }
+        roleId = role.id;
+      }
       const picked = rosterPick(msg.palette, getPaletteCount());
       const launched = launchStandaloneAgent(
         { store, runtime, ptyManager: ctx.ptyManager, provider: claudeProvider },
@@ -190,6 +203,7 @@ export function handleClientMessage(
           directoryPath: msg.directoryPath as string | undefined,
           bypassPermissions: adapter?.getSetting(KEY_BYPASS_PERMISSIONS, false) ?? false,
           palette: picked,
+          role: roleId,
         },
       );
       // A roster pick moves to the front of every office's roster, once an
@@ -241,6 +255,9 @@ export function handleClientMessage(
           directoryPath: resume.directoryPath,
           bypassPermissions: adapter?.getSetting(KEY_BYPASS_PERMISSIONS, false) ?? false,
           palette: resume.look?.palette,
+          // The role comes from the server's own record of the conversation
+          // (validated again in the launcher), never from the client message.
+          role: resume.look?.role,
           resume: {
             sessionId: resume.sessionId,
             transcript: resume.transcript,
@@ -725,7 +742,10 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   const directoryNames: Record<number, string> = {};
   const externalAgents: Record<number, boolean> = {};
   const persistedSeats = adapter?.loadSeats() ?? {};
-  const agentMeta: Record<number, { palette?: number; repeat?: number; seatId?: string }> = {};
+  const agentMeta: Record<
+    number,
+    { palette?: number; repeat?: number; seatId?: string; role?: string }
+  > = {};
   for (const [id, agent] of store) {
     agentIds.push(id);
     if (agent.directoryName) {
@@ -739,6 +759,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
       palette: agent.palette,
       repeat: agent.repeat,
       seatId: persisted?.seatId,
+      role: agent.role,
     };
   }
   // Before the agents, so their cards appear in order rather than reshuffle.

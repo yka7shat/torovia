@@ -1,4 +1,5 @@
 import { chooseLook } from '../../../../core/src/paletteUtils.js';
+import { findAgentRole } from '../../../../core/src/roles.js';
 import {
   CHARACTER_HIT_HALF_WIDTH,
   CHARACTER_HIT_HEIGHT,
@@ -229,7 +230,7 @@ export class OfficeState {
     // Second pass: assign remaining characters to free seats
     for (const ch of this.characters.values()) {
       if (ch.seatId || !takesSeat(ch)) continue;
-      const seatId = this.findFreeSeat(ch.directoryName);
+      const seatId = this.findFreeSeat(ch.directoryName, ch.role);
       if (seatId) {
         this.seats.get(seatId)!.assigned = true;
         ch.seatId = seatId;
@@ -352,8 +353,10 @@ export class OfficeState {
   }
 
   /**
-   * 3-stage seat picker for top-level agents.
+   * Seat picker for top-level agents, in preference order.
    *
+   *   Stage 0: If `roleId` names a known role, prefer free seats in that
+   *            role's Area (e.g. the Content Agent's "Content Studio").
    *   Stage 1: If `directoryName` is given and `areaMappings[directoryName]` lists
    *            Area labels, prefer free seats whose tile is labeled with one
    *            of those areas.
@@ -361,16 +364,24 @@ export class OfficeState {
    *   Stage 3: Any free seat.
    *
    * Each stage routes through `pickFromSeats` for the PC-bias rule. Returns
-   * null only when every seat is already occupied. Passing `undefined`
-   * preserves pre-Areas single-stage behavior (skips Stage 1; Stage 2 picks
-   * unzoned seats from a layout without `areaTiles`, which is every seat).
+   * null only when every seat is already occupied. When the role's Area is
+   * full (or the layout has no such Area), later stages pick another desk as
+   * before. Passing no role and no mapping preserves the old behavior.
    */
-  private findFreeSeat(directoryName?: string): string | null {
+  private findFreeSeat(directoryName?: string, roleId?: string): string | null {
     const freeSeats: string[] = [];
     for (const [uid, seat] of this.seats) {
       if (!seat.assigned) freeSeats.push(uid);
     }
     if (freeSeats.length === 0) return null;
+
+    // Stage 0 — the role's own Area (before any Directory mapping).
+    const roleArea = findAgentRole(roleId)?.areaLabel;
+    if (roleArea) {
+      const inRoleArea = freeSeats.filter((uid) => this.seatZone(uid) === roleArea);
+      const pick0 = this.pickFromSeats(inRoleArea);
+      if (pick0) return pick0;
+    }
 
     const areaLabels = directoryName ? this.areaMappings[directoryName] : undefined;
 
@@ -458,6 +469,7 @@ export class OfficeState {
     skipSpawnEffect?: boolean,
     directoryName?: string,
     nearAgentId?: number,
+    role?: string,
   ): void {
     if (this.characters.has(id)) return;
 
@@ -490,7 +502,7 @@ export class OfficeState {
       seatId = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row);
     }
     if (!seatId) {
-      seatId = this.findFreeSeat(directoryName);
+      seatId = this.findFreeSeat(directoryName, role);
     }
 
     let ch: Character;
@@ -516,6 +528,9 @@ export class OfficeState {
 
     if (directoryName) {
       ch.directoryName = directoryName;
+    }
+    if (role) {
+      ch.role = role;
     }
     if (!skipSpawnEffect) {
       startMatrixEffect(ch, 'spawn');
@@ -637,12 +652,21 @@ export class OfficeState {
 
   /** Give an agent the server's look and seat (a reconnect's snapshot). The
    *  seat is taken only when it exists and no one else sits there. */
-  syncAgent(agentId: number, palette?: number, repeat?: number, seatId?: string): void {
+  syncAgent(
+    agentId: number,
+    palette?: number,
+    repeat?: number,
+    seatId?: string,
+    role?: string,
+  ): void {
     const ch = this.characters.get(agentId);
     if (!ch) return;
     if (palette !== undefined) {
       ch.palette = palette;
       ch.repeat = repeat ?? 0;
+    }
+    if (role !== undefined) {
+      ch.role = role;
     }
     if (seatId !== undefined && seatId !== ch.seatId) {
       const seat = this.seats.get(seatId);

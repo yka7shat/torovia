@@ -44,6 +44,8 @@ interface VoxelOfficeProps {
   officeState: OfficeState;
   /** Each agent's tool calls, for the labels above their heads. */
   agentTools: Record<number, ToolActivity[]>;
+  onOpenAgent?: (id: number) => void;
+  terminalAgentIds: readonly number[];
 }
 
 /**
@@ -54,7 +56,14 @@ interface VoxelOfficeProps {
  * shining in through the side windows, and shader post-processing for a
  * Minecraft-with-shaders look.
  */
-export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOfficeProps) {
+export function VoxelOffice({
+  layout,
+  zoom,
+  officeState,
+  agentTools,
+  onOpenAgent,
+  terminalAgentIds,
+}: VoxelOfficeProps) {
   const mode = useVoxelCameraMode();
   // Zoom is relative to the level the office had when 3D opened.
   const baseZoom = useRef(zoom).current;
@@ -138,7 +147,13 @@ export function VoxelOffice({ layout, zoom, officeState, agentTools }: VoxelOffi
           room list scrolls when the window is too short for both panels. */}
       <div className="absolute left-8 top-[152px] bottom-[84px] w-[168px] flex flex-col justify-between gap-8 pointer-events-none">
         <RoomList rooms={rooms} current={followId === null ? focusLabel : ''} onPick={pickRoom} />
-        <TeamPanel officeState={officeState} followId={followId} onFollow={setFollowId} />
+        <TeamPanel
+          officeState={officeState}
+          followId={followId}
+          onFollow={setFollowId}
+          onOpenAgent={onOpenAgent}
+          terminalAgentIds={terminalAgentIds}
+        />
       </div>
       {/* Right: beside the column of agent cards, never under it. */}
       <div

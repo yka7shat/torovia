@@ -364,6 +364,34 @@ describe('conversations', () => {
       });
     });
 
+    it('remembers the role, so a resumed conversation keeps its job', () => {
+      const store = new AgentStateStore();
+      const played = { ...agent(4, uuid(1)), role: 'content-agent' };
+      store.set(4, played);
+      recordConversationLooks(store, { '4': {} });
+      store.delete(4);
+      const file = transcript(uuid(1), line({ type: 'ai-title', aiTitle: 'Back' }), 1);
+
+      const request = resumeRequest(store, provider, { sessionId: uuid(1), directoryPath: '/w' });
+
+      expect(request?.look).toMatchObject({ role: 'content-agent' });
+      expect(request?.transcript).toBe(file);
+    });
+
+    it('falls back to the saved agent record when the look never got a role', () => {
+      // The office saved the agent but not its seats; the role must still come back.
+      const store = new AgentStateStore();
+      store.setAdapter({
+        loadAgents: () => [{ sessionId: uuid(1), role: 'content-agent' }],
+        loadSeats: () => ({}),
+      } as never);
+      transcript(uuid(1), line({ type: 'ai-title', aiTitle: 'Back' }), 1);
+
+      const request = resumeRequest(store, provider, { sessionId: uuid(1), directoryPath: '/w' });
+
+      expect(request?.look?.role).toBe('content-agent');
+    });
+
     it('refuses a non-UUID id, a missing Directory or transcript, and a session already running', () => {
       const store = new AgentStateStore();
       transcript(uuid(1), line({ type: 'ai-title', aiTitle: 'Here' }), 1);

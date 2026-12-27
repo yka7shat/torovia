@@ -236,6 +236,9 @@ export interface Character extends Blinker {
   matrixEffectSeeds: number[];
   /** Directory name — the agent's origin label (only set for multi-root workspaces) */
   directoryName?: string;
+  /** Role id from core/src/roles.ts (e.g. "content-agent"); absent for a plain
+   *  agent. Shown in the Team panel and label; picks the role's Area first. */
+  role?: string;
   /** Headless agent: adopted from outside the office, so there is no terminal to
    *  focus. Rendered translucent. Teammates and sub-agents are never headless —
    *  clicking them reaches their lead's / parent's terminal. */

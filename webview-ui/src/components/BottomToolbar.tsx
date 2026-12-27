@@ -29,9 +29,12 @@ interface BottomToolbarProps {
   terminalAvailable: boolean;
   /** Why the terminal is off (shown on the disabled button's tooltip). */
   terminalUnavailableReason: string | null;
+  /** The role the next launch uses (role id, or undefined for Plain agent). */
+  role?: string;
+  onRoleChange: (role: string | undefined) => void;
   /** A Directory picked from the + drawer: launch into it (wearing `palette`
-   *  when a character was picked first). */
-  onLaunch: (directory: Directory, palette?: number) => void;
+   *  when a character was picked first, with `role` when a role is chosen). */
+  onLaunch: (directory: Directory, palette?: number, role?: string) => void;
 }
 
 /** Every toolbar button's height: the labelled ones' natural height (26 px
@@ -54,6 +57,8 @@ export function BottomToolbar({
   onEditDirectory,
   terminalAvailable,
   terminalUnavailableReason,
+  role,
+  onRoleChange,
   onLaunch,
 }: BottomToolbarProps) {
   // Standalone can launch agents whenever the server has a working PTY. When it
@@ -99,7 +104,7 @@ export function BottomToolbar({
 
   const handleDirectorySelect = (directory: Directory, palette?: number) => {
     closeDrawer();
-    onLaunch(directory, palette);
+    onLaunch(directory, palette, role);
   };
 
   const rosterPanel = usePresence(menus.isRosterOpen);
@@ -177,6 +182,8 @@ export function BottomToolbar({
                 isOpen={isDrawerOpen}
                 directories={directories}
                 pick={menus.pendingPick}
+                role={role}
+                onRoleChange={onRoleChange}
                 onSelect={handleDirectorySelect}
                 onAddDirectory={() => {
                   closeDrawer();
